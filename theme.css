@@ -43,6 +43,8 @@ header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bot
 .brand{display:flex;flex-direction:column;justify-content:center;font-family:var(--sans);font-weight:800;font-size:19px;letter-spacing:-.03em;color:var(--ink);text-shadow:none;line-height:1.15;min-width:0;position:relative;padding-left:40px;min-height:34px}
 .brand::before{content:"";position:absolute;left:0;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:9px;background:var(--brand) url(icon-192.png) center/cover no-repeat}
 .brand small{display:block;margin:2px 0 0;font-family:var(--sans);font-size:11.5px;font-weight:500;color:var(--muted);text-shadow:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 게임 선 아이콘(games.js) — 홈 카드 · 미니게임 메뉴 */
+.jmb-gi{color:var(--ink2);flex:none}
 /* 맨 아래 버전 표시 (auth.js setupGver) — 모바일은 아래 고정 탭 바에 가리지 않게 그만큼 띄움 */
 #jmbGver{display:block;text-align:center;font-size:12px;line-height:1.3;color:var(--muted);padding:4px 12px 20px;font-variant-numeric:tabular-nums;user-select:none}
 @media (max-width:720px){#jmbGver{margin-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom))}}

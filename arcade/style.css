@@ -44,7 +44,10 @@ svg.jmb-av{fill:initial;stroke:none;stroke-width:0;display:block}
 .who p{margin:2px 0 0;font-size:13px;opacity:.8}
 .stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
 .stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);filter:grayscale(1);opacity:.55}
-.stamp.on{filter:none;opacity:1;background:#fff;border:1px solid #fff}
+.stamp.on{filter:none;opacity:1;background:#fff;border:1px solid #fff;color:#1e2a5a}
+/* 게임 선 아이콘(games.js) — 카드 안에서는 보조 글자색, 도장(남색 바탕)에서는 글자색을 따라감 */
+.jmb-gi{color:var(--ink2,#4e5968)}
+.stamp .jmb-gi{width:18px;height:18px;color:inherit}
 .stamps .cnt{margin-left:auto;font-size:13px;opacity:.9;white-space:nowrap}
 .stamps .cnt b{font-size:17px}
 

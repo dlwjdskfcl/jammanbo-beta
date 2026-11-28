@@ -9,7 +9,30 @@
  */
 window.JMB_GAME_LIST = function (ROOT) {
   var PROD = /^\/jammanbo\/$/.test(ROOT);
-  return [
+  // 홈 카드 · 메뉴 · 오락실 아이콘: 단색 선(currentColor) 아이콘 — 이모지는 기기마다 모양이 달라 광택 그림으로 보이던 것. 색은 CSS(.jmb-gi)가 정함
+  var P = {
+    arcade: '<circle cx="12" cy="6.5" r="2.5"/><path d="M12 9v6"/><rect x="5" y="15" width="14" height="5" rx="2"/>',
+    tichu: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>',
+    mighty: '<path d="M12 3c3 3.5 7 5.8 7 9.6a3.6 3.6 0 0 1-6.2 2.5c.1 1.8.7 3.1 1.7 4.4H9.5c1-1.3 1.6-2.6 1.7-4.4A3.6 3.6 0 0 1 5 12.6C5 8.8 9 6.5 12 3z"/>',
+    semantle: '<path d="M5 6h14M12 6v12M9 18h6"/>',
+    kodle: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    quiz: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+    rogue: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/>',
+    jumprope: '<path d="M5 20V9a7 7 0 0 1 14 0v11"/><circle cx="5" cy="20" r="1.3"/><circle cx="19" cy="20" r="1.3"/>',
+    bingo: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+    mafia: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    forest: '<path d="M12 3l6 8h-3.5l4 6H5.5l4-6H6l6-8z"/><path d="M12 17v4"/>',
+    roulette: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/>',
+    toolbox: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8M3.5 13h17"/>',
+    timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.5M9.5 3.5h5M12 3.5v3"/>',
+    sound: '<path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    aging: '<rect x="3" y="7.5" width="18" height="10" rx="5"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".9" fill="currentColor"/>',
+    map: '<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    defense: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/>',
+    tangzzol: '<rect x="6" y="3.5" width="12" height="17" rx="1.5"/><circle cx="14.5" cy="12" r=".9" fill="currentColor"/>'
+  };
+  function gi(id) { return P[id] ? '<svg class="jmb-gi" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[id] + '</svg>' : ''; }
+  var L = [
     // 오락실: 모든 미니게임 · 내 기록 · 모임 랭킹을 한 화면에 (hub: 게임이 아니라 모아 보는 곳)
     { id: 'arcade', hub: true, beta: true, href: ROOT + 'arcade/?reset', emoji: '🕹️', name: '오락실', desc: '미니게임 전체 · 내 기록 · 이번 주 모임 랭킹', bg: 'linear-gradient(135deg,#edf1ff,#dbe4ff)', bgDark: 'linear-gradient(135deg,#1f2747,#27325c)' },
     { id: 'tichu', cat: 'card', href: ROOT + 'tichu/?reset', emoji: '🃏', name: '티츄', desc: '2 대 2 카드게임 · AI 연습', bg: 'linear-gradient(135deg,#fff4e6,#ffe8cc)', bgDark: 'linear-gradient(135deg,#3a2a12,#4a3315)' },
@@ -33,6 +56,9 @@ window.JMB_GAME_LIST = function (ROOT) {
     // 외부 사이트 — 결과는 앱의 '내 기록 > 방탈출 탱쫄'에서 기록
     { id: 'tangzzol', cat: 'party', ext: true, home: false, href: 'https://bangpot-tangzzol-test.vercel.app/test/tangzzol', emoji: '🚪', name: '방탈출 탱쫄 판별기', desc: '나는 탱일까 쫄일까? 20종 유형 테스트', bg: 'linear-gradient(135deg,#f3f0ff,#e5dbff)', bgDark: 'linear-gradient(135deg,#2a1f47,#36295e)' }
   ];
+  // 아이콘이 있는 게임은 선 아이콘 + 중립 배경(파스텔 그라데이션 대신). 이모지는 아이콘이 없는 게임의 대비책으로 남김
+  L.forEach(function (g) { var s = gi(g.id); if (s) { g.icon = s; g.bg = 'var(--surface2,#f2f4f7)'; g.bgDark = 'var(--surface2,#21252d)'; } });
+  return L;
 };
 window.JMB_GAME_CATS = [
   { id: 'card', name: '카드 · 보드', emoji: '🃏' },

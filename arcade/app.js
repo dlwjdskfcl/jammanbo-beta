@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.1';
+  var VER = '1.0.2';
   if (window.JMB_GVER) JMB_GVER(VER);
   var A = window.JMB_ARCADE, ROOT = A.ROOT, FX = window.JMB_FX;
   var PROD = /^\/jammanbo\/$/.test(ROOT);
@@ -47,7 +47,7 @@
   function card(g) {
     var isNew = g.isNew && g.isNew >= today();
     return '<a class="game" href="' + esc(g.href) + '"' + (g.ext ? ' target="_blank" rel="noopener"' : '') + '>' +
-      '<span class="ic" style="background:' + (isDark() ? g.bgDark : g.bg) + '">' + g.emoji + '</span>' +
+      '<span class="ic" style="background:' + (isDark() ? g.bgDark : g.bg) + '">' + (g.icon || g.emoji) + '</span>' +
       '<span class="tx"><b>' + esc(g.name) + (g.ext ? ' <i class="ext">↗</i>' : '') + (isNew ? ' <i class="new">NEW</i>' : '') + (g.dev ? ' <i class="tag">개발자</i>' : '') + '</b><small>' + esc(g.desc) + '</small>' + statLine(g) + '</span>' +
       (A.BOARDS[g.id] ? '<button type="button" class="rank" data-board="' + g.id + '" aria-label="' + esc(g.name) + ' 랭킹">🏆</button>' : '<span class="go" aria-hidden="true">›</span>') + '</a>';
   }
@@ -59,7 +59,7 @@
       '<div><h1>' + (nick ? esc(nick) + ' 님의 오락실' : '잠만보 오락실') + '</h1><p>' + (nick ? '기록은 자동으로 모임 랭킹에 올라가요' : '로그인하면 내 기록이 모임 랭킹에 올라가요') + '</p></div></div>';
     // 도장판: 해 본 게임 수
     h += '<div class="stamps" aria-label="해 본 게임 ' + played + '개 / ' + total + '개">' + list.filter(function (g) { return !g.ext; }).map(function (g) {
-      return '<span class="stamp' + (log[g.id] ? ' on' : '') + '" title="' + esc(g.name) + '">' + g.emoji + '</span>';
+      return '<span class="stamp' + (log[g.id] ? ' on' : '') + '" title="' + esc(g.name) + '">' + (g.icon || g.emoji) + '</span>';
     }).join('') + '<span class="cnt"><b>' + played + '</b>/' + total + ' 해 봤어요' + (played >= total && total ? ' 🎉' : '') + '</span></div>';
     return h + '</section>';
   }
@@ -69,7 +69,7 @@
     var r = list.filter(function (g) { return log[g.id] && !g.ext; }).sort(function (a, b) { return log[b.id].last - log[a.id].last; }).slice(0, 4);
     if (!r.length) return '';
     return '<section><h2>이어서 하기</h2><div class="recent">' + r.map(function (g) {
-      return '<a class="chipg" href="' + esc(g.href) + '"><span class="ic" style="background:' + (isDark() ? g.bgDark : g.bg) + '">' + g.emoji + '</span><span><b>' + esc(g.name) + '</b><small>' + ago(log[g.id].last) + '</small></span></a>';
+      return '<a class="chipg" href="' + esc(g.href) + '"><span class="ic" style="background:' + (isDark() ? g.bgDark : g.bg) + '">' + (g.icon || g.emoji) + '</span><span><b>' + esc(g.name) + '</b><small>' + ago(log[g.id].last) + '</small></span></a>';
     }).join('') + '</div></section>';
   }
 
@@ -105,7 +105,7 @@
     var list = games(), cats = window.JMB_GAME_CATS || [], h = hero(list) + recent(list) + champs(list);
     cats.forEach(function (c) {
       var gs = list.filter(function (g) { return g.cat === c.id; });
-      if (gs.length) h += '<section><h2>' + c.emoji + ' ' + esc(c.name) + '</h2><div class="games">' + gs.map(card).join('') + '</div></section>';
+      if (gs.length) h += '<section><h2>' + esc(c.name) + '</h2><div class="games">' + gs.map(card).join('') + '</div></section>';
     });
     var etc = list.filter(function (g) { return !cats.some(function (c) { return c.id === g.cat; }); });
     if (etc.length) h += '<section><h2>그 밖에</h2><div class="games">' + etc.map(card).join('') + '</div></section>';
