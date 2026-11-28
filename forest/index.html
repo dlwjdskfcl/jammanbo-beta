@@ -1298,7 +1298,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.15.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.15.1'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -1406,6 +1406,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     if (tapChar) { var tc = tapChar; tapChar = null; selectChar(tc); return; }
     if (tyTap(sx, sy)) return;   // 건물 위 수확 말풍선
     if (stage4Tap(w)) return;
+    if (monTap(w)) return;   // 몬스터를 누르면 정보 카드
     if (sm) { var hr = sm.k === 'bonk' ? hitRes(w) : null; if (hr && hr.res === 'wood') { sm.x = hr.tx; sm.y = hr.ty; } else { var sx0 = Math.floor(w.x / T), sy0 = Math.floor(w.y / T); if (sx0 >= 0 && sy0 >= 0 && sx0 < W && sy0 < H) { sm.x = sx0; sm.y = sy0; } } refreshAct(true); return; }
     if (bm) { var bx0 = Math.floor(w.x / T), by0 = Math.floor(w.y / T); if (bx0 >= 0 && by0 >= 0 && bx0 < W && by0 < H) { bm.x = bx0; bm.y = by0; refreshAct(true); } return; }
     if (boardObj && w.x >= boardObj.tx * T - 4 && w.x <= boardObj.tx * T + 20 && w.y >= boardObj.by - 28 && w.y <= boardObj.by + 2) { openBoard(); return; }
@@ -1670,14 +1671,30 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     wc.globalAlpha = a; wc.drawImage(img, Math.round(gx - img.width / 2), Math.round(gy - img.height + 1 - lift)); wc.globalAlpha = 1;
     if (m.t === 3 && !m.dead && Math.sin(t * 7 + m.ph) > .6) { px(wc, gx - 7 + Math.floor((t * 9) % 14), gy - 12, '#ffffff'); }
   }
+  // 몬스터 정보 카드 (이름 · 체력 · 한 줄 설명) — 기존 조사 카드(inspEl)를 그대로 씀
+  var MONKEY = ['slime', 'root', 'elite', 'gold'], MONDESC = ['풀밭을 떼 지어 다니는 말랑한 슬라임이에요.', '뿌리에서 깨어난 도깨비예요. 슬라임보다 단단해요.', '습격을 이끄는 강한 수호병이에요. 여럿이 함께 잡아요.', '황금빛으로 반짝이는 슬라임이에요. 금방 도망가니 서둘러요!'];
+  function monAt(w) {
+    var best = null, bd = 1e9;
+    monList.forEach(function (m) { if (m.dead || m.demo) return; var d = MONT[m.t], dx = Math.abs(w.x - m.x), dy = w.y - (m.y - d.h / 2); if (dx <= d.w / 2 + 4 && Math.abs(dy) <= d.h / 2 + 4) { var dd = dx + Math.abs(dy); if (dd < bd) { bd = dd; best = m; } } });
+    return best;
+  }
+  function monTap(w) {
+    var m = monAt(w); if (!m || !inspEl) return false;
+    var hp = monHp(m), mh = MONT[m.t].hp;
+    inspCur = { key: 'mon', o: null, w: w };
+    inspEl.innerHTML = '<b>' + esc(TM('monster.' + MONKEY[m.t])) + '</b><p>' + esc(MONDESC[m.t]) + '</p><p>체력 ' + Math.ceil(hp) + ' / ' + mh + (m.raid ? ' · 습격 중' : '') + '</p><div class="ia"><button class="btn" data-a="0">닫기</button></div>';
+    inspEl.classList.add('show'); sfx('ui'); clearTimeout(inspTm); inspTm = setTimeout(uxInspHide, 8000);
+    return true;
+  }
   function drawMonUi(q, s) {
-    var now = nowT();
+    var now = nowT(), near = (!DEMO && meChar) ? nearestMon() : null;
     monList.forEach(function (m) {
-      if (m.dead || m.demo) return; var mh = MONT[m.t].hp, hp = monHp(m); if (hp >= mh && !m.raid && now - m.hurtAt > 2500) return;
+      if (m.dead || m.demo) return; var mh = MONT[m.t].hp, hp = monHp(m), isNear = m === near; if (hp >= mh && !m.raid && !isNear && now - m.hurtAt > 2500) return;
       var sp = toScreen(m.x, m.y - MONT[m.t].h - 3); if (sp.x < -30 || sp.x > vw + 30 || sp.y < 0 || sp.y > vh + 20) return;
       var bw = Math.round(clamp(MONT[m.t].w * s * .85, 22, 54)), bh = 5, bx = Math.round(sp.x - bw / 2), by = Math.round(sp.y - bh);
       q.fillStyle = 'rgba(14,26,19,.92)'; q.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       q.fillStyle = m.t === 2 ? '#e8803a' : m.t === 3 ? '#ffd84a' : '#c8472f'; q.fillRect(bx, by, Math.round(bw * clamp(hp / mh, 0, 1)), bh);
+      if (isNear) { q.font = '600 11px sans-serif'; q.textAlign = 'center'; q.lineWidth = 3; q.strokeStyle = 'rgba(14,26,19,.9)'; q.fillStyle = '#fff3d6'; var nm = TM('monster.' + MONKEY[m.t]); q.strokeText(nm, sp.x, by - 3); q.fillText(nm, sp.x, by - 3); q.textAlign = 'start'; }   // 가까운(공격 대상) 몬스터 이름표
     });
   }
   function drawKo(c, t, wc) {
