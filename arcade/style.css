@@ -36,15 +36,15 @@ svg.jmb-av{fill:initial;stroke:none;stroke-width:0;display:block}
 .wrap{padding:6px 14px 16px}
 
 /* 맨 위: 인사 + 도장판 */
-.hero{border-radius:22px;padding:18px 16px 14px;margin-bottom:6px;color:#fff;background:linear-gradient(135deg,#2f3fa0 0%,#3b5bdb 55%,#5c7cfa 100%);box-shadow:0 10px 28px rgba(59,91,219,.25)}
+.hero{border-radius:18px;padding:18px 16px 14px;margin-bottom:6px;color:#fff;background:#1e2a5a}
 .who{display:flex;align-items:center;gap:12px}
 .who .av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.18)}
 .who .av.em{font-size:28px}
 .who h1{margin:0;font-size:21px;letter-spacing:-.04em;line-height:1.25}
 .who p{margin:2px 0 0;font-size:13px;opacity:.8}
 .stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
-.stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.1);border:1.5px dashed rgba(255,255,255,.35);filter:grayscale(1);opacity:.55}
-.stamp.on{filter:none;opacity:1;background:#fff;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);filter:grayscale(1);opacity:.55}
+.stamp.on{filter:none;opacity:1;background:#fff;border:1px solid #fff}
 .stamps .cnt{margin-left:auto;font-size:13px;opacity:.9;white-space:nowrap}
 .stamps .cnt b{font-size:17px}
 

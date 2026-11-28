@@ -7,7 +7,8 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.1';
+  var VER = '1.0.2';
+  if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.ROGUE_CORE, FX = window.JMB_FX || null, ARC = window.JMB_ARCADE || null, CFG = window.JMB_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();

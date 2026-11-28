@@ -5,7 +5,8 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.1';
+  var VER = '1.0.2';
+  if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.JR_CORE, FX = window.JMB_FX || {}, ARC = window.JMB_ARCADE || null;   // ARC: 모임 랭킹(../arcade.js)
   var TAU = Math.PI * 2, AIR = C.AIR;
   var $ = function (id) { return document.getElementById(id); };

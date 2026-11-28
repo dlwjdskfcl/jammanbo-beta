@@ -5,7 +5,8 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.1';
+  var VER = '1.0.2';
+  if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
   var KEY = { roster: 'jmb_toolbox_roster', opt: 'jmb_toolbox_opt', sb: 'jmb_toolbox_sb', hist: 'jmb_toolbox_hist' };
@@ -23,7 +24,7 @@
   function uniq(a) { var s = {}, o = []; a.forEach(function (x) { if (x && !s[x]) { s[x] = 1; o.push(x); } }); return o; }
   function av(n, px) { return '<span class="av">' + FX.avatar(n, px || 28) + '</span>'; }
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
-  function fmt(n) { return (n > 0 ? '' : '') + String(Math.round(n * 100) / 100); }
+  function fmt(n) { return String(Math.round(n * 100) / 100); }
   var toastT = 0;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.className = 'toast on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, 2200); }
   function copyText(text, msg) {

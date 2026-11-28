@@ -4,7 +4,8 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.0';
+  var VER = '1.0.1';
+  if (window.JMB_GVER) JMB_GVER(VER);
   var A = window.JMB_ARCADE, ROOT = A.ROOT, FX = window.JMB_FX;
   var PROD = /^\/jammanbo\/$/.test(ROOT);
   var S = { brief: null, briefErr: '' };
@@ -76,9 +77,9 @@
   function champs(list) {
     var ids = list.map(function (g) { return g.id; }).filter(function (id) { return A.BOARDS[id]; });
     if (!ids.length) return '';
-    var h = '<section><h2>🏆 이번 주 모임 랭킹 <small>월요일마다 새로 시작</small></h2><div class="card champs">';
+    var h = '<section><h2>이번 주 모임 랭킹 <small>월요일마다 새로 시작</small></h2><div class="card champs">';
     if (!A.nick()) {
-      h += '<div class="empty"><span class="em">🔒</span>' + (A.session() ? '잠만보에서 모임 닉네임을 연결하면 랭킹을 볼 수 있어요' : '카카오로 로그인하면 모임 랭킹을 볼 수 있어요') +
+      h += '<div class="empty">' + (A.session() ? '잠만보에서 모임 닉네임을 연결하면 랭킹을 볼 수 있어요' : '카카오로 로그인하면 모임 랭킹을 볼 수 있어요') +
         '<br><button type="button" class="btn" id="login2">' + (A.session() ? '잠만보로 가기' : '카카오 로그인') + '</button></div>';
     } else if (S.briefErr) {
       h += '<div class="empty"><span class="em">😵</span>' + esc(S.briefErr) + '<br><button type="button" class="btn" id="retry">다시 시도</button></div>';

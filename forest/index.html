@@ -1162,7 +1162,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   nameBtn.onclick = function () { nameMode = nameMode === 'auto' ? 'on' : nameMode === 'on' ? 'off' : 'auto'; nameBtn.textContent = '🏷 ' + (nameMode === 'auto' ? '자동' : nameMode === 'on' ? '켬' : '끔'); };
   function hit(w) { var best = null, bd = Math.max(10, 24 / scaleNow()); chars.forEach(function (c) { if (c.sunk > 0 || c.jump) return; var d = Math.hypot(c.x - w.x, (c.y - 7) - w.y); if (d < bd) { bd = d; best = c; } }); return best; }
   function ptList() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }); }
-  function selectChar(c) { sel = c; card.style.display = c && c.n ? 'block' : 'none'; if (c) card.innerHTML = '<b>' + c.n + '</b> <span class="dim">· ' + (c.s || '') + ' · ' + stageName(c) + '</span>'; }
+  function selectChar(c) { sel = c; card.style.display = c && c.n ? 'block' : 'none'; if (c) card.innerHTML = '<b>' + esc(c.n) + '</b> <span class="dim">· ' + esc(c.s || '') + ' · ' + stageName(c) + '</span>'; }
   function stageName(c) { var S = SCENE_EVO.stages[c.stage]; return c.stage === 6 ? '본모습' : (S ? S.name : ''); }
   view.addEventListener('pointerdown', function (e) {
     view.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; hideTip();
@@ -1221,7 +1221,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   function renderMe() {
     if (!me) { mePanel.innerHTML = '<h3>내 정보</h3><div class="msg">' + (ks ? (net.ok === false ? '월드 서버에 연결하지 못했어요' : '불러오는 중…') : '잠만보에서 카카오 로그인하면 내 캐릭터가 나와요') + '</div>'; return; }
     var st = stageOfLocal(me.s), S = SCENE_EVO.stages, nx = S[me.g + 1], sum = KEYS5.reduce(function (a, k) { return a + (me.s[k] || 0); }, 0), mx = Math.max.apply(null, KEYS5.map(function (k) { return me.s[k] || 0; }));
-    var h = '<h3>' + me.n + ' · ' + (me.g === 6 ? '본모습' : S[me.g].name) + '</h3><div class="row"><span class="nit">' + (me.nit || 0) + ' 니트론</span><button class="btn" id="goMe">내 캐릭터</button></div>';
+    var h = '<h3>' + esc(me.n) + ' · ' + (me.g === 6 ? '본모습' : S[me.g].name) + '</h3><div class="row"><span class="nit">' + (me.nit || 0) + ' 니트론</span><button class="btn" id="goMe">내 캐릭터</button></div>';
     h += streakHtml();
     KEYS5.forEach(function (k) { var v = me.s[k] || 0; h += '<div class="stat"><span>' + k + '</span><div class="bar"><i style="width:' + clamp(v / 40 * 100, 3, 100) + '%"></i></div><b>' + v + '</b></div>'; });
     h += uxProg(nx, sum, mx);
@@ -1268,7 +1268,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.11.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.11.1'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };

@@ -7,7 +7,8 @@
   'use strict';
   var DATA = window.JMB_QUIZ_DATA;
   if (!DATA) return;
-  var VER = '1.0.0';
+  var VER = '1.0.1';
+  if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var PTS = [100, 70, 40, 20], SCALE = [1, 2.2, 4.4], LABEL = ['1단계 · 아주 좁게', '2단계 · 조금 넓게', '3단계 · 넓게', '마지막 · 사진 전체'];
   var KEY = { best: 'jmb_quiz_best', opt: 'jmb_quiz_opt' };
@@ -53,7 +54,7 @@
   var IMG = {};
   function loadImg(src) {
     if (IMG[src]) return IMG[src];
-    IMG[src] = new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('그림을 못 불러왔어요')); }; im.src = src; });
+    IMG[src] = new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { delete IMG[src]; rej(new Error('그림을 못 불러왔어요')); }; im.src = src; });
     return IMG[src];
   }
   function draw(canvas, im, roi, stage) {
