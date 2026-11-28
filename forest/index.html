@@ -1298,7 +1298,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.15.1'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.16.0'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -2449,12 +2449,24 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     objs.forEach(function (o) { if (o.kind === 'round' || o.kind === 'pink' || o.kind === 'pine') { q.fillStyle = treePal(o.kind, o.seed % 5)[0]; if (o.kind === 'pine') q.fillStyle = SE.pine[0]; q.fillRect(o.tx * 2, o.ty * 2, 2, 2); } else if (o.kind === 'cottage') { q.fillStyle = '#c0543a'; q.fillRect(o.tx * 2, o.ty * 2, 6, 2); } else if (o.kind === 'board') { q.fillStyle = '#8a5a2a'; q.fillRect(o.tx * 2, o.ty * 2, 2, 2); } else if (o.kind === 'fence' || o.kind === 'gatepost') { q.fillStyle = '#a8743a'; q.fillRect(o.tx * 2, o.ty * 2, 2, 2); } });
     return cv;
   }
+  // 지도는 구역별로 따로: 필드 = 유적 앞까지(x < DUN.x0) · 유적 = 유적 칸이 있는 곳만 (2.16 월드맵 · 미니맵 분리)
+  var ZR = null;
+  function zoneRect(d) {
+    if (!ZR) {
+      var y0 = H, y1 = 0; for (var yy = 0; yy < H; yy++) for (var xx = DUN.x0; xx < W; xx++) { if (terr[yy][xx] === DF) { if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } }
+      y0 = Math.max(0, y0 - 2); y1 = Math.min(H - 1, y1 + 2);
+      ZR = { f: { x: 0, y: 0, w: DUN.x0, h: H }, d: { x: DUN.x0, y: y0, w: W - DUN.x0, h: y1 - y0 + 1 } };
+    }
+    return d ? ZR.d : ZR.f;
+  }
   var miniAt = 0;
   function drawMini(now) {
     if (now - miniAt < 220) return; miniAt = now;
     var show = !sheetOpen() && !photo; if (show !== miniEl.shown) { miniEl.shown = show; miniEl.style.display = show ? '' : 'none'; } if (!show) return;
     if (!miniBase || miniDirty) { miniBase = bakeMini(); miniDirty = false; }
-    var q = miniQ; q.drawImage(miniBase, 0, 0);
+    var zr = zoneRect(curZone() === 'd'), q = miniQ;
+    if (miniEl.width !== zr.w * 2 || miniEl.height !== zr.h * 2) { miniEl.width = zr.w * 2; miniEl.height = zr.h * 2; }
+    q.setTransform(1, 0, 0, 1, -zr.x * 2, -zr.y * 2); q.drawImage(miniBase, 0, 0);
     structAll.forEach(function (o) { q.fillStyle = o.k === 'bridge' ? '#a8743a' : '#fff3c8'; q.fillRect(o.tx * 2, o.ty * 2, 2, 2); });
     npcList.forEach(function (n) { if (n.on) { q.fillStyle = '#ff9ac0'; q.fillRect(n.o.tx * 2 - 1, n.o.ty * 2 - 1, 4, 4); q.fillStyle = '#ffffff'; q.fillRect(n.o.tx * 2, n.o.ty * 2, 2, 2); } });
     coins.forEach(function (c) { if (c.until - tOff > nowMs) { q.fillStyle = '#ffd84a'; q.fillRect(c.x * 2 - 1, c.y * 2 - 1, 4, 4); q.fillStyle = '#fff6b0'; q.fillRect(c.x * 2, c.y * 2, 2, 2); } });
@@ -2466,7 +2478,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   }
   miniEl.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation(); var r = miniEl.getBoundingClientRect(); setFollow(false);
-    focusOn(clamp((e.clientX - r.left) / r.width, 0, 1) * PW, clamp((e.clientY - r.top) / r.height, 0, 1) * PH); miniAt = 0;
+    var zr = zoneRect(curZone() === 'd'); focusOn((zr.x + clamp((e.clientX - r.left) / r.width, 0, 1) * zr.w) * T, (zr.y + clamp((e.clientY - r.top) / r.height, 0, 1) * zr.h) * T); miniAt = 0;
   });
 
   // ===== 지도 창(월드맵) 2.14: M 키 · 오른쪽 아래 버튼. 미니맵은 그대로 두고, 여기서는 전체를 크게 보며 장소 이름이나 땅을 누르면 걸어가요(경로 찾기는 걷기와 같음) =====
@@ -2483,24 +2495,25 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     if (wmEl || sheetOpen() || photo) return;
     if (!miniBase || miniDirty) { miniBase = bakeMini(); miniDirty = false; }
     var el = wmEl = document.createElement('div'); el.className = 'wmap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '지도');
-    var pins = WPLACES.map(function (p) { return '<button class="wp" data-x="' + (p[3] != null ? p[3] : p[1]) + '" data-y="' + (p[4] != null ? p[4] : p[2]) + '" style="left:' + (p[1] / W * 100).toFixed(2) + '%;top:' + (p[2] / H * 100).toFixed(2) + '%">' + esc(TM(p[0])) + '</button>'; }).join('');
+    var inD = curZone() === 'd', zr = zoneRect(inD), pl = inD ? [['obj.dstairs', DUN.stairs[0], DUN.stairs[1] - 1]] : WPLACES;
+    var pins = pl.map(function (p) { return '<button class="wp" data-x="' + (p[3] != null ? p[3] : p[1]) + '" data-y="' + (p[4] != null ? p[4] : p[2]) + '" style="left:' + ((p[1] - zr.x) / zr.w * 100).toFixed(2) + '%;top:' + ((p[2] - zr.y) / zr.h * 100).toFixed(2) + '%">' + esc(TM(p[0])) + '</button>'; }).join('');
     el.innerHTML = '<div class="cd"><div class="tl"><b>지도</b><button class="btn" data-w="x">닫기</button></div><div class="box"><canvas id="wmC"></canvas>' + pins
-      + '<span class="dg" style="left:' + ((DUN.x0 + 14) / W * 100).toFixed(2) + '%;top:' + (30 / H * 100).toFixed(2) + '%">' + esc(TM('zone.dungeon')) + '</span><i class="me" id="wmMe" style="display:none"></i></div>'
+      + '<i class="me" id="wmMe" style="display:none"></i></div>'
       + '<div class="lg">장소 이름이나 땅을 누르면 걸어가요<br>키보드: M 지도 · WASD/방향키 이동(Shift 달리기) · 스페이스/J 공격 · K 자동 공격</div></div>';
     document.body.appendChild(el);
-    var cv = el.querySelector('#wmC'), me = el.querySelector('#wmMe'); cv.width = W * 4; cv.height = H * 4; var q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+    var cv = el.querySelector('#wmC'), me = el.querySelector('#wmMe'); cv.width = zr.w * 4; cv.height = zr.h * 4; var q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
     function paint() {
-      q.drawImage(miniBase, 0, 0, W * 4, H * 4);
+      q.setTransform(1, 0, 0, 1, -zr.x * 4, -zr.y * 4); q.drawImage(miniBase, 0, 0, W * 4, H * 4);
       structAll.forEach(function (o) { q.fillStyle = o.k === 'bridge' ? '#a8743a' : '#fff3c8'; q.fillRect(o.tx * 4, o.ty * 4, 4, 4); });
       chars.forEach(function (c) { if (c.rem) { q.fillStyle = '#1b2b24'; q.fillRect(Math.round(c.x / T * 4) - 3, Math.round(c.y / T * 4) - 3, 7, 7); q.fillStyle = '#7fe0ff'; q.fillRect(Math.round(c.x / T * 4) - 2, Math.round(c.y / T * 4) - 2, 5, 5); } });
-      if (meChar) { me.style.display = ''; me.style.left = (meChar.x / T / W * 100).toFixed(2) + '%'; me.style.top = (meChar.y / T / H * 100).toFixed(2) + '%'; }
+      if (meChar) { me.style.display = ''; me.style.left = ((meChar.x / T - zr.x) / zr.w * 100).toFixed(2) + '%'; me.style.top = ((meChar.y / T - zr.y) / zr.h * 100).toFixed(2) + '%'; }
     }
-    paint(); wmTm = setInterval(function () { if (!wmEl) return; if (sheetOpen() || photo) { wmClose(); return; } paint(); }, 400);
+    paint(); wmTm = setInterval(function () { if (!wmEl) return; if (sheetOpen() || photo || (curZone() === 'd') !== inD) { wmClose(); return; } paint(); }, 400);
     el.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-w],[data-x]') : null;
       if (b && b.getAttribute('data-w')) { wmClose(); return; }
       if (b && b.getAttribute('data-x')) { wmGo(+b.getAttribute('data-x'), +b.getAttribute('data-y')); return; }
-      if (e.target === cv) { var r = cv.getBoundingClientRect(); wmGo(clamp(Math.floor((e.clientX - r.left) / r.width * W), 0, W - 1), clamp(Math.floor((e.clientY - r.top) / r.height * H), 0, H - 1)); return; }
+      if (e.target === cv) { var r = cv.getBoundingClientRect(); wmGo(zr.x + clamp(Math.floor((e.clientX - r.left) / r.width * zr.w), 0, zr.w - 1), zr.y + clamp(Math.floor((e.clientY - r.top) / r.height * zr.h), 0, zr.h - 1)); return; }
       if (e.target === el) wmClose();
     });
   }
@@ -4624,6 +4637,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   function bgmSync() { if (!window.ARC_BGM) return; try { ARC_BGM.mute(!AU.on); ARC_BGM.volume(AU.vol); ARC_BGM.set(bgmWant()); } catch (e) {} }
   try { if (window.ARC_BGM) ARC_BGM.init({ mute: !AU.on, volume: AU.vol }); } catch (e) {}
   setInterval(function () { uxZoneUi(); bgmSync(); }, 500);
+  if (window.UX_Q.dbg) window.__arcZone = uxZoneGo;   // 시험용: 유적 드나들기
   if (window.UX_Q.dbg) (window.__arc = function () { return { x: meChar ? Math.round(meChar.x) : null, y: meChar ? Math.round(meChar.y) : null, z: curZone(), srv: zoneSrv, fl: zoneFl, cam: [Math.round(camX), Math.round(camY)], mons: monList.length, mp: monList.filter(function (m) { return !m.dead; }).slice(0, 14).map(function (m) { return [Math.round(m.x), Math.round(m.y), m.t]; }), hp: Math.round(myHp.hp), walking: !!(meChar && meChar.walking), sit: !!(meChar && meChar.sit), insp: !!(inspEl && inspEl.classList.contains('show')), joy: document.body.classList.contains('hasjoy') }; }, window.__arc.screen = function (wx, wy) { return toScreen(wx, wy); }, window.__arc.focus = function (wx, wy, z) { focusOn(wx, wy, z); }, window.__arc.warp = function (wx, wy) { if (meChar) { meChar.x = wx; meChar.y = wy; meChar.path = []; meChar.onArrive = null; } });   // 시험용 상태 읽기 · 좌표 변환 (주소에 ?dbg=1 일 때만)
 
   // --- 구역 이름표 (들어갈 때 한 번) ---
