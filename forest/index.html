@@ -697,14 +697,31 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 마을 울타리 · 문 · 마을 모닥불 · 사냥터 (2026-11-25 아르케온 전투) ----------
   // 모든 물건 생성이 끝난 뒤에 얹고 겹치는 물건만 지움 → 나무 · 바위의 무작위 배치(R 순서)는 그대로. 서버 mask.js 가 같은 값을 씀 (지형_내보내기.js)
-  var VIL = { x0: 13, y0: 40, x1: 35, y1: 54 };                                   // 울타리 선 (칸, 끝 포함) — 광장 · 오두막 3채 · 게시판이 안쪽
-  var DOORS = [{ side: 'n', x0: 23, x1: 25, y: 40 }, { side: 's', x0: 14, x1: 16, y: 54 }];   // 문 두 곳 (길 위, 3칸 폭)
-  var VIL_FIRE = [26, 47], VIL_SPAWN = [25, 48];                                  // 마을 모닥불 · 쓰러진 사람이 깨어나는 칸
-  var HUNT = { x: 28, y: 64, r: 6 };                                              // 사냥터 중심 · 반지름(칸) — 마을 남동쪽 열린 풀밭
+  // 2026-11-29: 마을을 맵 왼쪽 위로 옮김(옛 자리 x13~35 · y40~54 는 들판으로). 길(큰 길 · 광산 길)이 마을을 지나 동쪽 문 · 남쪽 문으로 이어짐
+  var VIL = { x0: 2, y0: 3, x1: 24, y1: 17 };                                     // 울타리 선 (칸, 끝 포함) — 광장 · 오두막 3채 · 게시판이 안쪽
+  var DOORS = [{ side: 'e', x: 24, y0: 7, y1: 9 }, { side: 's', x0: 13, x1: 15, y: 17 }];   // 문 두 곳 (길 위, 3칸 폭 — 동쪽 문은 세로 x · y0~y1, 남쪽 문은 가로 x0~x1 · y)
+  var VIL_FIRE = [15, 9], VIL_SPAWN = [14, 10];                                   // 마을 모닥불 · 쓰러진 사람이 깨어나는 칸
+  var HUNT = { x: 14, y: 26, r: 6 };                                              // 사냥터 중심 · 반지름(칸) — 마을 남쪽 열린 풀밭
+  function doorList(d) { var o = [], i; if (d.x != null) { for (i = d.y0; i <= d.y1; i++) o.push([d.x, i]); } else { for (i = d.x0; i <= d.x1; i++) o.push([i, d.y]); } return o; }   // 문이 차지하는 칸들
+  function doorMid(d) { return d.x != null ? [d.x, (d.y0 + d.y1) / 2] : [(d.x0 + d.x1) / 2, d.y]; }
   var fenceCells = {}, doorCells = {}, postCells = {};
   (function () {
-    DOORS.forEach(function (d) { for (var dx = d.x0; dx <= d.x1; dx++) doorCells[dx + ',' + d.y] = 1; });
-    postCells['22,40'] = 1; postCells['26,40'] = 1; postCells['17,54'] = 1;
+    // 옛 마을 자리 걷기: 오두막 · 게시판 · 광장 돌바닥 · 밭 (생성 뒤에 지워서 나무 · 바위의 난수 배치(R 순서)는 안 바뀜 — 비워 둔 자리는 들판이 됨)
+    var OLDC = [[14, 44], [31, 44], [22, 51]], oy, ox;
+    OLDC.forEach(function (c) { for (var i = 0; i < 3; i++) delete blocked[(c[0] + i) + ',' + c[1]]; }); delete blocked['24,45'];
+    objs = objs.filter(function (o) { return !((o.kind === 'cottage' && OLDC.some(function (c) { return c[0] === o.tx && c[1] === o.ty; })) || (o.kind === 'board' && o.tx === 24 && o.ty === 45)); });
+    for (oy = 43; oy <= 48; oy++) for (ox = 19; ox <= 29; ox++) if (terr[oy][ox] === PL) terr[oy][ox] = G;
+    for (oy = 40; oy <= 46; oy++) for (ox = 4; ox <= 13; ox++) if (terr[oy][ox] === SO) terr[oy][ox] = G;
+    // 새 마을 자리 비우기: 울타리 안쪽의 나무 · 바위 · 풀숲 · 가로등 · 통나무를 걷음(들꽃은 그대로) → 아래에서 광장 · 밭 · 오두막 · 게시판을 깖
+    var dropV = {};
+    objs = objs.filter(function (o) { if (o.tx < VIL.x0 || o.tx > VIL.x1 || o.ty < VIL.y0 || o.ty > VIL.y1) return true; var w = o.kind === 'log' || o.kind === 'dbench' ? 2 : o.kind === 'cottage' || o.kind === 'cave' ? 3 : 1; for (var i = 0; i < w; i++) delete blocked[(o.tx + i) + ',' + o.ty]; dropV[o.tx + ',' + o.ty] = 1; return false; });
+    lamps = lamps.filter(function (l) { return l.tx < VIL.x0 || l.tx > VIL.x1 || l.ty < VIL.y0 || l.ty > VIL.y1; });
+    treeList = treeList.filter(function (t) { return !dropV[t[0] + ',' + t[1]]; });
+    pinkTrees = pinkTrees.filter(function (o) { return !dropV[o.tx + ',' + o.ty]; });
+    for (oy = 5; oy <= 10; oy++) for (ox = 8; ox <= 18; ox++) if (terr[oy][ox] === G || terr[oy][ox] === P) terr[oy][ox] = PL;   // 새 광장
+    for (oy = 19; oy <= 23; oy++) for (ox = 3; ox <= 8; ox++) if (terr[oy][ox] === G) terr[oy][ox] = SO;   // 마을 밖 남서쪽 밭
+    DOORS.forEach(function (d) { doorList(d).forEach(function (c) { doorCells[c[0] + ',' + c[1]] = 1; }); });
+    ['24,6', '24,10', '12,17', '16,17'].forEach(function (k) { postCells[k] = 1; });   // 문기둥: 동쪽 문 위 · 아래, 남쪽 문 좌 · 우
     for (var fx = VIL.x0; fx <= VIL.x1; fx++) for (var fy = VIL.y0; fy <= VIL.y1; fy++) {
       if (fx !== VIL.x0 && fx !== VIL.x1 && fy !== VIL.y0 && fy !== VIL.y1) continue;
       var k = fx + ',' + fy, tt = terr[fy][fx];
@@ -729,9 +746,12 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     });
     // 마을 모닥불 (밤에 빛남 · 쓰러진 사람이 깨어나는 곳) + 둘레 벤치 2개
     [VIL_FIRE].forEach(function (c) { fixed('campfire', c[0], c[1]); blocked[c[0] + ',' + c[1]] = 1; lamps.push({ tx: c[0], ty: c[1], x: c[0] * T + 8, y: c[1] * T + 3 }); });
-    [[23, 48], [27, 49]].forEach(function (c) { if (!blocked[c[0] + ',' + c[1]] && !blocked[(c[0] + 1) + ',' + c[1]]) { fixed('dbench', c[0], c[1]); blocked[c[0] + ',' + c[1]] = 1; blocked[(c[0] + 1) + ',' + c[1]] = 1; } });
+    [[12, 10], [16, 11]].forEach(function (c) { if (!blocked[c[0] + ',' + c[1]] && !blocked[(c[0] + 1) + ',' + c[1]]) { fixed('dbench', c[0], c[1]); blocked[c[0] + ',' + c[1]] = 1; blocked[(c[0] + 1) + ',' + c[1]] = 1; } });
     // 보드게임 사물 3개 (2026-11-25): 운명 바퀴(강화 룰렛) · 주사위 탁자 · 일꾼 쉼터 — 광장 둘레 빈 칸, 난수 없음 · 서버 mask 는 막힌 칸(X)
-    [['roulette', 21, 45], ['dicetable', 28, 45], ['meepleshed', 21, 47]].forEach(function (c) { if (!blocked[c[1] + ',' + c[2]]) { fixed(c[0], c[1], c[2]); blocked[c[1] + ',' + c[2]] = 1; } });
+    [['roulette', 10, 7], ['dicetable', 17, 7], ['meepleshed', 10, 9]].forEach(function (c) { if (!blocked[c[1] + ',' + c[2]]) { fixed(c[0], c[1], c[2]); blocked[c[1] + ',' + c[2]] = 1; } });
+    // 새 마을의 오두막 3채(나중에 NPC 집) · 광장 게시판 — 생성 난수 대신 고정 시드(hash)라 맵이 다시 섞이지 않음
+    [[3, 6], [20, 6], [11, 13]].forEach(function (c) { fixed('cottage', c[0], c[1], c[0] % 3); block(c[0], c[1], 3, 1); });
+    fixed('board', 13, 7); block(13, 7);
   })();
 
   // ---------- 던전 (2026-11-25): 맵을 동쪽으로 넓혀 던전 1층을 붙임 ----------
@@ -1278,7 +1298,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.14.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.15.0'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -1493,7 +1513,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   function monDmg(id) { var p = comb.pend[id] || [0, 0], f = comb.infl[id] || [0, 0]; return (p[0] + f[0]) * HIT_AUTO + (p[1] + f[1]) * HIT_MAN; }
   function monHp(m) { return Math.max(0, (m.sv == null ? MONT[m.t].hp : m.sv) - monDmg(m.id)); }
   function nowT() { return performance.now(); }
-  function raidDoor(d) { var D = DOORS[d] || DOORS[0]; return { x: (D.x0 + D.x1) / 2 * T + 8, y: D.y * T + 8 }; }
+  function raidDoor(d) { var D = DOORS[d] || DOORS[0], m = doorMid(D); return { x: m[0] * T + 8, y: m[1] * T + 8 }; }
 
   /* ---------- 서버가 준 몬스터 · 야습 · 내 체력 받기 (pos 응답 · WebSocket 푸시 · hit 응답이 같은 모양) ---------- */
   function applyMon(r) {
@@ -2433,7 +2453,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   });
 
   // ===== 지도 창(월드맵) 2.14: M 키 · 오른쪽 아래 버튼. 미니맵은 그대로 두고, 여기서는 전체를 크게 보며 장소 이름이나 땅을 누르면 걸어가요(경로 찾기는 걷기와 같음) =====
-  var WPLACES = [['place.plaza', 24, 45], ['place.mine', 74, 17, 73, 14], ['place.gate', 72, 5, 72, 9], ['place.spring', 72, 33], ['place.farm', 80, 53], ['place.woods', 14, 82], ['place.garden', 44, 72], ['place.coast', 56, 83]], wmEl = null, wmTm = 0;
+  var WPLACES = [['place.plaza', 13, 8], ['place.mine', 74, 17, 73, 14], ['place.gate', 72, 5, 72, 9], ['place.spring', 72, 33], ['place.farm', 80, 53], ['place.woods', 14, 82], ['place.garden', 44, 72], ['place.coast', 56, 83]], wmEl = null, wmTm = 0;
   function wmClose() { if (!wmEl) return; clearInterval(wmTm); if (wmEl.parentNode) wmEl.parentNode.removeChild(wmEl); wmEl = null; }
   function wmGo(cx, cy) {
     if (!meChar) { wmClose(); focusOn(cx * T + 8, cy * T + 8, Math.max(zoom, 1.6)); return; }   // 로그인 전: 카메라만 옮김
@@ -2519,6 +2539,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   // ----- NPC (낚시꾼 · 상인) -----
   var NPCART = {
     fisher: { name: '낚시꾼 수리', pal: { o: '#2a2230', b: '#b98250', B: '#8a5a34', c: '#f6e3c0', e: '#241e2a', p: '#ff9aa8', y: '#ffd84a', Y: '#e8a02a', n: '#3a2a2a' }, rows: ['................', '......oooo......', '.....oyyyyo.....', '...ooyyyyyyoo...', '..oyyYYYYYYyyo..', '.oyyyyyyyyyyyyo.', '.oooooooooooooo.', '..obbbbbbbbbbo..', '..obebbbbbbebo..', '..obpbbccbbpbo..', '..obbbcnncbbbo..', '...ooobbbbooo...', '..obbcccccbbbo..', '..obbcccccbbbo..', '...obbcccbbbo...', '...oBBo..oBBo...'], say: ['오늘은 입질이 좋아요~', '찌를 가만히 보고 있으면 마음이 편해져요', '물가에서 낚싯대를 던져 보세요!'] },
+    elder: { name: '두레 촌장', pal: { o: '#2a2230', b: '#e8c9a4', B: '#6e4a34', h: '#f2f2f6', e: '#241e2a', w: '#ffffff', r: '#3f7a52', R: '#5aa070' }, rows: ['................', '....oooooooo....', '...ohhhhhhhho...', '..ohhhhhhhhhho..', '..ohhbbbbbbhho..', '..ohbebbbbebho..', '..ohbbbbbbbbho..', '..ohhwwwwwwhho..', '...owwwwwwwwo...', '...owwwwwwwwo...', '..orrrwwwwrrro..', '..orRRRRRRRRro..', '..orRRRRRRRRro..', '...orRRRRRRro...', '...orRRRRRRro...', '...oBBo..oBBo...'], say: ['어서 와요, 새 이웃. 우리 마을은 서로 돕는 두레로 살아요', '마당은 함께 가꾸는 곳이에요. 천천히 둘러봐요', '풀 한 줌, 인사 한마디도 마을에는 큰 힘이 된답니다'] },
     merchant: { name: '상인 너구리', pal: { o: '#2a2230', b: '#a47a58', B: '#6e4a34', M: '#4a3a48', w: '#ffffff', c: '#f6e8d0', n: '#2a2230', R: '#e0584a', L: '#5cb857' }, rows: ['................', '.oo....LL....oo.', '.oBo..LLLL..oBo.', '.oBooooooooooBo.', '..obbbbbbbbbbo..', '..obMMbbbbMMbo..', '..obMwMccMwMbo..', '..obbbcnncbbbo..', '..oobbccccbboo..', '..oRRRRRRRRRRo..', '..obbcccccbbbo..', '..obbcccccbbbo..', '...obbcccbbbo...', '...obbbbbbbbo...', '....oooooooo....', '...oBBo..oBBo...'], say: ['어서 오세요! 재료를 잘 쳐 드려요', '나무도 돌도 풀도 좋아요', '물고기는 신선할수록 좋아요!'] }
   };
   var npcList = [], npcBase = {};
@@ -2531,6 +2552,10 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
       linepx(q, 15, 17 - bob, 24, 6 - bob, '#6b4a2b'); linepx(q, 15, 16 - bob, 23, 6 - bob, '#a8743a');   // 낚싯대
       for (var yy = 7 - bob; yy < 18 + bob; yy++) px(q, 25, yy, '#e8f0f8');   // 낚싯줄
       rect(q, 24, 18 + bob, 3, 2, '#ff5d5d'); px(q, 25, 18 + bob, '#ffffff');   // 찌
+      q.drawImage(base, 2, 8 - bob);
+    }) : id === 'elder' ? sprite(26, 24, function (q) {
+      q.fillStyle = 'rgba(30,60,30,.28)'; q.beginPath(); q.ellipse(10, 23, 7, 2.2, 0, 0, 6.3); q.fill();
+      linepx(q, 21, 22, 21, 9 - bob, '#6b4a2b'); linepx(q, 22, 22, 22, 9 - bob, '#a8743a'); disc(q, 21, 8 - bob, 2, '#2a2230'); disc(q, 21, 8 - bob, 1, '#e8b84a');   // 지팡이
       q.drawImage(base, 2, 8 - bob);
     }) : sprite(26, 24, function (q) {
       q.fillStyle = 'rgba(30,60,30,.28)'; q.beginPath(); q.ellipse(10, 23, 7, 2.2, 0, 0, 6.3); q.fill();
@@ -2546,8 +2571,10 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     var fish = null, bd = 1e9, yy, xx;
     for (yy = 17; yy <= 30; yy++) for (xx = 22; xx <= 36; xx++) { if (!walk[yy][xx] || terr[yy][xx] !== G || terr[yy][xx + 1] !== WA || blocked[xx + ',' + yy]) continue; var d = Math.hypot(xx - 27, yy - 24); if (d < bd) { bd = d; fish = [xx, yy]; } }
     var mer = null; bd = 1e9;
-    for (yy = 43; yy <= 48; yy++) for (xx = 19; xx <= 29; xx++) { if (!walk[yy][xx] || blocked[xx + ',' + yy]) continue; var d2 = Math.hypot(xx - 27, yy - 45); if (d2 < bd) { bd = d2; mer = [xx, yy]; } }
-    [['fisher', fish, 4], ['merchant', mer, 2]].forEach(function (a) {
+    for (yy = 5; yy <= 10; yy++) for (xx = 8; xx <= 18; xx++) { if (!walk[yy][xx] || blocked[xx + ',' + yy]) continue; var d2 = Math.hypot(xx - 17, yy - 9); if (d2 < bd) { bd = d2; mer = [xx, yy]; } }   // 새 광장(x8~18 · y5~10) 오른쪽 아래
+    var eld = null; bd = 1e9;
+    for (yy = 5; yy <= 10; yy++) for (xx = 8; xx <= 18; xx++) { if (!walk[yy][xx] || blocked[xx + ',' + yy] || (mer && mer[0] === xx && mer[1] === yy)) continue; var d3 = Math.hypot(xx - 12, yy - 8); if (d3 < bd) { bd = d3; eld = [xx, yy]; } }   // 두레 촌장: 광장 왼쪽
+    [['fisher', fish, 4], ['merchant', mer, 2], ['elder', eld, 0]].forEach(function (a) {
       if (!a[1]) return; var o = { kind: 'N:' + a[0], npc: a[0], tx: a[1][0], ty: a[1][1], by: (a[1][1] + 1) * T, ox: a[2], seed: 0, v: 0 };
       blocked[o.tx + ',' + o.ty] = 1; walk[o.ty][o.tx] = false; baseWalk[o.ty][o.tx] = false; objs.push(o); npcList.push({ id: a[0], o: o, name: NPCART[a[0]].name, say: '', on: false });
     });
@@ -2595,6 +2622,15 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
       });
       if (shopInfo && shopInfo.buy && shopInfo.buy.length) h += '<div class="sub" style="margin-top:6px">사는 물건: ' + shopInfo.buy.map(function (b) { return esc(BUYN[b.id] || b.id) + ' ' + b.nit + '니트론'; }).join(' · ') + ' (준비 중)</div>';
       if (!me) h += '<div class="sub" style="margin-top:6px">잠만보에서 로그인하면 팔 수 있어요</div>';
+    } else if (n.id === 'elder') {   // 두레 촌장: 첫 임무(서버 튜토리얼 세 단계)를 촌장의 부탁으로 안내하고 보상도 여기서 받음
+      var tt = me && me.tut, p0 = tt && tt.p, nd0 = tt && tt.need;
+      if (!me || !wtok) h += '<div class="sub">잠만보에서 로그인하면 첫 부탁을 들을 수 있어요</div>';
+      else if (tt && tt.on) {
+        var okE = [p0[0] >= nd0[0], p0[1] >= nd0[1], p0[2] >= nd0[2]], allE = okE.every(Boolean), LE = ['풀숲에서 풀 ' + nd0[0] + '번 뜯어 주세요 (' + Math.min(p0[0], nd0[0]) + '/' + nd0[0] + ')', '그 풀로 물약을 하나 만들어 주세요 (가방 · 만들기)', '이웃에게 손 흔들어 인사해 주세요 (마당의 손 흔들기)'];
+        h += '<div class="sub">두레 촌장의 첫 부탁</div><ol style="margin:6px 0 6px 18px;padding:0">' + LE.map(function (x, i) { return '<li style="' + (okE[i] ? 'opacity:.6;text-decoration:line-through' : '') + '">' + esc(x) + '</li>'; }).join('') + '</ol>';
+        h += allE ? '<div style="margin-top:6px"><button class="btn gold big" data-claim="1">부탁 마치고 보상 받기</button></div>' : '<div class="sub">천천히 해도 괜찮아요. 하나씩 마치고 다시 와요</div>';
+      } else if (tt && tt.done) h += '<div class="sub">첫 부탁을 잘 들어줬어요. 고마워요, 이웃!</div><div class="sub" style="margin-top:4px">광장 게시판에서 마을 소식을 보고, 마당에 건물을 지어 보세요. 낚시는 개울가의 수리가 알려 줘요</div>';
+      else h += '<div class="sub">천천히 둘러봐요. 풀숲에서 풀을 뜯으며 시작해 봐요</div>';
     } else if (feat.fish !== false) {
       h += '<div class="sub">연못이나 개울 가까이에서 낚싯대를 던져요' + (ev.fishLeft != null ? ' · 오늘 ' + ev.fishLeft + '번 남음' : '') + '</div><div style="margin-top:8px"><button class="btn gold big" data-fish="1"' + (me && wtok ? '' : ' disabled') + '>🎣 낚시하기</button></div><div class="sub" style="margin-top:6px">' + (me && wtok ? '잡은 물고기는 상인 너구리에게 팔 수 있어요 (지금 🐟 ' + haveOf('fish') + ')' : '잠만보에서 로그인하면 낚시할 수 있어요') + '</div>';
     }
@@ -2604,6 +2640,9 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     $('bwX').onclick = closeDlg;
     Array.prototype.forEach.call(box.querySelectorAll('[data-sell]'), function (b) { b.onclick = function () { sellItem(b.getAttribute('data-sell'), +b.getAttribute('data-n'), b); }; });
     var fb = box.querySelector('[data-fish]'); if (fb) fb.onclick = function () { closeDlg(); startFish(); };
+    var cb = box.querySelector('[data-claim]'); if (cb) cb.onclick = function () {
+      cb.disabled = true; call('tutClaim', {}).then(function (r) { if (r && r.me) applyMe(r.me); dlgMsg = '고마워요! 니트론 +' + ((r && r.granted && r.granted.nit) || 0); sfx('build'); renderNpc(); }, function (er) { cb.disabled = false; dlgMsg = er.message || '아직이에요'; renderNpc(); });
+    };
   }
   function sellItem(k, n, btn) {
     if (!me || !(n > 0)) return; btn.disabled = true; dlgMsg = '파는 중…'; var msg = box_msg(); if (msg) msg.textContent = dlgMsg;
@@ -4219,7 +4258,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     if (!tutEl) return;
     if (!uxTutOn() || photo) { tutEl.style.display = 'none'; uxNudge(false); return; }
     var t = me.tut, p = t.p, nd = t.need, ok = [p[0] >= nd[0], p[1] >= nd[1], p[2] >= nd[2]], n = ok.filter(Boolean).length, all = n === 3, cur = all ? -1 : ok.indexOf(false);
-    var L = ['풀숲에서 풀 3번 뜯기', '풀로 물약 만들기', '손 흔들어 인사하기'], h = '<div class="th"><b>첫 임무</b><span class="tpg">' + n + '/3</span><button class="tmin" id="tutMin" aria-label="' + (uxTut.min ? '펼치기' : '접기') + '">' + uxIco('chev') + '</button></div><ol>';
+    var L = ['풀숲에서 풀 3번 뜯기', '풀로 물약 만들기', '손 흔들어 인사하기'], h = '<div class="th"><b>두레 촌장의 첫 부탁</b><span class="tpg">' + n + '/3</span><button class="tmin" id="tutMin" aria-label="' + (uxTut.min ? '펼치기' : '접기') + '">' + uxIco('chev') + '</button></div><ol>';
     L.forEach(function (x, i) { h += '<li class="' + (ok[i] ? 'ok' : i === cur ? 'cur' : '') + '"><span class="bx">' + (ok[i] ? uxIco('check') : '') + '</span><span class="tx">' + x + (i === 0 && !ok[0] ? '<em>' + p[0] + '/' + nd[0] + '</em>' : '') + '</span></li>'; });
     var tip = all ? '다 했어요. 보상을 받아요.' : cur === 0 ? '초록 덤불을 눌러서 뜯어요.' : cur === 1 ? '가방에서 만들어요. 니트론 3이 들어요.' : '아래 버튼을 눌러요.';
     h += '</ol><div class="tg">' + tip + '</div><div class="tact">' + (all ? '<button class="btn gold" id="tutGo" data-a="claim">보상 받기</button>' : cur === 0 ? '<button class="btn" id="tutGo" data-a="herb">풀숲 찾기</button>' : cur === 1 ? '<button class="btn" id="tutGo" data-a="craft">만들러 가기</button>' : '<button class="btn" id="tutGo" data-a="wave">손 흔들기</button>') + '</div>';
