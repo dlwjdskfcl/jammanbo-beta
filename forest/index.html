@@ -1268,7 +1268,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.11.1'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.12.0'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -1846,7 +1846,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   });
   // ----- 가방 · 만들기 · 짓기 패널 -----
   var mkPanel = $('mk'), mkTab = 'bag', mkMsg = '';
-  var RECIPES = [['potion', '🧪', '물약'], ['ribbon', '🎀', '리본'], ['hat', '🎩', '모자'], ['ring', '💍', '반지']], ACCN = { ribbon: ['🎀', '리본'], hat: ['🎩', '모자'], ring: ['💍', '반지'] };
+  var RECIPES = [['potion', '🧪', '물약'], ['ribbon', '🎀', '리본'], ['hat', '🎩', '모자'], ['ring', '💍', '반지'], ['shield', '🛡️', '보호 조각']], ACCN ={ ribbon: ['🎀', '리본'], hat: ['🎩', '모자'], ring: ['💍', '반지'] };
   function costText(rc) { return rc ? Object.keys(rc).map(function (k) { return (KICON[k] || k) + rc[k]; }).join(' ') : ''; }
   function renderMk() {
     if (!me || mkPanel.style.display !== 'block') return;
@@ -1856,6 +1856,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     if (mkTab === 'bag') {
       var hasFish = me.events && me.events.fish != null; h += '<div class="inv"' + (hasFish ? ' style="grid-template-columns:repeat(5,1fr)"' : '') + '>' + ['wood', 'stone', 'herb', 'fiber'].concat(hasFish ? ['fish'] : []).map(function (k) { return '<div>' + KICON[k] + ' ' + ({ wood: '나무', stone: '돌', herb: '풀', fiber: '섬유', fish: '물고기' })[k] + '<b>' + (k === 'fish' ? me.events.fish : (inv[k] || 0)) + '</b></div>'; }).join('') + '</div>';
       h += '<div class="row"><span>🧪 물약 <b style="color:var(--gold)">' + (items.potion || 0) + '</b><br><span class="sub">하루 1번 능력치 +1</span></span><button class="btn gold" data-a="use"' + (items.potion ? '' : ' disabled') + '>먹기</button></div>';
+      h += '<div class="row"><span>🛡️ 보호 조각 <b style="color:var(--gold)">' + (items.shield || 0) + '</b><br><span class="sub">강화 룰렛이 깨짐에 멈추면 1개로 막아요</span></span><span class="sub">강화할 때 켜요</span></div>';
       h += '<div style="margin-top:6px"><b>악세사리</b></div>';
       h += acc.length ? acc.map(function (a) { var n = ACCN[a.k] || ['✨', a.k]; return '<div class="row"><span>' + n[0] + ' ' + n[1] + ' <b style="color:var(--gold)">+' + (a.lv || 0) + '</b>' + enhHint(a) + '</span>' + ((a.lv || 0) >= 5 ? '<span class="sub">최대</span>' : '<button class="btn" data-a="enh" data-v="' + esc(a.id) + '">강화</button>') + '</div>'; }).join('') : '<div class="sub">아직 없음 · 만들기에서 제작</div>';
       h += '<div class="sub" style="margin-top:6px">' + (cp ? '오늘 일한 횟수 ' + cp.used + '/' + cp.max + ' · ' : '') + (bd.max != null ? '내 건물 ' + (bd.mine || 0) + '/' + bd.max : '') + '</div>';
@@ -4370,14 +4371,17 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     if (DEMO) { toast(TM('feature.soon'), 1800); return; }
     var a = (me && me.acc || []).filter(function (x) { return String(x.id) === String(id); })[0]; if (!a || rlSt) return;
     if (!rules || !rules.enhance) { svc('work', 'rules', {}, '').then(function (r) { rules = r; openRoulette(id); }, function () { toast('규칙을 불러오지 못했어요', 2000); }); return; }
-    var E = rules.enhance, lv = a.lv || 0, od = enhOddsC(lv, a.pity || 0), cost = E.cost[lv] || { cost: {}, nit: 0 }, risky = od.brk > 0, nm = (ACCN[a.k] || ['', a.k])[1];
-    var el = document.createElement('div'), st = rlSt = { el: el, phi: 0, spinning: false, raf: 0 };
+    var E = rules.enhance, lv = a.lv || 0, od = enhOddsC(lv, a.pity || 0), cost = E.cost[lv] || { cost: {}, nit: 0 }, nm = (ACCN[a.k] || ['', a.k])[1];
+    var bk = me && me.caps && me.caps.brk, capHit = !!(od.brk > 0 && bk && bk.max != null && (bk.used || 0) >= bk.max), shN = (me && me.items && me.items.shield) || 0;   // capHit = 오늘 깨질 수 있는 횟수를 다 씀 → 깨질 칸이 없음
+    if (capHit) od = { succ: od.succ, brk: 0, keep: Math.round((od.keep + od.brk) * 1e4) / 1e4 };
+    var risky = od.brk > 0;
+    var el = document.createElement('div'), st = rlSt = { el: el, phi: 0, spinning: false, raf: 0, shield: false };
     el.className = 'rlt'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', TM('bg.rl.title'));
     var pb = a.pity ? Math.round(Math.min(a.pity, E.pityMax) * E.pityStep * 100) : 0;
     el.innerHTML = '<div class="cd"><h3>' + esc(TM('bg.rl.title')) + '</h3><div class="sb">' + esc(nm) + ' +' + lv + ' → +' + (lv + 1) + '</div><div class="wh"><i class="pt"></i>' + rlWheel(od) + '</div>'
       + '<div class="od"><span><i style="background:' + RL_COL.succ + '"></i>' + esc(TM('bg.rl.o.succ')) + ' ' + rlPct(od.succ) + '</span><span><i style="background:' + RL_COL.keep + '"></i>' + esc(TM('bg.rl.o.keep')) + ' ' + rlPct(od.keep) + '</span>' + (od.brk ? '<span><i style="background:' + RL_COL.brk + '"></i>' + esc(TM('bg.rl.o.brk')) + ' ' + rlPct(od.brk) + '</span>' : '') + '</div>'
-      + '<div class="ds' + (risky ? ' warn' : '') + '" id="rlDs">' + esc(costText(cost.cost) + ' · ' + cost.nit + ' ' + TM('currency.unit')) + (pb ? '<br>' + esc(TM('bg.rl.pity') + ' +' + pb + '%') : '') + (risky ? '<br>' + esc(TM('bg.rl.warn') + '. ' + TM('bg.rl.refund')) : '') + '</div>'
-      + '<div class="rs" id="rlRs" aria-live="polite"></div><div class="bt" id="rlBt">' + (risky ? '<button class="btn gold" data-r="go">' + esc(TM('bg.rl.spin')) + '</button><button class="btn" data-r="close">' + esc('취소') + '</button>' : '') + '</div></div>';
+      + '<div class="ds' + (risky ? ' warn' : '') + '" id="rlDs">' + esc(costText(cost.cost) + ' · ' + cost.nit + ' ' + TM('currency.unit')) + (pb ? '<br>' + esc(TM('bg.rl.pity') + ' +' + pb + '%') : '') + (risky ? '<br>' + esc(TM('bg.rl.warn') + '. ' + TM('bg.rl.refund')) : '') + (risky ? '<br>' + esc('보호 조각 ' + shN + '개 · 켜 두면 깨짐에 멈출 때 1개로 막아요 (깨지면 재료 일부는 돌려받아요)') : '') + (capHit ? '<br>' + esc('오늘은 이미 ' + bk.max + '번 깨져서 더는 깨지지 않아요') : '') + '</div>'
+      + '<div class="rs" id="rlRs" aria-live="polite"></div><div class="bt" id="rlBt">' + (risky ? '<button class="btn gold" data-r="go">' + esc(TM('bg.rl.spin')) + '</button><button class="btn" data-r="shield"' + (shN ? '' : ' disabled') + '>' + esc('보호 조각 ' + (shN ? '켜기' : '없음')) + '</button><button class="btn" data-r="close">' + esc('취소') + '</button>' : '') + '</div></div>';
     document.body.appendChild(el);
     var g = el.querySelector('#rlG'), bt = el.querySelector('#rlBt'), rsEl = el.querySelector('#rlRs'), dsEl = el.querySelector('#rlDs');
     function setPhi(p) { st.phi = p; if (g) g.setAttribute('transform', 'rotate(' + p.toFixed(2) + ')'); }
@@ -4386,7 +4390,8 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
       if (!res.ok) { rsEl.className = 'rs lose'; rsEl.textContent = (res.e && res.e.message) || '안 됐어요'; bt.innerHTML = '<button class="btn" data-r="close">' + esc(TM('bg.rl.ok')) + '</button>'; return; }
       var r = res.r, kind = r.res; if (r.me) applyMe(r.me); dsEl.textContent = ''; dsEl.className = 'ds';
       if (kind === 'success') { rsEl.className = 'rs win'; rsEl.textContent = TM('bg.rl.win') + ' +' + r.lv; el.classList.add('win'); sfx('build'); }
-      else if (kind === 'keep') { rsEl.className = 'rs'; rsEl.textContent = TM('bg.rl.keep') + ' (+' + r.lv + ')'; sfx('ui'); }
+      else if (kind === 'keep' && r.saved === 'shield') { rsEl.className = 'rs win'; rsEl.textContent = '보호 조각이 깨짐을 막았어요 (+' + r.lv + ')'; sfx('ui'); }
+      else if (kind === 'keep') { rsEl.className = 'rs'; rsEl.textContent = TM('bg.rl.keep') + ' (+' + r.lv + ')' + (r.saved === 'cap' ? ' · ' + '오늘은 더 깨지지 않아요' : ''); sfx('ui'); }
       else { rsEl.className = 'rs lose'; rsEl.textContent = TM('bg.rl.break') + (r.refund ? ' · ' + r.refund + ' ' + TM('currency.unit') : ''); el.classList.add('lose'); sfx('chop'); }
       try { navigator.vibrate && !uxReduce() && navigator.vibrate(kind === 'success' ? [30] : kind === 'break' ? [60, 40, 60] : [18]); } catch (er) {}
       bt.innerHTML = (kind !== 'break' && r.lv < E.max ? '<button class="btn gold" data-r="again">' + esc(TM('bg.rl.again')) + '</button>' : '') + '<button class="btn" data-r="close">' + esc(TM('bg.rl.ok')) + '</button>';
@@ -4394,7 +4399,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     function land(res) {
       var r = res.r, o2 = r.odds || od;
       if (Math.abs(o2.succ - od.succ) > .0005 || Math.abs(o2.brk - od.brk) > .0005) { od = o2; el.querySelector('.wh svg').outerHTML = rlWheel(od); g = el.querySelector('#rlG'); }   // 서버 확률이 다르면 서버 값으로 다시 그림
-      var rg = r.res === 'success' ? [0, od.succ * 360] : r.res === 'keep' ? [od.succ * 360, (od.succ + od.keep) * 360] : [(od.succ + od.keep) * 360, 360];
+      var rg = r.res === 'success' ? [0, od.succ * 360] : r.res === 'keep' && r.saved !== 'shield' ? [od.succ * 360, (od.succ + od.keep) * 360] : [(od.succ + od.keep) * 360, 360];   // 보호 조각이 막은 경우는 '깨짐' 칸에 멈춰서 막았다는 연출
       var th = rg[0] + (rg[1] - rg[0]) * (.15 + RR() * .7);
       if (uxReduce()) { setPhi(-th); finish(res); return; }
       var phi0 = st.phi, dist = ((((-th - phi0) % 360) + 360) % 360) + 720, T0 = performance.now();
@@ -4402,7 +4407,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     }
     function go() {
       st.spinning = true; bt.innerHTML = ''; var got = null, t0 = performance.now(), last = t0;
-      svc('work', 'enhance', { id: id, confirm: risky ? 1 : 0 }).then(function (r) { got = { ok: true, r: r }; }, function (er) { got = { ok: false, e: er }; });
+      svc('work', 'enhance', { id: id, confirm: risky ? 1 : 0, shield: risky && st.shield ? 1 : 0 }).then(function (r) { got = { ok: true, r: r }; }, function (er) { got = { ok: false, e: er }; });
       sfx('ui');
       (function spin(now) {
         if (rlSt !== st) return; var dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -4414,7 +4419,8 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
       var b = e.target.closest ? e.target.closest('[data-r]') : null;
       if (!b) { if (e.target === el && !st.spinning) rlClose(); return; }
       var k = b.getAttribute('data-r');
-      if (k === 'go') go(); else if (k === 'close') rlClose(); else if (k === 'again') { rlClose(); setTimeout(function () { openRoulette(id); }, 60); }
+      if (k === 'shield') { if (st.spinning || !shN) return; st.shield = !st.shield; b.textContent = '보호 조각 ' + (st.shield ? '끄기 (켜짐)' : '켜기'); b.classList.toggle('on', st.shield); }
+      else if (k === 'go') go(); else if (k === 'close') rlClose(); else if (k === 'again') { rlClose(); setTimeout(function () { openRoulette(id); }, 60); }
     });
     if (!risky) setTimeout(go, 140);   // 안전한 단계는 버튼 한 번으로 바로 강화 (확인 단계 없음)
   }
