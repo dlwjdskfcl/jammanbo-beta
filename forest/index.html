@@ -52,6 +52,15 @@ body.photo #photoBar { display:flex; } body.photo #bar, body.photo #me, body.pho
 #fab { position:fixed; right:8px; bottom:calc(70px + env(safe-area-inset-bottom)); z-index:4; display:flex; flex-direction:column; gap:8px; }
 #fab .btn { width:38px; height:38px; padding:0; border-radius:50%; font-size:18px; line-height:36px; text-align:center; background:rgba(16,38,28,.88); }
 #fab .btn.on { background:var(--c3); border-color:var(--leaf); } #fab .btn.off { opacity:.5; }
+.wmap { position:fixed; inset:0; z-index:30; background:rgba(8,20,14,.82); display:flex; align-items:center; justify-content:center; padding:8px; }
+.wmap .cd { width:min(96vw,720px); max-height:94vh; overflow:auto; background:rgba(16,38,28,.96); border:2px solid var(--glass); border-radius:var(--r); padding:10px; color:#fff; }
+.wmap .tl { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.wmap .box { position:relative; } .wmap canvas { width:100%; height:auto; display:block; image-rendering:pixelated; border-radius:6px; background:#0c1812; cursor:pointer; }
+.wmap .wp { position:absolute; transform:translate(-50%,-50%); min-height:26px; padding:2px 8px; font-size:12px; font-weight:700; color:#fff; background:rgba(16,38,28,.88); border:1px solid #fff8; border-radius:13px; white-space:nowrap; cursor:pointer; }
+.wmap .dg { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-size:12px; font-weight:700; color:#fff; text-shadow:0 1px 3px #000; pointer-events:none; }
+.wmap .me { position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:#ffd86b; border:2px solid #1b2b24; pointer-events:none; animation:wmBlink 1s ease-in-out infinite alternate; }
+@keyframes wmBlink { from { opacity:.45; } to { opacity:1; } }
+.wmap .lg { font-size:12px; opacity:.85; margin-top:6px; }
 #mini { position:fixed; right:8px; top:calc(var(--barH, 40px) + 8px); z-index:4; width:100px; border:2px solid var(--glass); outline:1px solid var(--cl); border-radius:var(--r); background:#10261c; opacity:.94; touch-action:none; image-rendering:pixelated; cursor:pointer; }
 .npcsay { position:relative; background:#fffdf4; color:#24332b; border:2px solid #33423a; border-radius:var(--r2); padding:8px 10px; font-size:13px; line-height:1.4; flex:1; margin-bottom:10px; }
 .npcsay::before { content:''; position:absolute; left:-9px; bottom:12px; border:6px solid transparent; border-right:8px solid #33423a; border-left:0; } .npcsay::after { content:''; position:absolute; left:-5px; bottom:13px; border:5px solid transparent; border-right:6px solid #fffdf4; border-left:0; }
@@ -381,6 +390,7 @@ body:has(#sheet.open) #tip { display:none; }
     <div id="yard" style="display:none"></div><div id="me"></div><div id="mk"></div><div id="codex" style="display:none"></div><div id="req" style="display:none"></div>
     <div id="more" style="display:none">
       <div class="mg">
+        <button class="btn" id="mMap">지도 (M)</button>
         <button class="btn" id="mPhoto">사진</button>
         <button class="btn" id="mSnd">소리</button><button class="btn" id="mWx">날씨 효과</button>
         <button class="btn" id="mCodex">아르케 도감</button><button class="btn" id="mReq" style="display:none">요청</button><button class="btn" id="mName">이름표</button>
@@ -1268,7 +1278,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.13.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.14.0'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -1610,6 +1620,13 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   }
   function toggleAuto() { comb.auto = !comb.auto; try { localStorage.setItem('arch_auto', comb.auto ? '1' : '0'); } catch (e) {} combUi(); toast(TM('combat.auto') + (comb.auto ? ' 켜짐' : ' 꺼짐'), 1400); }
   $('atkBtn').onclick = manualAttack; $('atkAuto').onclick = toggleAuto;
+  // 키보드: 스페이스 · J = 공격(누르고 있으면 쿨다운마다 반복), K = 자동 공격 켜기/끄기. 이동 키(WASD · 방향키)와 같이 쓸 수 있음
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || mvTyping() || sheetOpen() || photo || wmEl) return;
+    var ae = document.activeElement; if (ae && ae.tagName === 'BUTTON') return;
+    if (e.key === ' ' || e.key === 'j' || e.key === 'J') { if (canFight()) { e.preventDefault(); manualAttack(); } }
+    else if ((e.key === 'k' || e.key === 'K') && monOn && !DEMO) toggleAuto();
+  });
 
   /* ---------- 몬스터 움직임 · 그리기 ---------- */
   function monStep(dt) {
@@ -2413,6 +2430,47 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   miniEl.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation(); var r = miniEl.getBoundingClientRect(); setFollow(false);
     focusOn(clamp((e.clientX - r.left) / r.width, 0, 1) * PW, clamp((e.clientY - r.top) / r.height, 0, 1) * PH); miniAt = 0;
+  });
+
+  // ===== 지도 창(월드맵) 2.14: M 키 · 오른쪽 아래 버튼. 미니맵은 그대로 두고, 여기서는 전체를 크게 보며 장소 이름이나 땅을 누르면 걸어가요(경로 찾기는 걷기와 같음) =====
+  var WPLACES = [['place.plaza', 24, 45], ['place.mine', 74, 17, 73, 14], ['place.gate', 72, 5, 72, 9], ['place.spring', 72, 33], ['place.farm', 80, 53], ['place.woods', 14, 82], ['place.garden', 44, 72], ['place.coast', 56, 83]], wmEl = null, wmTm = 0;
+  function wmClose() { if (!wmEl) return; clearInterval(wmTm); if (wmEl.parentNode) wmEl.parentNode.removeChild(wmEl); wmEl = null; }
+  function wmGo(cx, cy) {
+    if (!meChar) { wmClose(); focusOn(cx * T + 8, cy * T + 8, Math.max(zoom, 1.6)); return; }   // 로그인 전: 카메라만 옮김
+    var cur = curZone() === 'd', to = zoneOfCellC(cx, cy) === 'd';
+    if (cur !== to) { toast(cur ? '유적을 나가려면 계단으로 가야 해요' : '유적은 광산의 아르케 관문으로 들어가요', 2200); return; }
+    if (busyMe()) { toast('지금은 움직일 수 없어요', 1500); return; }
+    wmClose(); uxGoCell(cx, cy, function () {});
+  }
+  function wmOpen() {
+    if (wmEl || sheetOpen() || photo) return;
+    if (!miniBase || miniDirty) { miniBase = bakeMini(); miniDirty = false; }
+    var el = wmEl = document.createElement('div'); el.className = 'wmap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '지도');
+    var pins = WPLACES.map(function (p) { return '<button class="wp" data-x="' + (p[3] != null ? p[3] : p[1]) + '" data-y="' + (p[4] != null ? p[4] : p[2]) + '" style="left:' + (p[1] / W * 100).toFixed(2) + '%;top:' + (p[2] / H * 100).toFixed(2) + '%">' + esc(TM(p[0])) + '</button>'; }).join('');
+    el.innerHTML = '<div class="cd"><div class="tl"><b>지도</b><button class="btn" data-w="x">닫기</button></div><div class="box"><canvas id="wmC"></canvas>' + pins
+      + '<span class="dg" style="left:' + ((DUN.x0 + 14) / W * 100).toFixed(2) + '%;top:' + (30 / H * 100).toFixed(2) + '%">' + esc(TM('zone.dungeon')) + '</span><i class="me" id="wmMe" style="display:none"></i></div>'
+      + '<div class="lg">장소 이름이나 땅을 누르면 걸어가요<br>키보드: M 지도 · WASD/방향키 이동(Shift 달리기) · 스페이스/J 공격 · K 자동 공격</div></div>';
+    document.body.appendChild(el);
+    var cv = el.querySelector('#wmC'), me = el.querySelector('#wmMe'); cv.width = W * 4; cv.height = H * 4; var q = cv.getContext('2d'); q.imageSmoothingEnabled = false;
+    function paint() {
+      q.drawImage(miniBase, 0, 0, W * 4, H * 4);
+      structAll.forEach(function (o) { q.fillStyle = o.k === 'bridge' ? '#a8743a' : '#fff3c8'; q.fillRect(o.tx * 4, o.ty * 4, 4, 4); });
+      chars.forEach(function (c) { if (c.rem) { q.fillStyle = '#1b2b24'; q.fillRect(Math.round(c.x / T * 4) - 3, Math.round(c.y / T * 4) - 3, 7, 7); q.fillStyle = '#7fe0ff'; q.fillRect(Math.round(c.x / T * 4) - 2, Math.round(c.y / T * 4) - 2, 5, 5); } });
+      if (meChar) { me.style.display = ''; me.style.left = (meChar.x / T / W * 100).toFixed(2) + '%'; me.style.top = (meChar.y / T / H * 100).toFixed(2) + '%'; }
+    }
+    paint(); wmTm = setInterval(function () { if (!wmEl) return; if (sheetOpen() || photo) { wmClose(); return; } paint(); }, 400);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-w],[data-x]') : null;
+      if (b && b.getAttribute('data-w')) { wmClose(); return; }
+      if (b && b.getAttribute('data-x')) { wmGo(+b.getAttribute('data-x'), +b.getAttribute('data-y')); return; }
+      if (e.target === cv) { var r = cv.getBoundingClientRect(); wmGo(clamp(Math.floor((e.clientX - r.left) / r.width * W), 0, W - 1), clamp(Math.floor((e.clientY - r.top) / r.height * H), 0, H - 1)); return; }
+      if (e.target === el) wmClose();
+    });
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || mvTyping()) return;
+    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); if (wmEl) wmClose(); else wmOpen(); }
+    else if (e.key === 'Escape' && wmEl) wmClose();
   });
 
   // ----- 매 프레임 (카메라 따라가기 · 별똥별 때 밤으로 · 날씨 갱신 · 미니맵) -----
@@ -3736,7 +3794,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   }
   moreEl.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null; if (!b) return; var id = b.id;
-    if (id === 'mCodex') showSub('codex'); else if (id === 'mReq') showSub('req'); else if (id === 'mPhoto') { closeSheet(); $('photoBtn').click(); }
+    if (id === 'mCodex') showSub('codex'); else if (id === 'mReq') showSub('req'); else if (id === 'mMap') { closeSheet(); wmOpen(); } else if (id === 'mPhoto') { closeSheet(); $('photoBtn').click(); }
     else if (id === 'mSnd') $('fabSnd').click(); else if (id === 'mWx') $('fabWx').click(); else if (id === 'mName') $('nameBtn').click();
     else if (id === 'mFit') $('zoomReset').click(); else if (id === 'mPause') $('pause').click(); else if (id === 'mClock') $('clock').click();
     else if (id === 'mFol') { $('fabFollow').click(); closeSheet(); }
