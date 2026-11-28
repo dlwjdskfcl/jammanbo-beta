@@ -1268,7 +1268,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.12.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.13.0'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
@@ -1846,7 +1846,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
   });
   // ----- 가방 · 만들기 · 짓기 패널 -----
   var mkPanel = $('mk'), mkTab = 'bag', mkMsg = '';
-  var RECIPES = [['potion', '🧪', '물약'], ['ribbon', '🎀', '리본'], ['hat', '🎩', '모자'], ['ring', '💍', '반지'], ['shield', '🛡️', '보호 조각']], ACCN ={ ribbon: ['🎀', '리본'], hat: ['🎩', '모자'], ring: ['💍', '반지'] };
+  var RECIPES = [['potion', '🧪', '물약'], ['ribbon', '🎀', '리본'], ['hat', '🎩', '모자'], ['ring', '💍', '반지'], ['shield', '🛡️', '보호 조각'], ['lunch', '🍱', '도시락']], ACCN ={ ribbon: ['🎀', '리본'], hat: ['🎩', '모자'], ring: ['💍', '반지'] };
   function costText(rc) { return rc ? Object.keys(rc).map(function (k) { return (KICON[k] || k) + rc[k]; }).join(' ') : ''; }
   function renderMk() {
     if (!me || mkPanel.style.display !== 'block') return;
@@ -1857,11 +1857,13 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
       var hasFish = me.events && me.events.fish != null; h += '<div class="inv"' + (hasFish ? ' style="grid-template-columns:repeat(5,1fr)"' : '') + '>' + ['wood', 'stone', 'herb', 'fiber'].concat(hasFish ? ['fish'] : []).map(function (k) { return '<div>' + KICON[k] + ' ' + ({ wood: '나무', stone: '돌', herb: '풀', fiber: '섬유', fish: '물고기' })[k] + '<b>' + (k === 'fish' ? me.events.fish : (inv[k] || 0)) + '</b></div>'; }).join('') + '</div>';
       h += '<div class="row"><span>🧪 물약 <b style="color:var(--gold)">' + (items.potion || 0) + '</b><br><span class="sub">하루 1번 능력치 +1</span></span><button class="btn gold" data-a="use"' + (items.potion ? '' : ' disabled') + '>먹기</button></div>';
       h += '<div class="row"><span>🛡️ 보호 조각 <b style="color:var(--gold)">' + (items.shield || 0) + '</b><br><span class="sub">강화 룰렛이 깨짐에 멈추면 1개로 막아요</span></span><span class="sub">강화할 때 켜요</span></div>';
+      var lnMin = Math.round(((rules && rules.lunch && rules.lunch.ms) || 1800000) / 60000), bfLeft = me.buff && me.buff.until > Date.now() ? Math.ceil((me.buff.until - Date.now()) / 60000) : 0;
+      h += '<div class="row"><span>🍱 도시락 <b style="color:var(--gold)">' + (items.lunch || 0) + '</b><br><span class="sub">' + (bfLeft ? '효과 ' + bfLeft + '분 남음 · 다시 먹으면 ' + lnMin + '분으로 다시 시작' : lnMin + '분 동안 주사위 대성공이 쉬워져요 (눈 19도 대성공)') + '</span></span><button class="btn gold" data-a="lunch"' + (items.lunch ? '' : ' disabled') + '>먹기</button></div>';
       h += '<div style="margin-top:6px"><b>악세사리</b></div>';
       h += acc.length ? acc.map(function (a) { var n = ACCN[a.k] || ['✨', a.k]; return '<div class="row"><span>' + n[0] + ' ' + n[1] + ' <b style="color:var(--gold)">+' + (a.lv || 0) + '</b>' + enhHint(a) + '</span>' + ((a.lv || 0) >= 5 ? '<span class="sub">최대</span>' : '<button class="btn" data-a="enh" data-v="' + esc(a.id) + '">강화</button>') + '</div>'; }).join('') : '<div class="sub">아직 없음 · 만들기에서 제작</div>';
       h += '<div class="sub" style="margin-top:6px">' + (cp ? '오늘 일한 횟수 ' + cp.used + '/' + cp.max + ' · ' : '') + (bd.max != null ? '내 건물 ' + (bd.mine || 0) + '/' + bd.max : '') + '</div>';
     } else if (mkTab === 'craft') {
-      h += RECIPES.map(function (r) { var rc = (rules && rules.recipes && rules.recipes[r[0]]) || (me.recipes && me.recipes[r[0]]); return '<div class="row"><span>' + r[1] + ' ' + r[2] + (rc ? '<br><span class="sub">재료 ' + costText(rc.cost || rc) + (rc.nit ? ' · ' + rc.nit + '니트론' : '') + '</span>' : '') + '</span><button class="btn gold" data-a="craft" data-v="' + r[0] + '">만들기</button></div>'; }).join('');
+      h += RECIPES.map(function (r) { var rc = (rules && rules.recipes && rules.recipes[r[0]]) || (me.recipes && me.recipes[r[0]]); return '<div class="row"><span>' + r[1] + ' ' + r[2] + (rc ? '<br><span class="sub">재료 ' + costText(rc.cost || rc) + (rc.fish ? ' ' + (KICON.fish || '물고기') + rc.fish : '') + (rc.nit ? ' · ' + rc.nit + '니트론' : '') + '</span>' : '') + '</span><button class="btn gold" data-a="craft" data-v="' + r[0] + '">만들기</button></div>'; }).join('');
       h += '<div class="sub">재료는 채집으로 모아요</div>';
     } else {
       h += '<div class="sub" style="margin-bottom:6px">고르면 땅에 미리 보여요. 칸을 눌러 옮기고 ✔ 로 짓기 (내 건물 ' + (bd.mine || 0) + (bd.max != null ? '/' + bd.max : '') + ')</div><div class="inv" style="grid-template-columns:repeat(4,1fr)">' + SORDER.filter(function (k) { return !rules || !rules.builds || rules.builds[k]; }).map(function (k) { var bc = rules && rules.builds && rules.builds[k]; return '<button class="btn" style="border-radius:10px;padding:6px 2px" data-a="bld" data-v="' + k + '">' + SDEF[k].e + '<br>' + SDEF[k].n + (bc ? '<br><span class="sub">' + costText(bc.cost) + '</span>' : '') + '</button>'; }).join('') + '</div>';
@@ -1873,6 +1875,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
     function run(p, ok) { b.disabled = true; svc('work', p[0], p[1]).then(function (r) { if (r.me) applyMe(r.me); mkMsg = ok(r); renderMk(); }, function (er) { mkMsg = er.message || '안 됐어요'; renderMk(); }); }
     if (a === 'tab') { mkTab = v; mkMsg = ''; renderMk(); }
     else if (a === 'use') run(['use', { item: 'potion' }], function () { return '🧪 꿀꺽! 힘이 솟아요'; });
+    else if (a === 'lunch') run(['use', { item: 'lunch' }], function () { return '🍱 도시락을 먹었어요! 주사위 대성공이 쉬워져요'; });
     else if (a === 'enh') openRoulette(v);
     else if (a === 'craft') run(['craft', { recipe: v }], function (r) { if (r.dice) uxDie(r.dice, {}); return r.dice && r.dice.crit ? TM('bg.dice.crit') + ' ×' + (r.made && r.made.n || 2) : '🎉 만들었어요!'; });
     else if (a === 'bld') enterBuild(v);
