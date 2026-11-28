@@ -2,13 +2,24 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:,"><script>if (/[?&]skin=classic/.test(location.search)) document.documentElement.classList.add('classic');</script>
 <meta name="theme-color" content="#10261c">
 <title>아르케온</title>
 <meta name="description" content="아르케온 · 근원 원소, 고대 문명">
 <meta property="og:title" content="아르케온">
 <meta property="og:description" content="근원 원소, 고대 문명">
 <style>
+/* ===== 클래식 스킨 (?skin=classic): 90~2000년대 2D 온라인 RPG 느낌 — 갈색 가죽 · 양피지 패널 · 각진 모서리 · 두꺼운 테두리. 색 · 모양만 바꾸고 동작은 같음 ===== */
+html.classic { --bg:#2a1d12; --c0:#1e140c; --c1:#33231a; --c2:#4a3424; --c3:#6a4a30; --cl:#a07a44; --ink:#f6e9c8; --dim:#d2b88a; --glass:rgba(40,27,17,.96); --r:2px; --r2:3px; --amber:#ffd36a; --leaf:#7fc060; --line:#a07a44; }
+html.classic body { font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif; letter-spacing:.2px; }
+html.classic #view { filter:saturate(1.18) contrast(1.06) sepia(.12); }
+html.classic #bar { background:linear-gradient(#4a3424,#33231a); border-bottom:3px double #a07a44; box-shadow:0 2px 0 #1e140c; }
+html.classic #tabs { background:linear-gradient(#4a3424,#2a1d12); border-top:3px double #a07a44; }
+html.classic .btn { border:2px solid #a07a44; border-radius:2px; background:linear-gradient(#6a4a30,#4a3424); box-shadow:inset 0 1px 0 rgba(255,235,190,.25), 0 1px 0 #1e140c; text-shadow:0 1px 0 #1e140c; }
+html.classic .btn:active { background:#33231a; box-shadow:inset 0 2px 3px rgba(0,0,0,.5); }
+html.classic #card, html.classic #tip, html.classic #me, html.classic #insp, html.classic #zchip, html.classic #lvchip, html.classic #bw .box { border:3px double #a07a44; background:linear-gradient(#4a3424,#33231a); box-shadow:0 2px 0 #1e140c, inset 0 0 0 1px #1e140c; }
+html.classic #mini { border:3px double #a07a44; outline:1px solid #1e140c; border-radius:2px; }
+html.classic #lvchip i { height:5px; border:1px solid #1e140c; border-radius:0; background:#1e140c; } html.classic #lvchip i b { background:linear-gradient(#ffe38a,#c8902a); }
 :root { --bg:#10261c; --ink:#f4f1e6; --dim:#a9c4b0; --line:var(--cl); --gold:var(--amber); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font:13px/1.4 system-ui,"Malgun Gothic",sans-serif; overscroll-behavior:none; }
@@ -1299,7 +1310,7 @@ function needText(n) { var t = []; if (n.sum) t.push('능력치 합 ' + n.sum + 
 
   // ---------- 2단계: 일하기 · 만들기 · 함께 보기 · 게시판 · 사진 ----------
   // 서버 기능(work · presence)은 응답이 없거나 '알 수 없는 요청'이면 그 기능만 조용히 숨김 (1단계 동작은 그대로)
-  var VER = '2.17.0'; document.getElementById('gver').textContent = '화면 v' + VER;
+  var VER = '2.17.1'; document.getElementById('gver').textContent = '화면 v' + VER;
   var nowMs = Date.now(), animF = 0, actT = 0, depN = 0, photo = false, photoHide = false, shotReq = false;
   var DIRS = ['down', 'right', 'up', 'left'];
   var feat = { work: null, pos: null, board: null, streak: null, skill: null, shop: null, fish: null, coins: null, meteor: null };
