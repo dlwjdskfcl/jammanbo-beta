@@ -109,7 +109,7 @@ a.ad:active { transform: scale(.99); }
 .table-list th, .table-list td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .table-list th { color: var(--muted); font-size: 12px; font-weight: 700; }
 .table-list th:nth-child(2), .table-list td:nth-child(2) { text-align: left; }
-.table-list td.n { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.table-list td.n { text-align: left; max-width: 132px;   /* 110 + 썸네일 16px + 간격 (1.31.1 — 안 늘리면 이름이 … 로 잘림) */ overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .table-list tr.me td { background: rgba(245,179,1,.08); }
 .medal { font-size: 16px; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
