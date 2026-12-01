@@ -1,7 +1,7 @@
-/* 잠만보 효과 모음 fx.js v2 — 직접 만든 가벼운 기능 (외부 라이브러리·외부 접속 없음)
+/* 잠만보 효과 모음 fx.js v3 — 직접 만든 가벼운 기능 (외부 라이브러리·외부 접속 없음)
  * 메인 앱(index.html 머리에서) · 티츄 · 순서 룰렛이 같이 씀. (티츄·룰렛은 index.html 의 ../fx.js?v=1 — 이 파일을 바꾸면 그 숫자도 올리기) 이미지 저장만 같은 사이트의 vendor/snapdom.js(MIT)를 필요할 때 읽음
  *
- *   JMB_FX.avatar(name, px)    닉네임 → 미플(보드게임 말) 아바타 SVG 글자. 같은 이름은 늘 같은 색·표정·소품
+ *   JMB_FX.avatar(name, px)    닉네임 → 회원이면 16x16 도트 캐릭터, 아니면 미플(보드게임 말) 아바타 SVG 글자. 같은 이름은 늘 같은 색·표정·소품
  *   JMB_FX.haptic(kind)        진동 tap · turn · bomb · win · warn — 안드로이드는 vibrate, 아이폰(iOS 18+)은 스위치 '틱'
  *   JMB_FX.hapticOn() / setHaptic(on)   진동 켜기·끄기 (이 기기에 저장, 기본 켬)
  *   JMB_FX.confetti(opt)       꽃가루 {x, y(0~1), count, duration} — '동작 줄이기' 설정이면 안 함
@@ -23,8 +23,16 @@
   /* ---------- 아바타 (미플) ---------- */
   function hash(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   var MEEPLE = 'M20 17.6c-5.6 0-12.4 1.1-12.4 4.7 0 2.3 2.6 2.9 5.6 2.5L9.6 33.9c-.5 1.5.4 2.3 1.7 2.3h5.9L20 30.7l2.8 5.5h5.9c1.3 0 2.2-.8 1.7-2.3l-3.6-9.1c3 .4 5.6-.2 5.6-2.5 0-3.6-6.8-4.7-12.4-4.7z';
+  // 회원 도트 썸네일: 닉네임 해시 → tichu/chars16.png 의 칸 번호 (닉네임 목록은 여기 두지 않음). 아르케온\캐릭터\썸네일_만들기.js --fx 가 채우는 구역이라 직접 고치지 말 것
+  var CHARS = /*CHARS*/{"rows":6,"m":{"93103176":32,"116966367":57,"130589941":48,"176872689":36,"186218141":46,"206569279":34,"366601753":22,"414810991":23,"499077329":33,"588009113":18,"596979263":20,"687202453":19,"750730474":51,"770444474":4,"783966615":38,"819066845":42,"891769657":31,"964211141":13,"1019821917":59,"1268240553":12,"1560383949":45,"1561289041":54,"1582823965":2,"1584985446":50,"1632868279":8,"1687964693":41,"1898599025":0,"2116522800":39,"2428127048":49,"2498019449":9,"2498173567":6,"2522403269":55,"2547186085":47,"2581988981":25,"2648996289":24,"2651648645":15,"2669935724":30,"2675995232":28,"2779166875":26,"2785350158":3,"2825667269":11,"2900704133":29,"2913645139":17,"2929171869":14,"2956109307":16,"3013827050":1,"3208222529":27,"3253797758":43,"3287891548":58,"3336035165":44,"3428353716":40,"3462119789":5,"3497351609":37,"3547739634":7,"3795376432":10,"3862804066":56,"3884020653":52,"3937932741":21,"4063388437":35,"4151843549":53}}/*END-CHARS*/, CHARS_V = 1;   // 그림(chars16.png)을 바꾸면 CHARS_V 를 올림
+  function dotAvatar(name, px, i) {   // 16칸 그림을 기기 픽셀에 딱 맞는 배율로(흐려지지 않게) 가운데에
+    var dpr = W.devicePixelRatio || 1, s = Math.max(1, Math.round(px * dpr / 16)) * 16 / dpr, k = s / 16, bx = Math.max(px, s);   // 그림이 자리보다 크면 자리를 키움 (옆 글자를 덮지 않게)
+    return '<span class="jmb-av" role="img" aria-label="' + esc(name) + '" style="display:inline-flex;align-items:center;justify-content:center;width:' + bx + 'px;height:' + bx + 'px;background:none;border-radius:0">' +
+      '<span style="flex:none;width:' + s + 'px;height:' + s + 'px;background:url(' + BASE + 'tichu/chars16.png?v=' + CHARS_V + ') ' + -(i % 10) * s + 'px ' + -Math.floor(i / 10) * s + 'px / ' + 160 * k + 'px ' + CHARS.rows * 16 * k + 'px no-repeat;image-rendering:pixelated"></span></span>';
+  }
   function avatar(name, px) {
     var h = hash(name), hue = h % 360, v = h >>> 9;
+    if (Object.prototype.hasOwnProperty.call(CHARS.m, h)) return dotAvatar(name, px || 28, CHARS.m[h]);
     var bg = 'hsl(' + hue + ',75%,90%)', body = 'hsl(' + hue + ',58%,50%)', ink = 'hsl(' + hue + ',60%,24%)';
     var face = v % 4, acc = (v >>> 2) % 6;
     var eyes = face === 2 ? '<circle cx="17.6" cy="11.4" r="1.05" fill="' + ink + '"/><path d="M21.4 11.5h2.2" stroke="' + ink + '" stroke-width="1.1" stroke-linecap="round"/>'   // 윙크

@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.29.4';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.30.0';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -50,7 +50,7 @@
     if (st.bot) return '<span class="px bt" style="--cx:' + botIdx(st.name) * 16 + '"></span>';
     var m = S.chars; if (!m || !Object.prototype.hasOwnProperty.call(m, st.name)) return '';
     var i = m[st.name];
-    return '<span class="px ch" style="--cx:' + (i % 10) * 64 + ';--cy:' + Math.floor(i / 10) * 64 + '"></span>';
+    return '<span class="px ch" style="--cx:' + (i % 10) * 16 + ';--cy:' + Math.floor(i / 10) * 16 + '"></span>';   // chars16.png = 16x16 칸, 가로 10칸 (1.30.0~)
   }
   function loadChars() {   // 로그인 뒤 한 번. 실패해도(예전 서버 등) 이니셜 그대로
     if (S.chars || S.charsBusy || !S.token) return; S.charsBusy = true;
