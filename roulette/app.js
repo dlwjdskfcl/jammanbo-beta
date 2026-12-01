@@ -10,7 +10,7 @@
   if (!E) return;
   var W = E.W, R = E.R;
   var $ = function (id) { return document.getElementById(id); };
-  var VER = '3.1.0';
+  var VER = '3.2.0';
   if (window.JMB_GVER) JMB_GVER(VER);
 
   /* ---------- 저장 ---------- */
@@ -433,6 +433,19 @@
       g.beginPath(); g.moveTo(b.x - b.r, b.y); g.lineTo(b.x, b.y - b.r); g.lineTo(b.x + b.r, b.y); g.lineTo(b.x, b.y + b.r); g.closePath(); g.fill();
       g.shadowBlur = 0;
     });
+    // 5-2) 광고판 (결승 구간 통로 옆): 어두운 판 + 금빛 네온 테 + 점선 전구 줄
+    if (c.board) {
+      var bd = c.board;
+      g.shadowColor = 'rgba(255,212,59,.75)'; g.shadowBlur = 12 * K;
+      g.fillStyle = '#141a36'; rrect(bd.x, bd.y, bd.w, bd.h, 10); g.fill();
+      g.strokeStyle = '#ffd43b'; g.lineWidth = 2.5; g.stroke(); g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(255,240,180,.7)'; g.lineWidth = 2; g.lineCap = 'round'; g.setLineDash([0.1, 9]);
+      rrect(bd.x + 7, bd.y + 7, bd.w - 14, bd.h - 14, 6); g.stroke(); g.setLineDash([]);
+      g.font = '900 30px ' + font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(255,212,59,.9)'; g.shadowBlur = 8 * K;
+      g.fillStyle = '#ffe066'; g.fillText(bd.text, bd.x + bd.w / 2, bd.y + bd.h / 2 + 1, bd.w - 30);
+      g.shadowBlur = 0; g.textAlign = 'left';
+    }
     // 6) 핀: 강조색 테 + 흰 몸통
     c.pegs.forEach(function (p) {
       var col = zoneAt(p.y).color;

@@ -122,7 +122,8 @@
      *  마름모 핀 3줄(5 · 4 · 5개) → 좌우가 다른 깔때기 → 왼쪽 벽 바깥에서 벽을 뚫고 올라와 도는 막대 → 좁은 통로 → 결승선
      *  원본 좌표(u, v)를 가로 15.75 단위(8.25 ~ 24)가 코스 너비에 꼭 맞게 같은 비율(K)로 옮김. 원본과 다른 점:
      *   - 통로 폭: 원본은 구슬 지름의 1.8배(0.9 단위). 우리 구슬이 비율상 조금 커서(반지름 9 대 7) 같은 1.8배가 되게 넓힘
-     *   - 막대 속도는 원본 값(-1.2) 그대로. 더 빠르면(-1.6 부터) 막대가 마지막 구슬을 계속 쳐 올려 판이 안 끝남 (시뮬레이션)
+     *   - 막대: 원본보다 조금 크고 빠르고, 닿은 구슬을 쳐냄 (아래 설명)
+     *   - 통로 오른쪽 아래 빈자리에 광고판 (c.board — 그림만, 충돌 없음)
      *  고치면 4코스 × 4 ~ 100명 수백 판을 돌려 끼임 · 이탈 0 확인 */
     final: { h: 726, name: '결승 구간', color: '#22d3ee', build: function (c, y) {
       var K = W / 15.75, T = 3;
@@ -144,8 +145,12 @@
       c.seg(0, Y(99.25), nl, ny, { t: T }); c.seg(W, Y(100.5), nr, ny, { t: T });
       c.seg(nl, ny, nl, by, { t: T }); c.seg(nr, ny, nr, by, { t: T });
       // 도는 막대: 가운데가 왼쪽 벽 바깥(아래)에 있어서, 벽을 뚫고 올라와 통로 입구를 쓸고 지나감
-      c.spinner(X(14), ny, 2 * K, -1.2, 2).t = 3;
-      c.goal = { x: nx, y: ny, L: 2 * K, hx: nx };
+      //  원본(반 길이 2 단위 · 속도 -1.2)보다 조금 크고 빠르게 (사용자 요청). kick = 닿은 구슬을 범퍼처럼 쳐냄:
+      //  그냥 밀기만 하면 구슬이 벽을 따라 끌려 올라갔다가 늘 같은 박자로 돌아와 다음 날개에 또 걸림 → 마지막 구슬이 영영 못 들어감
+      //  (시뮬레이션: 길이 · 속도를 조금만 바꿔도 30판 중 30판). 쳐내면 마름모 핀까지 튀었다가 제각각인 때에 돌아와 들어감
+      var bar = c.spinner(X(14), ny, 2.25 * K, -1.35, 2); bar.t = 3.5; bar.kick = 200;
+      c.goal = { x: nx, y: ny, L: 2.25 * K, hx: nx };
+      c.board = { x: nr + 26, y: ny + 16, w: W - nr - 40, h: 76, text: '티츄 대회' };
       c.gateY = Y(98);            // 마지막 핀 줄을 지나면 슬로
       c.slowY = Y(101.75);        // 원본: 결승 5 단위 앞부터 확대 · 슬로
       c.finishY = Y(111);
@@ -178,7 +183,7 @@
     };
     c.peg = function (x, y, r) { var p = { x: x, y: y, r: r, e: 0.5, flash: 0 }; c.pegs.push(p); return p; };
     c.bumper = function (x, y, r) { var b = { x: x, y: y, r: r, e: 0.6, kick: 330, flash: 0 }; c.bumpers.push(b); return b; };
-    c.spinner = function (x, y, len, w, arms) { var s = { x: x, y: y, len: len, w: w, arms: arms || 2, a: 0, t: 5 }; c.spinners.push(s); return s; };
+    c.spinner = function (x, y, len, w, arms) { var s = { x: x, y: y, len: len, w: w, arms: arms || 2, a: 0, t: 5, kick: 0 }; c.spinners.push(s); return s; };
     // 역전 대기문: 가로 막대가 틈을 막고 있다가, 구슬이 need 개 모이면(또는 첫 구슬이 maxWait 초 기다리면) 열림
     //  → 앞서 온 구슬이 뒤따르는 구슬을 기다렸다가 함께 '추첨판'으로 떨어짐 = 마지막에 역전 기회
     c.shutter = function (x, y, len, travel, top) {
@@ -246,7 +251,7 @@
         id: i, name: e.name, label: e.label || e.name, color: e.color, key: e.key,
         x: x0 + col * gap + (this.rnd() - 0.5) * 2, y: sp.y1 - 6 - R - row * gap,
         vx: 0, vy: 0, done: false, rank: 0, at: 0,
-        still: 0, ax: 0, ay: 0, best: 0, hitT: 0, cd: 0
+        still: 0, ax: 0, ay: 0, best: 0, hitT: 0, cd: 0, progY: 0, progT: 0
       });
     }
     this._hash = new Map();
@@ -329,8 +334,11 @@
       // 2.5초 동안 거의 안 움직이면 살짝 튕겨 줌 (끼임 방지)
       var dx = m.x - m.ax, dy = m.y - m.ay;
       if (dx * dx + dy * dy > 36) { m.ax = m.x; m.ay = m.y; m.still = 0; }
-      else if ((m.still += DT) > 2.5) {
-        m.still = 0;
+      else m.still += DT;
+      // 맴돎 방지: 6초 동안 구슬 반지름만큼도 더 내려가지 못했으면(움직이고는 있어도) 같이 튕겨 줌
+      if (m.y > m.progY + R) { m.progY = m.y; m.progT = this.t; }
+      if (m.still > 2.5 || this.t - m.progT > 6) {
+        m.still = 0; m.progT = this.t;
         m.vx = (this.rnd() < 0.5 ? -1 : 1) * (160 + this.rnd() * 160);
         m.vy = -260 - this.rnd() * 120;
         this.events.push({ type: 'nudge', m: m, x: m.x, y: m.y });
@@ -409,6 +417,7 @@
       var tvx = rvx - (rvx * nx + rvy * ny) * nx, tvy = rvy - (rvx * nx + rvy * ny) * ny;
       rvx -= tvx * 0.0025; rvy -= tvy * 0.0025;
       m.vx = rvx + svx; m.vy = rvy + svy;
+      if (ref && ref.kick) { m.vx += nx * ref.kick; m.vy += ny * ref.kick; }
       if (vn < -140 && this.t - m.hitT > 0.06) { m.hitT = this.t; this.events.push({ type: w ? 'spin' : 'wall', x: px, y: py, v: -vn, m: m }); }
     }
   };
