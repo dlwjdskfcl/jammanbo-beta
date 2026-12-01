@@ -1,89 +1,139 @@
-<!DOCTYPE html><html lang=ko><script type=importmap>{"imports":{"ao29o":"./Box2D.simd.8f5913cc.js","b21ls":"./Box2D.b9b16b27.wasm","dRxiZ":"./Box2D.742de2ae.js","g5g75":"./ff.7fdc9e82.svg","ikqOI":"./Box2D.simd.dd31b167.wasm"}}</script><meta charset=UTF-8><meta name=robots content="noindex, nofollow, noai, noimageai"><title>잠만보 순서 룰렛</title><meta name=viewport content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name=description content="구슬을 굴려 순서·당첨자를 정하는 잠만보 미니게임"><meta name=theme-color content=#000000><link rel=stylesheet href=roulette.804e790e.css><style>#btnHome{text-decoration:none}div.copyright{opacity:.7;padding-bottom:env(safe-area-inset-bottom)}</style><body>
-<script type=module src=roulette.3c78585e.js></script>
-<script>var VER="3.0.0";function getNames(){return document.querySelector("#in_names").value.trim().split(/[,\r\n]/g).map(e=>e.trim()).filter(e=>!!e)}function parseName(e){let t=/(\/\d+)/,n=/(\*\d+)/,r=t.test(e),o=n.test(e),a=/^\s*([^\/*]+)?/.exec(e)[1];return{name:a,weight:r?parseInt(t.exec(e)[1].replace("/","")):1,count:o?parseInt(n.exec(e)[1].replace("*","")):1}}function getReady(){let e=getNames();window.roulette.setMarbles(e),ready=e.length>0;try{localStorage.setItem("mbr_names",e.join(","))}catch(e){}applyWinnerSetting()}function applyWinnerSetting(e){let t,n,r=document.querySelector("#in_winningRank"),o=document.querySelector("#in_rangeStart"),a=document.querySelector("#in_rangeEnd");switch(winnerType){case"first":t=n=1;break;case"last":t=n=window.roulette.getCount();break;case"multi":t=parseInt(o.value,10)||1,(n=parseInt(a.value,10)||1)<t&&("end"===e?t=n:n=t);break;default:t=n=parseInt(r.value,10)||1}window.roulette.setWinnerRange(t-1,n-1);let l=window.roulette.getWinnerRange();"multi"===winnerType?(o.value=l.start+1,a.value=l.end+1):r.value=l.start+1,document.querySelector(".btn-first-winner").classList.toggle("active","first"===winnerType),document.querySelector(".btn-last-winner").classList.toggle("active","last"===winnerType),document.querySelector(".btn-multi-winner").classList.toggle("active","multi"===winnerType),r.classList.toggle("active","custom"===winnerType),document.querySelector(".row-range").classList.toggle("active","multi"===winnerType)}function selectWinnerType(e,t){winnerType=e,applyWinnerSetting(t)}let ready=!1,winnerType="first";function initialize(){if(!window.roulette||!window.roulette.isReady)return void setTimeout(initialize,100);let e=new URLSearchParams(window.location.search),t=e.get("names")||e.get("n"),n=null,r=null;try{n=localStorage.getItem("mbr_names"),r=JSON.parse(localStorage.getItem("jmb_rl_names")||"null")}catch(e){}t?document.querySelector("#in_names").value=t.replace(/,/g,"\n"):n?document.querySelector("#in_names").value=n:"string"==typeof r&&r.trim()&&(document.querySelector("#in_names").value=r),/[?&]reset\b/.test(location.search)&&history.replaceState(null,"",location.pathname),document.querySelector("#in_names").addEventListener("input",()=>{getReady()}),document.querySelector("#in_names").addEventListener("blur",()=>{let e=getNames(),t=new Set,n={};e.forEach(e=>{let r=parseName(e),o=r.weight>1?`${r.name}/${r.weight}`:r.name;t.has(o)||(t.add(o),n[o]=0),n[o]+=r.count});let r=[];Object.keys(n).forEach(e=>{n[e]>1?r.push(`${e}*${n[e]}`):r.push(e)});let o=document.querySelector("#in_names").value,a=r.join(",");o!==a&&(document.querySelector("#in_names").value=a,getReady())}),document.querySelector("#btnShuffle").addEventListener("click",()=>{getReady()}),document.querySelector("#btnStart").addEventListener("click",()=>{ready&&(document.querySelector("#settings").classList.add("hide"),window.roulette.startRecording().then(()=>window.roulette.start()))}),document.querySelector("#chkAutoRecording").addEventListener("change",e=>{window.options.autoRecording=e.target.matches(":checked"),window.roulette.setAutoRecording(window.options.autoRecording)});let o=document.querySelectorAll(".btn-resolution"),a=()=>{let e=window.roulette.getResolution();o.forEach(t=>t.classList.toggle("active",t.dataset.resolution===e))};o.forEach(e=>{e.addEventListener("click",()=>{window.roulette.setResolution(e.dataset.resolution),a()})}),a(),document.querySelector("#chkSkill").addEventListener("change",e=>{window.options.useSkills=e.target.matches(":checked")}),document.querySelector("#in_winningRank").addEventListener("change",()=>selectWinnerType("custom")),document.querySelector(".btn-last-winner").addEventListener("click",()=>selectWinnerType("last")),document.querySelector(".btn-first-winner").addEventListener("click",()=>selectWinnerType("first")),document.querySelector(".btn-multi-winner").addEventListener("click",()=>selectWinnerType("multi")),document.querySelector("#in_rangeStart").addEventListener("change",()=>selectWinnerType("multi","start")),document.querySelector("#in_rangeEnd").addEventListener("change",()=>selectWinnerType("multi","end")),window.roulette.addEventListener("goal",()=>{ready=!1,setTimeout(()=>{document.querySelector("#settings").classList.remove("hide")},3e3)}),window.roulette.addEventListener("message",e=>{var t;let n;t=e.detail,(n=document.createElement("div")).classList.add("toast"),n.textContent=t,window.translateElement&&window.translateElement(n),document.body.appendChild(n),setTimeout(()=>{document.body.removeChild(n)},1200)});let l=document.querySelector("#btnToggleSettings"),i=document.querySelector(".collapsible-rows");l.addEventListener("click",()=>{i.classList.toggle("collapsed"),l.querySelector(".toggle-arrow").textContent=i.classList.contains("collapsed")?"▲":"▼"});let c=document.querySelector("#sltMap");window.rlMaps().forEach((e,t)=>{let n=document.createElement("option");n.value=t,n.textContent=e,c.appendChild(n)});let s=0;try{s=parseInt(localStorage.getItem("jmb_rl_map"),10)||0}catch(e){}s>0&&s<c.options.length&&(c.value=s,window.roulette.setMap(s)),c.addEventListener("change",()=>{let e=parseInt(c.value,10)||0;window.roulette.setMap(e);try{localStorage.setItem("jmb_rl_map",e)}catch(e){}getReady()}),document.querySelector("#btnShuffle").click()}document.addEventListener("DOMContentLoaded",()=>{document.querySelector("#gver").textContent="화면 v"+VER,document.querySelector("#btnHome").href="../",[["icon","../icon-192.png"],["apple-touch-icon","../apple-touch-icon.png"]].forEach(([e,t])=>{let n=document.createElement("link");n.rel=e,n.href=t,document.head.appendChild(n)});let e=document.createElement("script");e.src="../arcade.js?v=4",document.head.appendChild(e),initialize()});</script>
-<h1 class=sr-only>잠만보 순서 룰렛</h1>
-<div id=settings class=settings>
-  <div class=right>
-    <button id=btnToggleSettings class=btn-toggle-settings>
-      <span>설정</span>
-      <i class=toggle-arrow>▲</i>
-    </button>
-    <div class="collapsed collapsible-rows">
-      <div class=row>
-        <label for=sltMap>
-          <i class="icon map"></i>
-          <span data-trans>Map</span>
-        </label>
-        <div class=map-picker>
-          <select id=sltMap></select>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noai, noimageai">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>잠만보 순서 룰렛</title>
+<meta name="description" content="구슬을 굴려 순서·당첨자를 정하는 잠만보 미니게임">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="순서 룰렛">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=3.1.0">
+<link rel="stylesheet" href="../adaptive.css?v=2">
+<script src="../adaptive.js?v=2"></script>
+</head>
+<body>
+<div id="app">
+  <!-- 설정 화면 -->
+  <section id="setup" class="screen on" aria-label="순서 룰렛 설정">
+    <header class="bar">
+      <a class="ibtn" id="homeLink" href="../" aria-label="잠만보로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div class="ttl"><b>순서 룰렛</b><small>구슬이 먼저 들어온 순서대로</small></div>
+      <button class="ibtn" id="sndBtn" type="button" aria-label="소리 켜기/끄기"></button>
+    </header>
+
+    <div class="wrap">
+      <div class="hero" aria-hidden="true"><canvas id="heroCv" width="600" height="180"></canvas></div>
+
+      <div class="card">
+        <div class="lab"><span>참가자</span><small id="cnt">0명</small></div>
+        <textarea id="names" rows="4" spellcheck="false" autocomplete="off"
+          placeholder="이름을 쉼표(,)나 줄바꿈으로 구분해 주세요&#10;예) 푸푸린, 잠만보, 꼬부기*2"></textarea>
+        <div class="chips" id="chips"></div>
+        <div class="row tools">
+          <button type="button" class="sbtn" id="btnMeet" hidden>📅 최근 모임 참가자</button>
+          <button type="button" class="sbtn" id="btnPick" hidden>👥 회원에서 고르기</button>
+          <button type="button" class="sbtn" id="btnClear">지우기</button>
         </div>
+        <div class="recent" id="recent"></div>
+        <p class="hint"><b>이름*3</b> 처럼 쓰면 구슬 3개 (확률 3배) · 최대 100개</p>
       </div>
-      <div class="row row-toggles">
-        <div class=toggle-item>
-          <label for=chkAutoRecording>
-            <i class="icon record"></i>
-            <span data-trans>Recording</span>
-          </label>
-          <input type=checkbox id=chkAutoRecording>
+
+      <div class="card">
+        <div class="lab"><span>무엇을 정할까요?</span></div>
+        <div class="seg" id="segMode" role="radiogroup">
+          <button type="button" data-v="order" class="on">순서</button>
+          <button type="button" data-v="first">1등 뽑기</button>
+          <button type="button" data-v="last">꼴찌 뽑기</button>
+          <button type="button" data-v="nth" id="segNth">2등 뽑기</button>
         </div>
-        <div class=toggle-item>
-          <label for=chkSkill>
-            <i class="bomb icon"></i>
-            <span data-trans>Using skills</span>
-          </label>
-          <input type=checkbox id=chkSkill checked>
+        <div class="row nth" id="nthRow" hidden>
+          <button type="button" class="sbtn" data-d="-1" aria-label="등수 내리기">−</button>
+          <b id="nthVal" aria-live="polite">2등</b>
+          <button type="button" class="sbtn" data-d="1" aria-label="등수 올리기">＋</button>
+          <small>이 순서로 들어온 사람이 당첨</small>
         </div>
+        <div class="lab mt"><span>코스</span><small id="courseInfo"></small></div>
+        <div class="seg" id="segCourse" role="radiogroup">
+          <button type="button" data-v="quick">빠름</button>
+          <button type="button" data-v="normal" class="on">보통</button>
+          <button type="button" data-v="long">길게</button>
+          <button type="button" data-v="random">랜덤</button>
+        </div>
+        <div class="route" id="route" aria-label="코스 구성"></div>
+        <div class="row tools">
+          <button type="button" class="sbtn tog" id="optSkill">⚡ 구슬 스킬</button>
+          <button type="button" class="sbtn tog" id="optRec" hidden>🎬 영상 녹화</button>
+        </div>
+        <p class="hint">스킬: 구슬이 가끔 충격파로 주변 구슬을 밀어내요 · 녹화: 결과 창에서 영상 저장 (소리 없음)</p>
       </div>
-      <div class=row>
-        <label>
-          <i class="icon trophy"></i>
-          <span data-trans>The winner is</span>
-        </label>
-        <div class=btn-group>
-          <button class="active btn-first-winner btn-winner" data-trans>First</button>
-          <button class="btn-last-winner btn-winner" data-trans>Last</button>
-          <input type=number id=in_winningRank value=1 min=1>
-          <button class="btn-multi-winner btn-winner" data-trans>Multiple</button>
-        </div>
+
+      <button type="button" class="go" id="btnStart" disabled><span>구슬 굴리기</span><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+      <p class="foot">아이디어 참고: <a href="https://github.com/lazygyu/roulette" target="_blank" rel="noopener">lazygyu/roulette</a> (MIT) · 마지막 결승 구간은 원본 기본 맵과 같은 구성</p>
+    </div>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="play" class="screen" aria-label="순서 룰렛 진행">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="hud top">
+        <button class="ibtn glass" id="btnQuit" type="button" aria-label="그만하기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="pill glass" id="hudInfo"><span id="hudZone">출발</span><b id="hudTime">0.0</b></div>
+        <div class="pill glass" id="hudLeft">남은 0</div>
       </div>
-      <div class="row row-range">
-        <label></label>
-        <div class="btn-group range-group">
-          <input type=number id=in_rangeStart value=1 min=1>
-          <span class=range-sep>~</span>
-          <input type=number id=in_rangeEnd value=3 min=1>
-        </div>
+      <div class="ranks" id="ranks" aria-live="polite"></div>
+      <div class="count" id="count" aria-hidden="true"></div>
+      <div class="pop" id="pop" aria-live="polite"></div>
+      <div class="banner" id="banner" aria-live="polite"></div>
+      <div class="hud bottom">
+        <button type="button" class="cbtn glass" id="btnShake"><i class="cd"></i><span>🫨 흔들기</span></button>
+        <button type="button" class="cbtn glass" id="btnCam"><span>🎥 따라가기</span></button>
+        <button type="button" class="cbtn glass" id="btnSpeed"><span>1×</span></button>
       </div>
-      <div class=row>
-        <label title="Sharper rendering. Ultra may be heavy on 4K screens, especially while recording." data-trans=title>
-          <i class="display icon"></i>
-          <span data-trans>Resolution</span>
-        </label>
-        <div class="btn-group resolution-group">
-          <button class=btn-resolution data-resolution=default data-trans>Default</button>
-          <button class=btn-resolution data-resolution=high>High</button>
-          <button class=btn-resolution data-resolution=ultra>Ultra</button>
-        </div>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <div class="sheet-bg" id="sheetBg" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+      <div class="grab"></div>
+      <h3 id="resTitle">결과</h3>
+      <div id="resWin"></div>
+      <ol class="res" id="resList"></ol>
+      <div class="row acts">
+        <button type="button" class="sbtn" id="btnCopy">📋 결과 복사</button>
+        <button type="button" class="sbtn" id="btnVideo" hidden>🎬 영상 저장</button>
+        <button type="button" class="sbtn" id="btnEdit">명단 수정</button>
+        <button type="button" class="go sm" id="btnAgain">다시 굴리기</button>
       </div>
     </div>
   </div>
-  <div class=left>
-    <h3 data-trans>Enter names below</h3>
-    <textarea id=in_names placeholder="Input names separated by commas or line feed here" data-trans=placeholder>수박*2,키위*2,귤*2</textarea>
-    <div class=actions>
-      <a id=btnHome class=btn title=잠만보로><span>← 잠만보</span></a>
-      <div class=sep></div>
-      <button id=btnShuffle>
-        <i class="icon shuffle"></i>
-        <span data-trans>Shuffle</span>
-      </button>
-      <button id=btnStart>
-        <i class="icon play"></i>
-        <span data-trans>Start</span>
-      </button>
+
+  <!-- 회원 고르기 -->
+  <div class="sheet-bg" id="pickBg" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+      <div class="grab"></div>
+      <h3 id="pickTitle">회원에서 고르기</h3>
+      <input id="pickQ" class="inp" type="search" placeholder="닉네임 검색 (초성 가능)" autocomplete="off">
+      <div class="chips pick" id="pickList"></div>
+      <div class="row acts">
+        <button type="button" class="sbtn" id="pickNone">모두 해제</button>
+        <button type="button" class="go sm" id="pickOk">넣기</button>
+      </div>
     </div>
   </div>
+  <div class="toast" id="toast" role="status"></div>
 </div>
-<div class=copyright>원본 <a href=https://github.com/lazygyu/roulette target=_blank rel=noopener>lazygyu/roulette</a> (MIT, © 2022 LazyGyu) · <span id=gver></span></div>
-
-
+<script src="engine.js?v=3.1.0"></script>
+<script src="../fx.js?v=2"></script>
+<script src="../arcade.js?v=4" defer></script>
+<script src="app.js?v=3.1.0"></script>
+</body>
+</html>
