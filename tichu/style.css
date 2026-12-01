@@ -449,6 +449,7 @@ body.ingame .toasts { top: auto; bottom: calc(var(--ch) + 150px); }
 .px { display: block; flex: none; width: calc(16px * var(--k, 2)); height: calc(16px * var(--k, 2)); background-repeat: no-repeat; image-rendering: pixelated; }
 .px.ch { background-image: url(chars16.png?v=1.30.0); background-size: calc(160px * var(--k, 2)) calc(96px * var(--k, 2)); background-position: calc(var(--cx) * var(--k, 2) * -1px) calc(var(--cy) * var(--k, 2) * -1px); }
 .px.bt { background-image: url(bots16.png?v=1.29.0); background-size: calc(160px * var(--k, 2)) calc(32px * var(--k, 2)); background-position: calc(var(--cx) * var(--k, 2) * -1px) 0; }
+.px.in { display: inline-block; --k: 1; vertical-align: -3px; margin-right: 5px; }   /* 랭킹 표 안 (그림이 없으면 빈 칸) */
 .av.pxav { --k: 2; overflow: visible; }
 .av.pxav.A { background: linear-gradient(135deg, #cfe0ff, #8fb0f5); } .av.pxav.B { background: linear-gradient(135deg, #ffd0dc, #f59ab4); }
 .av.sm.pxav { --k: 1; }

@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.30.0';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.31.0';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -51,6 +51,10 @@
     var m = S.chars; if (!m || !Object.prototype.hasOwnProperty.call(m, st.name)) return '';
     var i = m[st.name];
     return '<span class="px ch" style="--cx:' + (i % 10) * 16 + ';--cy:' + Math.floor(i / 10) * 16 + '"></span>';   // chars16.png = 16x16 칸, 가로 10칸 (1.30.0~)
+  }
+  function thumbIn(name) {   // 랭킹 표 안 16px (1.31.0). 그림이 없는 이름도 같은 폭을 비워 줄을 맞춤
+    var m = S.chars, i = m && Object.prototype.hasOwnProperty.call(m, name) ? m[name] : -1;
+    return '<span class="px in' + (i < 0 ? '"' : ' ch" style="--cx:' + (i % 10) * 16 + ';--cy:' + Math.floor(i / 10) * 16 + '"') + '></span>';
   }
   function loadChars() {   // 로그인 뒤 한 번. 실패해도(예전 서버 등) 이니셜 그대로
     if (S.chars || S.charsBusy || !S.token) return; S.charsBusy = true;
@@ -991,7 +995,7 @@
     return h + '<div style="overflow-x:auto"><table class="table-list"><thead><tr><th>#</th><th>이름</th><th>점수</th><th>상대</th><th>날짜</th></tr></thead><tbody>' +
       list.slice(0, 50).map(function (x, i) {
         var med = i < 3 ? '<span class="medal">' + ['🥇', '🥈', '🥉'][i] + '</span>' : String(i + 1);
-        return '<tr class="prof' + (S.user && x.n === S.user.name ? ' me' : '') + '" data-pname="' + esc(x.n) + '"><td>' + med + '</td><td class="n">' + esc(x.n) + '</td><td><b>' + x.sc + '</b> <span class="small">: ' + x.op + '</span></td><td>' + (KI[x.k] || '') + ' ' + (x.w ? '승' : '패') + '</td><td class="small">' + esc(x.d) + '</td></tr>';
+        return '<tr class="prof' + (S.user && x.n === S.user.name ? ' me' : '') + '" data-pname="' + esc(x.n) + '"><td>' + med + '</td><td class="n">' + thumbIn(x.n) + esc(x.n) + '</td><td><b>' + x.sc + '</b> <span class="small">: ' + x.op + '</span></td><td>' + (KI[x.k] || '') + ' ' + (x.w ? '승' : '패') + '</td><td class="small">' + esc(x.d) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   // 종합 점수 = 경험치(XP — AI전 · 사람전 · 티츄 모두 포함) + 사람전 레이팅이 1500 을 넘은 만큼 × 5 (사람 대전을 안 한 사람도 순위에 오르도록, 레이팅이 낮아도 깎지는 않음)
@@ -1017,7 +1021,7 @@
       return h + '<div style="overflow-x:auto"><table class="table-list"><thead><tr><th>#</th><th>이름</th><th>레이팅</th><th>시즌(승/패)</th></tr></thead><tbody>' +
         P.list.map(function (p) {
           var med = p.rank <= 3 ? '<span class="medal">' + ['🥇', '🥈', '🥉'][p.rank - 1] + '</span>' : String(p.rank);
-          return '<tr class="prof' + (S.user && p.name === S.user.name ? ' me' : '') + '" data-pname="' + esc(p.name) + '"><td>' + med + '</td><td class="n">' + esc(p.name) + '</td><td>' + p.rating + '</td><td>' + wlCell(p.sw[0], p.sw[0] + p.sw[1]) + '</td></tr>';
+          return '<tr class="prof' + (S.user && p.name === S.user.name ? ' me' : '') + '" data-pname="' + esc(p.name) + '"><td>' + med + '</td><td class="n">' + thumbIn(p.name) + esc(p.name) + '</td><td>' + p.rating + '</td><td>' + wlCell(p.sw[0], p.sw[0] + p.sw[1]) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     }
     if (!S.rank) return h + '<div class="empty">불러오는 중…</div>';
@@ -1029,7 +1033,7 @@
     return h + '<div style="overflow-x:auto"><table class="table-list"><thead><tr><th>#</th><th>이름</th>' + (sort === 'level' ? '<th>XP</th>' : sort === 'total' ? '<th>종합</th><th>레이팅</th>' : '<th>레이팅</th>') + '<th>' + (ssn ? '시즌' : '사람') + '(승/패)</th><th>AI(승/패)</th><th>티츄</th><th>1등률</th></tr></thead><tbody>' +
       list.map(function (p, i) {
         var rk = ssn ? p.sr : p.ranked, lead = sort === 'level' || sort === 'total' || rk, med = i < 3 && lead ? '<span class="medal">' + ['🥇', '🥈', '🥉'][i] + '</span>' : String(i + 1);
-        return '<tr class="prof' + (S.user && p.name === S.user.name ? ' me' : '') + '" data-pname="' + esc(p.name) + '"><td>' + med + '</td><td class="n">' + lvTag(p) + ' ' + esc(p.name) + '</td><td>' +
+        return '<tr class="prof' + (S.user && p.name === S.user.name ? ' me' : '') + '" data-pname="' + esc(p.name) + '"><td>' + med + '</td><td class="n">' + thumbIn(p.name) + lvTag(p) + ' ' + esc(p.name) + '</td><td>' +
           (sort === 'level' ? xpOf(stats(p)).toLocaleString() : sort === 'total' ? '<b>' + totalOf(p).toLocaleString() + '</b></td><td>' + (hasHuman(p) ? p.rating : '<span class="small">-</span>') : rk ? p.rating : '<span class="small">-</span>') + '</td>' + (p.wl ? '<td>' + (ssn && p.sw ? wlCell(p.sw[0], p.sw[0] + p.sw[1]) : wlCell(p.wl.hw, p.wl.hg)) + '</td><td>' + wlCell(p.wl.aw, p.wl.ag) + '</td>' : '<td>' + p.win + '/' + p.lose + '</td><td>' + p.rate + '%</td>') + '<td>' + pct(p.st[0] + p.gt[0], p.st[1] + p.gt[1]) + '</td><td>' + p.first + '%</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
