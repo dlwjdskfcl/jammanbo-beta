@@ -6,14 +6,13 @@
  */
 (function () {
   'use strict';
-  var VER = '1.33.4';
+  var VER = '1.34.0';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
   var CFG = window.JMB_CONFIG || {};
   var ENV = CFG.env || 'prod';
   function kstDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
-  var KODLE_LOCK_FROM = '2026-11-13';   // 이 날부터 꼬들은 그날 꼬맨틀을 끝낸 사람만 열림 (꼬맨틀 → 꼬들 순서). 서버 Kodle.js KODLE_CFG_.LOCK_FROM 과 같게
   var KODLE_FROM = '2026-11-12';   // 꼬들 공개일(KST) — 운영은 이 날부터 탭이 켜짐 (미리 올려 두면 자정에 자동으로 열림). 테스트 사이트는 늘 켜짐
   var KODLE_ON = /jammanbo-beta/.test(location.pathname) || ENV !== 'prod' || kstDay() >= KODLE_FROM;
   var ENV_SFX = ENV !== 'prod' ? '_' + ENV : '';
@@ -26,7 +25,6 @@
   // (1.34.0) 힌트 점수는 힌트 단어의 정답 유사도 순위(1 = 가장 가까움)에 따라 달라짐 — HINT_TIER_FROM 날짜 판부터, 그 전 판은 힌트당 HINT_COST. 순위가 아래 표의 앞 값 이상이면 뒤 값만큼 감점, 그보다 가까우면(100위 안) HINT_COST. 🔤 초성은 HINT_COST 고정. 서버 Semantle.js SEM_CFG_.HINT_TIERS · HINT_TIER_FROM 과 같게 (서버가 등록 때 다시 계산해 확정, 여기는 미리 보여 주는 용)
   var HINT_TIER_FROM = '2026-11-26', HINT_TIERS = [[500, 15], [250, 20], [100, 30]];
   function hintCost(rank) { for (var i = 0; i < HINT_TIERS.length; i++) if (rank >= HINT_TIERS[i][0]) return HINT_TIERS[i][1]; return HINT_COST; }
-  var CH_BONUS_FROM = '2026-11-14', CH_BASE = 20, CH_MAXB = 50;   // 서버 Kodle.js KODLE_CFG_.CH_FROM · CH_BASE · CH_BASE + CH_MAX×CH_STEP 와 같게
   var BADGES = [   // 서버 Semantle.js badgesOf 와 같은 id
     { id: 'first', e: '🥇', n: '선두 주자', d: '그 날 가장 먼저 정답' },
     { id: 'fast', e: '⚡', n: '번개', d: '10번 안에 정답' },
@@ -36,11 +34,7 @@
     { id: 's30', e: '👑', n: '꼬맨틀 왕', d: '30일 연속 정답' },
     { id: 'n10', e: '🏅', n: '꾸준러', d: '정답 10번' },
     { id: 'n50', e: '🎖️', n: '단골', d: '정답 50번' },
-    { id: 'sharp', e: '🧠', n: '감 좋은 사람', d: '평균 25번 안 (10번 이상)' },
-    { id: 'c3', e: '🧩', n: '챌린지 3연속', d: '3일 연속 챌린지 완료' },
-    { id: 'c7', e: '🏆', n: '챌린지 7연속', d: '7일 연속 챌린지 완료' },
-    { id: 'c30', e: '🌟', n: '챌린지 30연속', d: '30일 연속 챌린지 완료' },
-    { id: 'cn10', e: '🎯', n: '챌린지 10번', d: '챌린지 10번 완료' }
+    { id: 'sharp', e: '🧠', n: '감 좋은 사람', d: '평균 25번 안 (10번 이상)' }
   ];
   var S = { view: 'play', vocab: null, idx: null, sims: null, ans: -1, rankOf: null, top: null, srv: null, L: null, rank: null, rkTab: lsGet(LS.tab) || 'today',
             nick: '', hist: null, histAt: 0, startP: null, busy: false, fb: null, lastW: '', t0: 0, scale: null,
@@ -89,7 +83,7 @@
     var xb = $('xlBtn'); if (xb) xb.setAttribute('aria-pressed', S.xl ? 'true' : 'false');
     xlChrome();
   }
-  function xlTitle() { return '업무현황' + (S.view === 'chal' ? '_챌린지' : S.view === 'kodle' ? '_꼬들' : S.view === 'prac' ? (S.kSub.prac === 'kodle' && KODLE_ON ? '_꼬들연습' : '_연습') : S.view === 'rank' ? '_순위' : S.view === 'hist' ? '_이력' : S.srv && S.srv.no ? '_' + S.srv.no : '') + '.xlsx'; }
+  function xlTitle() { return '업무현황' + (S.view === 'kodle' ? '_꼬들' : S.view === 'prac' ? (S.kSub.prac === 'kodle' && KODLE_ON ? '_꼬들연습' : '_연습') : S.view === 'rank' ? '_순위' : S.view === 'hist' ? '_이력' : S.srv && S.srv.no ? '_' + S.srv.no : '') + '.xlsx'; }
 
   /* ---------- 엑셀 모드 껍데기 (1.10.0): 로고 · 리본 · 이름 상자 + 수식 입력줄 · 상태 표시줄. 켤 때 만들고 끌 때 지움.
    * 입력창(#gw)과 추측 폼(#gf)은 수식 입력줄 안에 한 번만 있음 (켜진 동안). 리본의 '편집' 그룹 버튼이 힌트 · 포기 · 새 문제 · 정렬을 맡음 ---------- */
@@ -662,15 +656,6 @@
     var tg = semTags(); if (tg.length) out += '\n' + tg.slice(0, 2).join(' · ');
     return out;
   }
-  /** 오늘의 챌린지 자랑 글: 꼬맨틀 · 꼬들 몇 번 + 연속 챌린지 */
-  function chalBrag() {
-    var td = S.ctx === 'td' ? S : S.hold.td, my = td && td.srv && td.srv.my, L = td && td.L, ch = td && td.srv && td.srv.ch, kv = null;
-    try { kv = JSON.parse(localStorage.getItem('jmb_kodle_v1' + ENV_SFX) || 'null'); } catch (e) {}
-    var sn = my && my.guesses ? my.guesses : L && L.n ? L.n : 0, kn = kv && kv.guesses ? kv.guesses.length : 0, sw = (my && my.result === '정답') || (L && L.win), kw = kv && kv.win;
-    var out = '🏁 오늘의 챌린지 완료! 🏆\n🔤 꼬맨틀 ' + (sw ? sn + '번' : '도전') + ' · 🟩 꼬들 ' + (kw ? kn + '번' : '도전');
-    if (ch && ch.st > 1) out += '\n🔥 연속 챌린지 ' + ch.st + '일';
-    return out;
-  }
   function share(custom) {
     if (S.sharing) return;   // 공유창이 떠 있는 동안 또 누르면 오류가 나서 막음
     S.sharing = true;
@@ -731,7 +716,6 @@
     var st = S.srv && S.srv.stats;
     if (S.xl) { $('ttl').textContent = xlTitle(); $('sub').textContent = '저장됨'; return; }
     if (S.view === 'kodle') { $('ttl').textContent = '꼬들'; $('sub').textContent = '자모 6개를 색깔로 맞혀라 · 점수는 꼬맨틀에 합산'; return; }
-    if (S.view === 'chal') { var cn = chalState().n; $('ttl').textContent = '오늘의 챌린지'; $('sub').textContent = cn === 2 ? '🏆 오늘 코스 완료!' : cn + '/2 완료 · 꼬맨틀 → 꼬들'; return; }
     if (S.view !== 'kodle' && kodleSub()) { $('ttl').textContent = S.view === 'prac' ? '꼬들 연습' : '꼬들 기록'; $('sub').textContent = S.view === 'prac' ? '기록 없이 마음껏' : '꼬들 점수 · 연속 · 지난 판'; return; }
     if (S.view === 'prac') { $('ttl').textContent = '꼬맨틀 연습'; $('sub').textContent = '기록 없이 마음껏 — 힌트도 무제한'; return; }
     $('ttl').textContent = S.srv && S.srv.no ? '꼬맨틀 #' + S.srv.no : '꼬맨틀';
@@ -748,21 +732,19 @@
       (hasSession ? '<div class="note warn" style="margin:12px 0 0">카카오 로그인은 됐는데 <b>모임 닉네임이 아직 연결되지 않았어요.</b><br>잠만보 앱 오른쪽 위 계정 버튼에서 닉네임을 먼저 연결해 주세요.</div><div class="btns"><button type="button" class="btn pri" id="goHome">🏠 잠만보로 가서 연결하기</button></div>'
                   : '<div class="btns"><button type="button" class="btn pri" id="login">카카오로 로그인</button></div>') + '</div>';
   }
-  /** (1.33.3) 아르케온 '곧 출시예정' 홍보(../promo.js) — 첫 화면(오늘의 챌린지)과 결과 화면 아래에서만. 추측 입력 중 · 연습 · 꼬들 · 순위 · 기록에서는 안 뜸. 엑셀 모드는 위장 화면이라 셀 메모 한 줄로만 */
+  /** (1.33.3) 아르케온 '곧 출시예정' 홍보(../promo.js) — 결과 화면 아래에서만. 추측 입력 중 · 연습 · 꼬들 · 순위 · 기록에서는 안 뜸. 엑셀 모드는 위장 화면이라 셀 메모 한 줄로만 */
   function promoSync() {
     var P = window.JMB_PROMO; if (!P) return;
-    var home = S.view === 'chal', result = S.view === 'play' && S.L && S.L.done && !S.L.prac;
-    if (home || result) P.show(home ? 'home' : 'result', $('view'), { xl: !!S.xl, inset: true }); else P.hide();
+    var result = S.view === 'play' && S.L && S.L.done && !S.L.prac;
+    if (result) P.show('result', $('view'), { xl: !!S.xl, inset: true }); else P.hide();
   }
   function render() {
     if (!S.nick) return renderGate(!!session());
-    if (KODLE_ON && !S.homeSet) { S.homeSet = true; if (S.view === 'play') S.view = 'chal'; }   // 열면 오늘의 챌린지가 첫 화면
-    setHead(); tabsOn(); kodleTab(); chalTab();
+    setHead(); tabsOn(); kodleTab();
     if (S.view === 'prac') renderPrac();
     else if (S.view === 'rank') renderRank();
     else if (S.view === 'hist') renderHist();
     else if (S.view === 'kodle') renderKodle('play');
-    else if (S.view === 'chal') renderChal();
     else renderPlay();
     promoSync();
     xlState();   // 엑셀 모드: 리본 · 수식 입력줄 · 상태 표시줄을 지금 화면에 맞춤
@@ -785,7 +767,6 @@
   /** v = 'play'(🟩 꼬들 탭) · 'prac' · 'hist' — 꼬들 모듈을 이 화면 안에 그림 */
   function renderKodle(v) {
     v = v || 'play';
-    if (v === 'play' && kodleLocked()) { $('view').innerHTML = lockCard(); return; }   // 순서 잠금: 꼬맨틀을 끝내기 전엔 꼬들 오늘 판을 열지 않음
     var old = $('kdHost'); if (old && old.isConnected && old.getAttribute('data-m') === v && window.JMB_KODLE) return;   // 이미 그려져 있으면 다시 그리지 않음 (입력 중이던 칸 보존)
     var host = document.createElement('div'); host.id = 'kdHost'; host.setAttribute('data-m', v); host.style.display = 'contents';   // 엑셀 모드의 '.wrap > .card' 규칙이 그대로 먹도록
     $('view').innerHTML = v === 'play' ? '' : segHTML(v); $('view').appendChild(host);
@@ -811,63 +792,16 @@
     return '';
   }
   /** 끝나면 다음 게임으로: 꼬들 (두 글자 단어를 자모 색깔로 맞히기) */
-  /* ================= 오늘의 챌린지 (1.21.0) — 꼬맨틀 → 꼬들을 하루 코스로 묶음 ================= */
-  /** 오늘 코스의 두 단계(꼬맨틀 · 꼬들) 상태: {done, win, started, pct, locked} — 이 기기의 오늘 판 + 서버 요약(ch) */
-  function chalState() {
-    var td = S.ctx === 'td' ? S : S.hold.td, L = td && td.L, my = td && td.srv && td.srv.my, ch = td && td.srv && td.srv.ch;
-    var s = { done: !!((my && my.state === '완료') || (L && L.done)), win: !!((L && L.done && L.win) || (my && my.result === '정답')), started: !!(L && L.g && L.g.length), pct: 0 };
-    if (!s.done && s.started) {
-      if (S.ctx === 'td' && S.rankOf) { var best = 0; L.g.forEach(function (x) { var r = rankIn(x.w); if (r && (!best || r < best)) best = r; }); s.pct = best ? Math.max(12, Math.round((1 - Math.log(best) / Math.log(1001)) * 100)) : Math.min(35, 6 + L.g.length * 2); }
-      else s.pct = Math.min(35, 6 + L.g.length * 2);
-    }
-    var kv = null; try { kv = JSON.parse(localStorage.getItem('jmb_kodle_v1' + ENV_SFX) || 'null'); } catch (e) {}
-    if (kv && kv.day !== kstDay()) kv = null;
-    var k = { done: !!((kv && kv.done) || (ch && ch.tdone)), win: !!(kv && kv.win), started: !!(kv && kv.guesses && kv.guesses.length), pct: 0, locked: kstDay() >= KODLE_LOCK_FROM && !s.done };
-    if (!k.done && k.started) k.pct = Math.round(kv.guesses.length / 6 * 100);
-    return { s: s, k: k, ch: ch || null, n: (s.done ? 1 : 0) + (k.done ? 1 : 0) };
-  }
-  function chalStep(no, name, desc, st, go) {
-    var cls = st.done ? 'done' : st.started ? 'prog' : 'wait', lab = st.done ? '완료' : st.started ? '진행 중' : st.locked ? '🔒 대기 중' : no === 1 ? '시작 전' : '대기 중';
-    return '<div class="step ' + cls + '" data-go="' + go + '" role="button" tabindex="0"><div class="sr"><b>STEP 0' + no + '. ' + name + '</b><span class="st">' + lab + '</span></div><p>' + desc + '</p>' +
-      (st.done ? '<div class="pbar"><i style="width:100%"></i></div>' : st.started ? '<div class="pbar"><i style="width:' + st.pct + '%"></i></div>' : '') + '</div>';
-  }
-  /** (1.28.0) 챌린지 완료 보너스 안내: 서버 challenge() 의 bp(오늘 보너스) · bon(오늘부터 점수에 들어가나) · bf(시작일) */
-  function chalBonusLine(ch, all) {
-    var rule = ch.bst === 0 ? '<small>완료 보너스 = 매일 ' + (ch.bb || CH_BASE) + '점 (연속일수와 상관없어요)</small>' : '<small>완료 보너스 = ' + (ch.bb || CH_BASE) + '점 + 연속일수마다 ' + (ch.bst || 5) + '점 (최대 ' + (ch.bmax || CH_MAXB) + '점)</small>';
-    if (!ch.bon) return '<div class="cbonus"><b>🎁 완료 보너스는 ' + md_(ch.bf || CH_BONUS_FROM) + '부터!</b>' + rule + '</div>';
-    if (ch.lt) return '<div class="cbonus"><b>🌙 밤 ' + LATE_AT + ' 이후에 끝낸 날은 완료 보너스가 없어요</b>' + rule + '</div>';   // (1.31.0)
-    return '<div class="cbonus"><b>🎁 ' + (all || ch.tdone ? '오늘 보너스 +' + ch.bp + '점' : '둘 다 끝내면 보너스 +' + ch.bp + '점') + '</b>' + rule + '</div>';
-  }
-  function md_(d) { var p = String(d || '').split('-'); return p.length === 3 ? (+p[1]) + '월 ' + (+p[2]) + '일' : ''; }
-  function renderChal() {
-    var c = chalState(), all = c.n === 2, ch = c.ch, h = '<div class="card chal"><h2>오늘의 챌린지</h2><div class="csub">TODAY\'S WORD CHALLENGE</div><div class="cpill' + (all ? ' ok' : '') + '">2개 게임 중 ' + c.n + '개 완료</div>' +
-      chalStep(1, '꼬맨틀', '단어의 의미를 추리해 보세요.', c.s, 'play') + '<div class="carr" aria-hidden="true">↓</div>' + chalStep(2, '꼬들', '글자와 위치를 추리해 정답을 맞혀 보세요.', c.k, 'kodle');
-    h += '<div class="cfoot"><div class="trophy' + (all ? ' on' : '') + '">🏆</div><b>' + (all ? '오늘의 챌린지 완료!' : '오늘의 챌린지') + '</b><p>' + (all ? '두 게임을 모두 끝냈어요. 연속 챌린지 기록에 반영됐어요!' : '두 게임을 모두 완료하면 연속 챌린지 기록에 반영돼요') + '</p></div>';
-    if (ch) h += '<div class="cstat"><div><b>🔥 ' + ch.st + '일</b><small>연속 챌린지' + (ch.bs > ch.st ? ' · 최고 ' + ch.bs + '일' : '') + '</small></div><div><b>' + ch.cd + '명</b><small>오늘 완료' + (ch.cp ? ' · 참여 ' + ch.cp + '명' : '') + '</small></div></div>' +
-      (ch.cp ? '<div class="pbar sm" title="오늘 참여한 사람 중 챌린지를 완료한 비율"><i style="width:' + Math.round(ch.cd / ch.cp * 100) + '%"></i></div>' : '');
-    if (ch) h += chalBonusLine(ch, all);   // (1.28.0) 완료 보너스
-    var next = !c.s.done ? ['play', (c.s.started ? '이어서 하기' : '시작하기') + ' · 꼬맨틀'] : !c.k.done ? ['kodle', '다음 게임으로 · 꼬들 →'] : ['rank', '🏆 순위 보기'];
-    h += '<div class="btns"><button type="button" class="btn pri" data-go="' + next[0] + '">' + xe(next[1]) + '</button>' + (all ? '<button type="button" class="btn" data-brag="chal" title="몇 번 만에 풀었는지도 함께 공개돼요">' + xe('🏅 챌린지 자랑하기') + '</button>' : '') + '</div></div>';
-    $('view').innerHTML = h;
-  }
   /** 오늘 꼬들을 이 기기에서 끝냈는지 (꼬들 모듈이 저장해 둔 값) */
   function kodleDoneToday() { try { var v = JSON.parse(localStorage.getItem('jmb_kodle_v1' + ENV_SFX) || 'null'); return !!(v && v.day === kstDay() && v.done); } catch (e) { return false; } }
-  /** 꼬맨틀 결과 카드 아래: 다음 코스(꼬들)로 이어가기 — 오늘 마친 사람 수만 보여 줌(결과 · 횟수는 비공개) */
+  /** 꼬맨틀 결과 카드 아래: 꼬들로 이어가기 — 오늘 마친 사람 수만 보여 줌(결과 · 횟수는 비공개). 꼬들은 꼬맨틀과 상관없이 언제든 할 수 있음 */
   function kodleLink() {
-    if (!KODLE_ON || (S.L && S.L.prac)) return '';
-    var c = chalState(), n = c.ch && c.ch.cd;
-    if (c.k.done) return '<div class="card next"><h3>🏆 오늘의 챌린지 완료!</h3><p>꼬맨틀 + 꼬들을 모두 끝냈어요.' + (c.ch && c.ch.st ? ' 🔥 연속 ' + c.ch.st + '일' : '') + (c.ch && c.ch.bon && c.ch.bp ? ' 🎁 완료 보너스 +' + c.ch.bp + '점' : '') + '</p><div class="btns"><button type="button" class="btn pri" data-go="rank">' + xe('🏆 순위 보기') + '</button><button type="button" class="btn" data-go="chal">' + xe('🏁 챌린지 보기') + '</button></div></div>';
-    return '<div class="card next"><h3>🏁 오늘의 챌린지 1/2 — STEP 01 완료!</h3><p>다음은 <b>STEP 02. 꼬들</b> — 글자와 위치를 추리해 정답을 맞히는 짧은 퍼즐이에요. 꼬들까지 끝내면 챌린지 완료!' + (n ? '<br>오늘 <b>' + n + '명</b>이 챌린지를 완료했어요 — 추측한 단어는 본인만 볼 수 있어요 🙂' : '') + '</p><div class="btns"><button type="button" class="btn pri" data-go="kodle">' + xe('다음 게임으로 · 꼬들 →') + '</button><button type="button" class="btn" data-go="chal">' + xe('🏁 챌린지 보기') + '</button></div></div>';
-  }  /** 오늘 꼬맨틀을 끝냈는지(맞힘 · 포기 모두) — 연습 중이어도 오늘 판 상태를 봄 */
-  function semDoneToday() { var td = S.ctx === 'td' ? S : S.hold.td; if (!td) return false; var my = td.srv && td.srv.my; return !!((my && my.state === '완료') || (td.L && td.L.done)); }
-  function kodleLocked() { return KODLE_ON && kstDay() >= KODLE_LOCK_FROM && !semDoneToday(); }
-  /** 챌린지 탭 표시: 진행 상황(0/2 · 1/2 · 완료) */
-  function chalTab() { if (!KODLE_ON) return; var b = $('tabChal'); if (b) { var n = chalState().n; b.innerHTML = '🏁 챌린지' + (n === 2 ? ' ✅' : ' <small class="cn">' + n + '/2</small>'); } }
-  /** 꼬들 탭 표시: 잠겨 있으면 🔒 · 오늘 아직이면 주황 점 */
-  function kodleTab() { if (!KODLE_ON) return; var b = $('tabKodle'); if (b) b.innerHTML = kodleLocked() ? '🔒 꼬들' : '🟩 꼬들' + (kodleDoneToday() ? '' : ' <span class="kdot" aria-label="오늘 아직">●</span>'); }
-  function lockCard() {
-    return '<div class="card next"><h3>🔒 꼬들은 꼬맨틀을 마친 뒤에 열려요</h3><p>오늘 코스는 <b>꼬맨틀 → 꼬들</b> 순서예요. 꼬맨틀을 끝내면(맞히든 포기하든) 꼬들이 열려요. 꼬들 연습은 언제든 할 수 있어요.</p><div class="btns"><button type="button" class="btn pri" data-go="play">' + xe('🔤 꼬맨틀 하러 가기') + '</button><button type="button" class="btn" data-go="prac" data-ks="kodle">' + xe('🌱 꼬들 연습') + '</button></div></div>';
+    if (!KODLE_ON || (S.L && S.L.prac) || kodleDoneToday()) return '';
+    var n = S.srv && S.srv.kd;
+    return '<div class="card next"><h3>🟩 꼬들도 해 보세요</h3><p>글자와 위치를 추리해 정답을 맞히는 짧은 퍼즐이에요.' + (n ? '<br>오늘 <b>' + n + '명</b>이 마쳤어요 — 추측한 단어는 본인만 볼 수 있어요 🙂' : '') + '</p><div class="btns"><button type="button" class="btn pri" data-go="kodle">' + xe('꼬들 하러 가기 →') + '</button></div></div>';
   }
+  /** 꼬들 탭 표시: 오늘 아직이면 주황 점 */
+  function kodleTab() { if (!KODLE_ON) return; var b = $('tabKodle'); if (b) b.innerHTML = '🟩 꼬들' + (kodleDoneToday() ? '' : ' <span class="kdot" aria-label="오늘 아직">●</span>'); }
   function resultCard() {
     var L = S.L, r = L.res, n = L.n;
     if (L.prac) return '<div class="card res pop"><div class="em">' + (L.win ? '🎉' : '👀') + '</div><h2>' + (L.win ? '정답이에요!' : '정답은 이거였어요') + '</h2>' +
@@ -1081,7 +1015,6 @@
         var ps = []; if (o.s) ps.push('🔤 ' + (o.s === '진행중' ? '진행 중' : o.s === '정답' ? (o.h ? '힌트 ' + o.h + '개' : '힌트 없이') : '포기')); if (KODLE_ON && o.k) ps.push('🟩 ' + (o.k === '정답' ? '성공' : '실패'));   // (1.33.0) 꼬맨틀 진행 중은 결과 없이 표시만
         sub = ps.join(' · ') || '참여'; v = '+' + (o.pts || 0) + '점'; }
       else if (kind === 'streak') { sub = '최고 ' + o.best + '일'; v = '🔥 ' + o.v + '일'; }
-      else if (kind === 'chal') { sub = '완료 ' + o.n + '회 · 최고 ' + o.best + '일'; v = '🏁 ' + o.v + '일'; }   // (1.28.0) 챌린지 연속 순위
       else if (kind === 'rate') { var T = tierOf(o.v); sub = o.games + '일 참여 · 최근 ' + (o.delta > 0 ? '+' : '') + o.delta; v = T.e + ' ' + o.v + '<small>' + T.n + '</small>'; }
       else { sub = '정답 ' + o.solves + '회'; v = o.v + '점'; }
       return '<div class="rk tap' + (me ? ' me' : '') + '" data-nick="' + esc(o.nick) + '"><span class="n' + (o.rank <= 3 ? ' m' + o.rank : '') + '">' + (o.rank === 1 ? '🥇' : o.rank === 2 ? '🥈' : o.rank === 3 ? '🥉' : o.rank) + '</span>' + av(o.nick, 32) +
@@ -1102,7 +1035,7 @@
       var have = {}; (me.badges || []).forEach(function (b) { have[b.id] = 1; });
       h += '<div class="card"><div class="me-top">' + av(R.me, 48) + '<div class="t"><b>' + esc(R.me) + '</b><small>' + (me.streak ? '🔥 ' + me.streak + '일 연속 정답 중' : '오늘 맞히면 연속 기록 시작!') + '</small></div></div>' +
         '<div class="stats"><div><b>' + tierOf(me.rating || 1500).e + ' ' + (me.rating || 1500) + '</b><small>' + ((me.rGames || 0) < 3 ? '레이팅(배치 중)' : '레이팅') + '</small></div><div><b>' + me.week + '</b><small>이번 주</small></div><div><b>' + me.season + '</b><small>시즌</small></div><div><b>' + me.solves + '</b><small>정답</small></div></div>' +
-        '<div class="hint" style="margin-top:6px">평균 추측 ' + (me.avg || '-') + '번 · 누적 ' + me.points + '점 · 최고 연속 ' + me.bestStreak + '일 · 최소 ' + (me.best || '-') + '번' + (me.firsts ? ' · 선두 ' + me.firsts + '번' : '') + (me.cn ? ' · 챌린지 ' + me.cn + '회 (최고 연속 ' + me.cb + '일)' : '') + '</div>' +
+        '<div class="hint" style="margin-top:6px">평균 추측 ' + (me.avg || '-') + '번 · 누적 ' + me.points + '점 · 최고 연속 ' + me.bestStreak + '일 · 최소 ' + (me.best || '-') + '번' + (me.firsts ? ' · 선두 ' + me.firsts + '번' : '') + '</div>' +
         '<div class="badges">' + BADGES.map(function (b) { return '<div class="badge' + (have[b.id] ? '' : ' off') + '" title="' + esc(b.d) + '"><div class="e">' + b.e + '</div><b>' + esc(b.n) + '</b><small>' + esc(b.d) + '</small></div>'; }).join('') + '</div></div>';
     } else h += '<div class="note warn">🔒 로그인하면 내 순위와 배지를 볼 수 있어요.<br><button type="button" class="btn sm" id="login">카카오 로그인</button></div>';
     return h;
@@ -1112,19 +1045,18 @@
     if (!R) { var rc = lsJSON(LS.rkc); if (rc && rc.r && rc.nick === S.nick) { S.rank = R = rc.r; R.at = 0; refreshRank(); } }   // 저장해 둔 순위를 먼저 보여 줌
     if (!R) { loadRank().then(function () { if (S.view === 'rank') { if (S.rank) renderRank(); else $('view').innerHTML = '<div class="card empty">순위를 불러오지 못했어요.<br><button type="button" class="btn sm" id="rkRetry">다시 시도</button></div>'; } }); return; }
     var h = '';
-    var tabs = [['today', '오늘'], ['board', '현황'], ['week', '이번 주'], ['season', '시즌'], ['streak', '연속'], ['chal', '챌린지'], ['rate', '레이팅']];
-    var tab = S.rkTab, list = tab === 'today' ? R.today : tab === 'week' ? R.weekly : tab === 'season' ? R.seasonal : tab === 'rate' ? R.rated : tab === 'chal' ? (R.chal || []) : R.streaks;
+    var tabs = [['today', '오늘'], ['board', '현황'], ['week', '이번 주'], ['season', '시즌'], ['streak', '연속'], ['rate', '레이팅']];
+    var tab = S.rkTab, list = tab === 'today' ? R.today : tab === 'week' ? R.weekly : tab === 'season' ? R.seasonal : tab === 'rate' ? R.rated : R.streaks;
     if (tab === 'board') {   // (1.18.0) 현황: 사람마다 오늘 꼬맨틀 · 꼬들 성공 여부 + 오늘을 뺀 누적 성공 횟수 (추측 횟수 · 시간은 공개 안 함)
       h += '<div class="seg sm" id="rkTabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="card"><h3>📋 오늘 현황 <small>' + R.day + ' · 성공 횟수는 오늘 제외</small></h3>' + rkBoard(R) + '</div>' +
         '<p class="hint">✅ 성공 · ❌ 아쉽게 실패 · ⏳ 진행 중 · – 아직. 추측한 단어 · 걸린 시간은 나만 볼 수 있어요 (점수로 횟수를 짐작할 수는 있어요). 순위는 1분마다 갱신돼요.</p>';
       $('view').innerHTML = h; return;
     }
-    var title = tab === 'today' ? '오늘의 참여자 <small>' + R.day + ' · 오늘 점수 순 (꼬맨틀 + 꼬들)</small>' : tab === 'week' ? '이번 주 포인트 <small>' + R.week + '(월)~</small>' : tab === 'season' ? '시즌 포인트 <small>' + R.season + '</small>' : tab === 'rate' ? '레이팅 <small>' + R.season + ' · 3일 이상 참여</small>' : tab === 'chal' ? '오늘의 챌린지 연속 <small>꼬맨틀 + 꼬들을 둘 다 끝낸 날이 이어진 일 수</small>' : '연속 정답 <small>지금 이어가는 중</small>';
+    var title = tab === 'today' ? '오늘의 참여자 <small>' + R.day + ' · 오늘 점수 순 (꼬맨틀 + 꼬들)</small>' : tab === 'week' ? '이번 주 포인트 <small>' + R.week + '(월)~</small>' : tab === 'season' ? '시즌 포인트 <small>' + R.season + '</small>' : tab === 'rate' ? '레이팅 <small>' + R.season + ' · 3일 이상 참여</small>' : '연속 정답 <small>지금 이어가는 중</small>';
     h += '<div class="seg sm" id="rkTabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="card"><h3>' + title + '</h3>' + rkRows(list, tab === 'week' || tab === 'season' ? 'pts' : tab) +
       (tab === 'today' ? '<div class="hint">오늘 꼬맨틀 ' + R.solvedToday + '명 정답 · 오늘 한 사람 ' + (R.today || []).filter(function (o) { return o.s !== '진행중' || o.k; }).length + '명 · 누적 참여 회원 ' + (typeof R.total === 'number' ? R.total : typeof R.people === 'number' ? R.people : Object.keys(R.people || {}).length) + '명</div>' : '') +
-      (tab === 'chal' ? '<div class="hint">맞히든 포기하든 그날 꼬맨틀과 꼬들을 둘 다 끝내면 하루 완료예요. 완료 보너스는 ' + md_(CH_BONUS_FROM) + '부터 점수에 더해져요 (하루 ' + CH_BASE + '점 · 11월 15일까지는 연속일수에 따라 최대 ' + CH_MAXB + '점).</div>' : '') +
       (tab === 'rate' ? '<div class="hint">그 날 푼 사람끼리 추측 횟수를 겨루는 점수 (처음 1500점). 오늘 결과는 잠정이라 사람이 더 풀면 조금 바뀌어요.</div>' : '') + '</div>' + pendingCard(R) +
       '<p class="hint">순위는 1분마다 갱신돼요. 시즌은 분기(1 · 4 · 7 · 10월)마다 새로 시작해요.</p>';
     $('view').innerHTML = h;
@@ -1227,12 +1159,11 @@
     var k = e.target.closest('[data-ks]');   // 연습 · 내 기록의 '꼬맨틀 | 꼬들' 선택, 또는 '꼬들 연습' 으로 가는 버튼
     if (k) { var tv = k.hasAttribute('data-go') ? k.getAttribute('data-go') : S.view; S.kSub[tv] = k.getAttribute('data-ks'); if (tv !== S.view) return go(tv); S.xAddr = ''; render(); return; }
     var pl = e.target.closest('[data-plv]'); if (pl) { S.pLv = pl.getAttribute('data-plv'); try { localStorage.setItem(PLV_KEY, S.pLv); } catch (x) {} var nb = pl.parentNode.querySelectorAll('button'); for (var q = 0; q < nb.length; q++) nb[q].classList.toggle('on', nb[q] === pl); return; }
-    var br = e.target.closest('[data-brag]'); if (br) return share(chalBrag());   // 챌린지 자랑하기
     var b = e.target.closest('[data-go]'); if (b) go(b.getAttribute('data-go'));   // 결과 카드의 '꼬들 하러 가기' · '순위' 등
   });
   /* (1.16.0) 꼬들: 위 탭 = 꼬맨틀 · 꼬들 · 연습 · 순위 · 내 기록. 연습 · 내 기록은 안에서 '꼬맨틀 | 꼬들' 을 고름 (꼬들은 한 화면에 다 들어오게) */
   if (KODLE_ON) {
-    $('tabKodle').hidden = false; $('tabChal').hidden = false; $('tabs').querySelector('[data-v="play"]').textContent = '🔤 꼬맨틀';
+    $('tabKodle').hidden = false; $('tabs').querySelector('[data-v="play"]').textContent = '🔤 꼬맨틀';
     setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { loadKodle().catch(function () {}); }); }, 3000);   // 한가할 때 꼬들 코드를 미리 받아 둠 → 탭을 누르면 바로 열림
     var _rp = renderPrac, _rh = renderHist;
     // (1.26.1) 연습 판은 입력할 때마다 일부만 다시 그려서 선택 줄(꼬맨틀 연습 | 꼬들 연습)이 계속 하나씩 늘던 것 — 붙이기 전에 있던 것을 지움
@@ -1242,7 +1173,6 @@
   }
   /* 화면 이동과 뒤로가기: 오늘 문제 → 순위 · 내 기록은 한 칸 쌓아서(뒤로가기 = 오늘 문제), 순위 ↔ 내 기록은 갈아끼움. 창(모달)은 한 칸 쌓여서 뒤로가기로 닫힘 */
   function go(v) {
-    S.homeSet = true;   // 사용자가 직접 고른 화면은 '첫 화면 = 챌린지' 가 덮어쓰지 않음
     if (v === S.view) { window.scrollTo(0, 0); return; }
     var st = history.state || {};
     if (v === 'prac' && (S.busy || S.startP)) return toast('기록 중이에요. 잠시 뒤에 눌러 주세요', true);   // 오늘 판 기록이 끝나기 전엔 연습으로 못 감 (상태가 섞이지 않게)
@@ -1260,7 +1190,7 @@
     if (v && v !== S.view && S.nick) { S.view = v; syncCtx(v); render(); window.scrollTo(0, 0); updateTop(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modalOpen) closeModal(); });
-  $('back').onclick = function () { if (modalOpen) return closeModal(); var home = KODLE_ON ? 'chal' : 'play'; if (S.view !== home) return go(home); location.href = ROOT; };
+  $('back').onclick = function () { if (modalOpen) return closeModal(); if (S.view !== 'play') return go('play'); location.href = ROOT; };
   $('helpBtn').onclick = function () { if (guard('help', 300)) help(); };
   $('xlBtn').onclick = function () {   // 엑셀 모드 켜고 끄기 (기기에 저장). 입력창 틀을 다시 만들어 버튼 글자 · 이모지를 맞춤
     if (!guard('xl', 300)) return;
@@ -1320,7 +1250,7 @@
     if (!r.ready) { render(); return; }
     var T = today_();   // (1.30.1) 서버 확인은 느리게(1~2초+) 와서, 그 사이 연습을 시작했으면 S.srv · S.L 은 연습 판임 → 반드시 오늘 판(T)에 합침 (예전엔 연습 판이 오늘 기록으로 덮여 '실제 꼬맨틀 화면'이 나오고 연습 추측이 사라졌음)
     if (r.day !== T.srv.day) { dayCacheClear(); return bootFull(); }   // 날짜가 바뀜 → 새 표 (진행 중 추측은 판마다 따로 저장돼 있음)
-    var s = T.srv; s.my = r.my; s.kd = r.kd; s.stats = r.stats; s.solvedToday = r.solvedToday; s.yesterday = r.yesterday; s.ch = r.ch; s.me = r.me; s.people = r.people; S.nick = r.me;   // (1.28.0) ch(챌린지 요약)도 합침 — 엣지로 시작하면 빠져서 연속 · 오늘 완료 인원이 안 보이던 것
+    var s = T.srv; s.my = r.my; s.kd = r.kd; s.stats = r.stats; s.solvedToday = r.solvedToday; s.yesterday = r.yesterday; s.me = r.me; s.people = r.people; S.nick = r.me;   // (1.28.0) ch(챌린지 요약)도 합침 — 엣지로 시작하면 빠져서 연속 · 오늘 완료 인원이 안 보이던 것
     var L = T.L, my = r.my, inTd = S.ctx === 'td';
     S.recVer = !!my;   // (1.28.2) 내 기록까지 받았을 때만 '확인됨'
     mergeServer(L, my);
