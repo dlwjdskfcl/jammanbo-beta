@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.34.0';
+  var VER = '1.35.0';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -20,7 +20,12 @@
   var EDGE = window.SEM_EDGE_LOCAL || CFG.semEdge || '';   // (1.13.0) 엣지(Cloudflare Worker): 표를 Apps Script 없이 0.1초대로 줌. 비어 있거나 실패하면 Apps Script 경로
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
   var LS = { auth: 'jmb_kakao_v2' + ENV_SFX, state: 'jmb_kakao_state' + ENV_SFX, play: 'jmb_sem_play' + ENV_SFX, pend: 'jmb_sem_pend' + ENV_SFX, help: 'jmb_sem_help', tab: 'jmb_sem_tab', sort: 'jmb_sem_sort', xl: 'jmb_sem_xl', rkc: 'jmb_sem_rkc' + ENV_SFX, hsc: 'jmb_sem_hsc' + ENV_SFX };   // rkc · hsc: 순위 · 내 기록을 기기에 저장해 두었다가 먼저 보여 줌 (1.14.0)
-  var CHO_AFTER = 3;   // 초성 보기: 단어 힌트를 이만큼 쓴 뒤에 열림, 비용은 힌트 1개(HINT_COST)와 같음 — 서버 힌트 수 검사는 초성 몫 1개를 더 허용 (Semantle.js submit)
+  // (1.35.0) 🔤 초성: 처음부터 열 수 있음 — 앞 글자부터 한 글자에 −CHO_PER, '전부'로 열어도 초성 감점 합계는 −CHO_MAX 까지. 힌트 수에는 초성 전체가 1개로 들어감(서버 힌트 수 검사가 1개 더 허용).
+  // 서버 Semantle.js SEM_CFG_.CHO_PER · CHO_MAX 와 같게 (서버가 추측 목록 맨 앞 '**ㅎㅂ' 로 다시 계산해 확정). 예전 1.34 판의 '**'(글자 없음) = 전부 열림 · −HINT_COST
+  var CHO_PER = 60, CHO_MAX = 120;
+  // (1.35.0) 정답이면 최소 WIN_MIN 점 — WIN_MIN_FROM 날짜 판부터 (서버 SEM_CFG_.WIN_MIN · WIN_MIN_FROM 과 같게, 여기는 잠정 점수 · 안내용)
+  var WIN_MIN = 30, WIN_MIN_FROM = '2026-12-15';
+  function winMin(day) { return day && day >= WIN_MIN_FROM ? WIN_MIN : 0; }
   var BASE_PTS = 200, HINT_COST = 40, TOPN = 1000, HINT_EVERY = 5;   // 점수 상수 (서버 SEM_CFG_ BASE · HINT_COST 와 같게 — 1.16.1 에서 150 · 15 → 200 · 40)   // HINT_EVERY: 추측 5번마다 힌트가 하나씩 생김, 개수 제한 없음 (서버 SEM_CFG_.HINT_EVERY 와 같게)
   // (1.34.0) 힌트 점수는 힌트 단어의 정답 유사도 순위(1 = 가장 가까움)에 따라 달라짐 — HINT_TIER_FROM 날짜 판부터, 그 전 판은 힌트당 HINT_COST. 순위가 아래 표의 앞 값 이상이면 뒤 값만큼 감점, 그보다 가까우면(100위 안) HINT_COST. 🔤 초성은 HINT_COST 고정. 서버 Semantle.js SEM_CFG_.HINT_TIERS · HINT_TIER_FROM 과 같게 (서버가 등록 때 다시 계산해 확정, 여기는 미리 보여 주는 용)
   var HINT_TIER_FROM = '2026-11-26', HINT_TIERS = [[500, 15], [250, 20], [100, 30]];
@@ -105,7 +110,8 @@
         '<div class="xg dec" aria-hidden="true"><div class="xgi v"><span class="xsel w">일반</span><span class="xrow"><span>%</span><span>,</span><span>.0</span><span>.00</span></span></div><div class="xgl">표시 형식</div></div>' +
         '<div class="xg xgame"><div class="xgi">' +
           '<button type="button" class="xb" id="rbHint"><span class="xi">Σ</span><span class="xt" id="rbHintT">힌트</span></button>' +
-          '<button type="button" class="xb" id="rbCho" style="display:none"><span class="xi">ㄱ</span><span class="xt">초성</span></button>' +
+          '<button type="button" class="xb" id="rbCho" style="display:none"><span class="xi">ㄱ</span><span class="xt">초성 1개</span></button>' +
+          '<button type="button" class="xb" id="rbChoAll" style="display:none"><span class="xi">ㄱㄴ</span><span class="xt">초성 전부</span></button>' +
           '<button type="button" class="xb" id="rbGive"><span class="xi">✕</span><span class="xt" id="rbGiveT">포기</span></button>' +
           '<button type="button" class="xb" id="rbNext"><span class="xi">↻</span><span class="xt">새 문제</span></button>' +
           '<button type="button" class="xb" id="rbSort"><span class="xi">⇅</span><span class="xt" id="rbSortT">정렬</span></button>' +
@@ -130,6 +136,7 @@
     var hb = $('rbHint'), hi = L ? hintInfo() : { off: true };
     hb.disabled = !L || hi.off; $('rbHintT').textContent = L ? hintShort() : '힌트';
     var rc = $('rbCho'); if (rc) rc.style.display = L && choAvail() ? '' : 'none';
+    var ra = $('rbChoAll'); if (ra) ra.style.display = L && choAllAvail() ? '' : 'none';
     $('rbGive').disabled = !L || L.done; $('rbGiveT').textContent = L && L.prac ? '정답 보기' : '포기';
     $('rbNext').style.display = L && L.prac ? '' : 'none';
     $('rbSort').disabled = !L; $('rbSortT').textContent = '정렬: ' + (S.sort === 'sim' ? '유사도' : '입력순');
@@ -318,8 +325,9 @@
 
   /* ---------- 진행 중 추측을 서버에도 저장 (다른 기기 · 캐시를 지운 뒤에도 이어 하기) ---------- */
   var saveT = 0;
-  function gString() { var s = S.L.g.map(function (x) { return (x.h ? '*' : '') + x.w; }); if (S.L.cho) s.unshift('**'); return s.join('|'); }   // '**' = 초성을 열었다는 표시 (단어가 아님 — parseG · 내 기록에서 걸러 냄)
-  function choOf(g) { return ('|' + String(g || '') + '|').indexOf('|**|') >= 0; }
+  function gString() { var s = S.L.g.map(function (x) { return (x.h ? '*' : '') + x.w; }); if (S.L.cho) s.unshift('**' + (S.L.choS || '')); return s.join('|'); }   // '**ㅎㅂ' = 초성을 열었다는 표시 + 연 초성 (단어가 아님 — parseG · 내 기록에서 걸러 냄). 글자 없는 '**' = 예전 1.34 판(전부 열림)
+  function choTok(g) { var t = String(g || '').split('|').filter(function (x) { return x.slice(0, 2) === '**'; })[0]; return t == null ? null : t.slice(2); }   // '**ㅎㅂ' → 'ㅎㅂ', 예전 '**' → '', 표시 없음 → null
+  function choOf(g) { return choTok(g) != null; }
   function scheduleSave() { if (!recordable()) return; clearTimeout(saveT); saveT = setTimeout(flushSave, 3000); }   // (1.29.0) 0.8 → 3초: 여럿이 동시에 풀 때 서버 락 대기를 줄임 (숨기기 · 닫기 · 끝낼 때는 즉시)
   function flushSave() {
     clearTimeout(saveT);
@@ -336,11 +344,12 @@
     if (!S.nick || !my || L.done) return;
     var sg = parseG(my.g);
     if (my.state === '완료' && my.res) {   // 다른 기기에서 이미 끝냄 → 끝난 판 그대로 보여 줌
-      L.g = sg; L.done = true; L.win = !!my.res.win; L.n = my.res.guesses; L.cnt = sg.length; L.hints = my.res.hints; L.res = my.res; L.rec = false; L.cho = choOf(my.g) ? 1 : 0;
+      L.g = sg; L.done = true; L.win = !!my.res.win; L.n = my.res.guesses; L.cnt = sg.length; L.hints = my.res.hints; L.res = my.res; L.rec = false; L.cho = choOf(my.g) ? 1 : 0; L.choS = choTok(my.g) || '';
       return;
     }
     if (my.state !== '진행중' || !sg.length) return;
-    if (choOf(my.g)) L.cho = 1;   // 다른 기기에서 연 초성 (이 기기 L.hints 에는 아직 안 센 것)
+    var ct = choTok(my.g);
+    if (ct != null) { L.cho = 1; if (ct.length > (L.choS || '').length) L.choS = ct; }   // 다른 기기에서 연 초성 (이 기기 L.hints 에는 아직 안 센 것) — 더 많이 연 쪽을 따름
     var have = {}; sg.forEach(function (x) { have[x.w] = 1; });
     var merged = sg.concat(L.g.filter(function (x) { return !have[x.w]; }));
     if (merged.length > L.g.length) L.g = merged;
@@ -471,7 +480,7 @@
   function hintPenalty(L) {
     L = L || S.L;
     if (!L.hints || !L.day || L.day < HINT_TIER_FROM) return (L.hints || 0) * HINT_COST;
-    var sum = L.cho ? HINT_COST : 0, n = 0;
+    var sum = choPenOf(L), n = 0;
     L.g.forEach(function (x) { if (x.h) { sum += hintCost(rankIn(x.w)); n++; } });
     return sum + Math.max(0, L.hints - (L.cho ? 1 : 0) - n) * HINT_COST;
   }
@@ -509,40 +518,55 @@
       if (gated) S.L.hints++;
       addGuess(S.vocab[pick], true);
       toast('💡 힌트: ‘' + S.vocab[pick] + '’ — ' + rankIn(S.vocab[pick]) + '위예요' + cost);
-      if (gated && wordHints() === CHO_AFTER && !S.L.cho) setTimeout(function () { if (choAvail()) toast('🔤 이제 초성 보기를 쓸 수 있어요'); }, 2400);
     };
     if (!rec) return use();
     ask('💡 힌트를 볼까요?', '지금까지 찾은 가장 가까운 단어보다 <b>더 가까운 단어</b> 하나를 알려 줘요.<br>' + (wordHints() + 1) + '번째 힌트 · ' + (tierOn() && pr ? '<b>' + pr + '위 단어</b> · ' : '') + '<b>−' + pc + '점</b>' + (tierOn() ? '<br><small>가까운 단어일수록 점수가 더 깎여요 (' + hintTierText() + ')</small>' : ''), '힌트 보기').then(function (ok) { if (ok) use(); });
   }
 
-  /* ---------- 🔤 초성 보기 (단어 힌트를 CHO_AFTER 번 쓴 뒤): 정답의 초성(= 글자 수도 보임). 비용은 힌트 1개 — L.hints 에 더하고 L.cho = 1,
-   * 서버에는 추측 목록 맨 앞 '**' 표시(gString)와 payload.cho 로 알림. 연습은 제한 · 점수 없이 L.choShow 로 보기만 ---------- */
+  /* ---------- 🔤 초성 (1.35.0 — 처음부터): '초성 1개' = 앞 글자부터 하나씩(처음 열면 글자 수도 보임), '초성 전부' = 남은 것 한 번에.
+   * 감점 = min(연 글자 수 × CHO_PER, CHO_MAX). 기록하는 판은 처음 열 때 L.hints 에 1 을 더하고 L.cho = 1, 연 초성은 L.choS ('ㅎㅂ').
+   * 서버에는 추측 목록 맨 앞 '**ㅎㅂ'(gString)와 payload.cho 로 알림. 연습은 점수 없이 L.choS 로 보기만. 예전 1.34 판(L.cho 만 · '**')은 전부 열린 것으로 ---------- */
   var CHO_TBL = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-  function choOpen() { var L = S.L; return !!(L && (L.cho || L.choShow)); }
-  function choAvail() { var L = S.L; return !!L && !L.done && !choOpen() && (!!L.prac || wordHints() >= CHO_AFTER); }
   function choChars() {
     var w = (S.vocab && S.ans != null && S.vocab[S.ans]) || '';
     return Array.from(w).map(function (ch) { var c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 ? CHO_TBL.charAt(Math.floor(c / 588)) : ch; });
   }
-  function choLine() {
-    if (!choOpen() || S.L.done) return '';
-    var cs = choChars(); if (!cs.length) return '';
-    return '<div class="cho">' + (S.xl ? '' : '<span class="cl">🔤 초성</span>') + cs.map(function (c) { return '<span class="chc">' + esc(c) + '</span>'; }).join('') + '<small>' + cs.length + '글자</small></div>';
+  /** 지금 보이는 초성 글자 수 */
+  function choShown() {
+    var L = S.L; if (!L) return 0;
+    var t = choChars().length;
+    if (L.choShow || (L.cho && !L.choS)) return t;   // 예전 판: 한 번에 전부 열었음
+    return Math.min((L.choS || '').length, t);
   }
-  function choBtn() { return choAvail() ? '<button type="button" class="btn" id="choBtn">' + xe('🔤 초성') + '</button>' : ''; }
-  function chosung() {
-    var L = S.L; if (!L || L.done || choOpen()) return;
+  function choAt(n) { return n > 0 ? Math.min(n * CHO_PER, CHO_MAX) : 0; }   // 초성 n 글자를 열었을 때 감점 합계
+  function choPenOf(L) { return !L.cho ? 0 : L.choS ? choAt(L.choS.length) : HINT_COST; }   // 이 판의 초성 감점 (서버 choPen 과 같게)
+  function choAvail() { var L = S.L; return !!L && !L.done && choChars().length > choShown(); }
+  function choAllAvail() { return choAvail() && choChars().length - choShown() >= 2; }   // 남은 글자가 하나면 '1개'와 같으니 숨김
+  function choLine() {
+    var L = S.L; if (!L || L.done) return '';
+    var cs = choChars(), k = choShown(); if (!cs.length || !k) return '';
+    return '<div class="cho">' + (S.xl ? '' : '<span class="cl">🔤 초성</span>') + cs.map(function (c, i) { return i < k ? '<span class="chc">' + esc(c) + '</span>' : '<span class="chc" style="opacity:.35">○</span>'; }).join('') + '<small>' + cs.length + '글자</small></div>';
+  }
+  function choBtn() {
+    if (!choAvail()) return '';
+    return '<button type="button" class="btn" id="choBtn">' + (choShown() ? '초성 +1' : '초성 1개') + '</button>' + (choAllAvail() ? '<button type="button" class="btn" id="choAllBtn">초성 전부</button>' : '');   // 폰에서 버튼 글자가 두 줄로 꺾이지 않게 짧게 (🔤 는 초성 줄에)
+  }
+  function chosung(all) {
+    var L = S.L; if (!L || L.done || !choAvail()) return;
     var gated = !L.prac, rec = recordable();
     if (gated && S.optimistic && S.ctx === 'td') return toast('기록 확인 중이에요. 잠시 뒤에 눌러 주세요', true);   // 비용이 기록에 안 들어가는 일이 없게
-    if (gated && wordHints() < CHO_AFTER) return toast('힌트를 ' + CHO_AFTER + '번 쓰면 초성을 볼 수 있어요', true);
+    var total = choChars().length, have = choShown(), want = all ? total : have + 1, cost = choAt(want) - choAt(have);
     var use = function () {
-      if (S.L !== L || L.done || choOpen()) return;   // 묻는 사이에 판이 바뀌었거나 이미 열었으면 무시
-      if (gated) { L.cho = 1; L.hints++; saveLocal(); scheduleSave(); } else L.choShow = 1;
-      toast('🔤 초성을 열었어요' + (gated && rec ? ' (−' + HINT_COST + '점)' : ''));
+      if (S.L !== L || L.done || choShown() !== have) return;   // 묻는 사이에 판이 바뀌었거나 이미 열었으면 무시
+      L.choS = choChars().slice(0, want).join('');
+      if (gated) { if (!L.cho) { L.cho = 1; L.hints++; } saveLocal(); scheduleSave(); }
+      toast('🔤 초성을 열었어요' + (gated && rec ? ' (−' + cost + '점)' : ''));
       render();
     };
     if (!gated || !rec) return use();
-    ask('🔤 초성을 볼까요?', '정답의 <b>초성</b>(글자 수도 같이 보여요)을 알려 줘요.<br>힌트 1개와 같게 <b>−' + HINT_COST + '점</b>', '초성 보기').then(function (ok) { if (ok) use(); });
+    var what = all ? '남은 초성을 <b>모두</b> 보여 줘요' : have ? '<b>' + want + '번째 글자</b>의 초성을 보여 줘요' : '<b>첫 글자의 초성</b>과 <b>글자 수</b>를 보여 줘요';
+    ask(all ? '🔤 초성을 전부 볼까요?' : '🔤 초성 하나를 볼까요?', what + '.<br><b>−' + cost + '점</b>' + (have ? ' (초성 감점 합계 −' + choAt(want) + ')' : '') +
+      '<br><small>초성은 한 글자에 −' + CHO_PER + ', 전부 열어도 합계 −' + CHO_MAX + '까지예요. 초성 하나로도 꽤 쉬워져서 감점이 커요</small>', all ? '전부 보기' : '초성 보기').then(function (ok) { if (ok) use(); });
   }
   function giveUp() {
     if (S.L.done) return;
@@ -705,7 +729,8 @@
       '<p>매일 하나의 <b>비밀 단어</b>가 정해져요. 아무 단어나 입력하면 비밀 단어와 <b>뜻이 얼마나 가까운지</b>(유사도)를 알려 줘요. 철자가 아니라 <b>쓰임새·의미</b>가 비슷해야 점수가 높아요.</p>' +
       '<ul><li>유사도는 -100 ~ 100. 높을수록 가까워요.</li><li><b>1000위 안</b>에 들면 순위가 보여요. (1위 = 비밀 단어와 가장 가까운 단어)</li><li>같은 문맥에 같이 나올 법한 단어를 떠올려 보세요. 반대말도 의외로 가까울 수 있어요. ‘사랑’과 ‘증오’는 뜻은 반대지만 같은 문맥에 자주 나와서 비슷해요. ‘밤’처럼 뜻이 여럿인 단어(어두운 밤 · 먹는 밤)는 어느 쪽인지도 생각해 보세요.</li><li>정답을 맞힌 뒤에도 추측을 계속할 수 있어요. 맞힌 뒤에 보이는 <b>가까운 단어 1000개</b>를 살펴보면 유사도를 이해하는 데 도움이 돼요. 정답은 한국 시간 자정에 바뀌고, 어제 정답과 가까운 단어도 볼 수 있어요.</li><li>비밀 단어는 명사 · 동사 · 형용사 등 모든 품사의 <b>기본형</b>이고 <b>두 글자 이상</b>이에요. 예) 행복, 기쁘다, 사랑하다. 추측은 한 글자 단어도 할 수 있어요.</li></ul>' +
       '<h4>🏆 점수와 순위</h4>' +
-      '<ul><li><b>정답 점수</b> = ' + BASE_PTS + ' − 추측 횟수 − 힌트 감점 (최소 0점) — 힌트를 안 쓰고 적게 추측할수록 높아요. 힌트가 꽤 아파요. 일찍 푼다고 더 받지는 않아요</li><li><b>밤 ' + LATE_AT + ' 이후</b>에 맞히면 추측 횟수와 상관없이 <b>' + LATE_PTS + '점</b> — 그 시간에 모임 톡방에 오늘 정답과 순위가 올라와요 (꼬들도 같고, 그날 챌린지 보너스도 없어요)</li><li><b>연속 보너스</b> 이틀째부터 연속 정답 하루마다 +5 (최대 +30) — <b>11월 16일부터는 없어져요</b> (연속 기록 · 배지는 그대로)</li><li><b>힌트</b>는 처음엔 못 써요. 추측 <b>5번마다 하나씩</b> 생기고 개수 제한은 없어요. 감점은 <b>그 힌트 단어의 순위</b>에 따라 달라요: ' + hintTierText() + ' (🔤 초성은 −' + HINT_COST + '). 가까운 단어일수록 더 깎여요 (' + HINT_TIER_FROM.slice(5).replace('-', '월 ').replace(/^0/, '') + '일 판부터, 그 전 판은 하나당 −' + HINT_COST + '). 지금까지 찾은 가장 가까운 단어보다 더 가까운 단어를 알려 줘요</li><li>포기하면 0점 · 연속 기록이 끊겨요</li><li>하루에 한 번만 기록돼요. 정답을 맞힌 뒤에도 계속 연습할 수 있어요.</li><li>순위는 오늘(점수 순) · 이번 주 · 시즌(분기) · 연속 정답 · 레이팅이 있어요. <b>다른 사람에게는 힌트 수와 점수만 보여요</b> (추측한 단어 · 걸린 시간은 나만 봐요. 점수로 추측 횟수를 짐작할 수는 있어요).</li>' + (/jammanbo-beta/.test(location.pathname) ? '<li>🟩 <b>꼬들</b> 점수(정답 100 − 추측당 10 · 연속 보너스)도 주간 · 시즌 · 누적 점수에 더해져요. 정답 횟수 · 평균 · 연속 · 레이팅은 꼬맨틀만 셈</li>' : '') + '<li><b>레이팅</b>은 그 날 푼 사람끼리 추측 횟수를 겨루는 점수예요 (처음 1500점). 적게 맞히면 오르고 많이 맞히면 내려가요. 같으면 무승부, 포기는 꼴찌, 힌트 1개는 추측 5번으로 쳐요. 분기마다 새로 시작하고 3일 이상 참여하면 순위에 올라요.</li><li>순위에서 이름을 누르면 그 사람의 기록과 나와의 비교를 볼 수 있어요.</li></ul>' +
+      '<ul><li><b>정답 점수</b> = ' + BASE_PTS + ' − 추측 횟수 − 힌트 감점 — 힌트를 안 쓰고 적게 추측할수록 높아요. 힌트가 꽤 아파요. 일찍 푼다고 더 받지는 않아요. <b>맞히기만 하면 최소 ' + WIN_MIN + '점</b>이에요 (' + WIN_MIN_FROM.slice(5).replace('-', '월 ').replace(/^0/, '') + '일 판부터, 그 전 판은 0점까지)</li><li><b>밤 ' + LATE_AT + ' 이후</b>에 맞히면 추측 횟수와 상관없이 <b>' + LATE_PTS + '점</b> — 그 시간에 모임 톡방에 오늘 정답과 순위가 올라와요 (꼬들도 같고, 그날 챌린지 보너스도 없어요)</li><li><b>연속 보너스</b> 이틀째부터 연속 정답 하루마다 +5 (최대 +30) — <b>11월 16일부터는 없어져요</b> (연속 기록 · 배지는 그대로)</li><li><b>힌트</b>는 처음엔 못 써요. 추측 <b>5번마다 하나씩</b> 생기고 개수 제한은 없어요. 감점은 <b>그 힌트 단어의 순위</b>에 따라 달라요: ' + hintTierText() + '. 가까운 단어일수록 더 깎여요 (' + HINT_TIER_FROM.slice(5).replace('-', '월 ').replace(/^0/, '') + '일 판부터, 그 전 판은 하나당 −' + HINT_COST + '). 지금까지 찾은 가장 가까운 단어보다 더 가까운 단어를 알려 줘요</li>' +
+        '<li><b>🔤 초성</b>은 처음부터 쓸 수 있어요. <b>초성 1개</b>는 앞 글자부터 하나씩(처음 열면 글자 수도 보여요) 한 글자에 <b>−' + CHO_PER + '</b>, <b>초성 전부</b>는 남은 초성을 한 번에 — 초성 감점은 합쳐서 <b>−' + CHO_MAX + '</b>까지예요. 초성 하나로도 꽤 쉬워져서 감점이 커요. 순위에는 힌트 1개로 보여요</li><li>포기하면 0점 · 연속 기록이 끊겨요</li><li>하루에 한 번만 기록돼요. 정답을 맞힌 뒤에도 계속 연습할 수 있어요.</li><li>순위는 오늘(점수 순) · 이번 주 · 시즌(분기) · 연속 정답 · 레이팅이 있어요. <b>다른 사람에게는 힌트 수와 점수만 보여요</b> (추측한 단어 · 걸린 시간은 나만 봐요. 점수로 추측 횟수를 짐작할 수는 있어요).</li>' + (/jammanbo-beta/.test(location.pathname) ? '<li>🟩 <b>꼬들</b> 점수(정답 100 − 추측당 10 · 연속 보너스)도 주간 · 시즌 · 누적 점수에 더해져요. 정답 횟수 · 평균 · 연속 · 레이팅은 꼬맨틀만 셈</li>' : '') + '<li><b>레이팅</b>은 그 날 푼 사람끼리 추측 횟수를 겨루는 점수예요 (처음 1500점). 적게 맞히면 오르고 많이 맞히면 내려가요. 같으면 무승부, 포기는 꼴찌, 힌트 1개는 추측 5번으로 쳐요. 분기마다 새로 시작하고 3일 이상 참여하면 순위에 올라요.</li><li>순위에서 이름을 누르면 그 사람의 기록과 나와의 비교를 볼 수 있어요.</li></ul>' +
       '<h4>📚 출처</h4><p class="hint">단어의 의미 거리는 Facebook FastText 한국어 벡터(CC-BY-SA 3.0), 단어 목록 일부는 국립국어원 한국어기초사전(CC BY-SA 2.0 KR)을 바탕으로 했어요.</p>' +
       '<h4>📱 팁</h4><p>한글 단어만 입력할 수 있어요 (영어 · 숫자는 안 돼요). ‘먹었다’ · ‘학교에서’ · ‘웃다’ 처럼 사전에 없는 꼴은 사전에 있는 가까운 꼴(‘먹다’ · ‘학교’ · ‘웃는’)로 바꿔 찾아요. 점수는 컴퓨터가 웹 · 위키백과 글에서 단어가 함께 쓰인 정도를 학습해 계산한 뜻 거리라서, 학습한 글에 따라 편향이 있거나 가끔 이상한 점수가 나올 수 있어요. 웃고 넘겨 주세요 😄</p><p class="hint">단어 벡터 출처: 페이스북(메타) 패스트텍스트, CC BY-SA 3.0 · 게임 방식은 뉴스젤리 꼬맨틀을 참고했어요.</p>' +
       '<div class="btns"><button type="button" class="btn pri" data-x>알겠어요</button></div>');
@@ -811,7 +836,7 @@
     var h = '<div class="card res pop"><div class="em">' + (L.win ? '🎉' : '😵') + '</div><h2>' + (L.win ? '정답이에요!' : '아쉬워요') + '</h2>' +
       '<p>' + (L.win ? '<b>' + esc(S.vocab[S.ans]) + '</b> — ' + n + '번 만에 맞혔어요' + (L.hints ? ' · 힌트 ' + L.hints : '') : '정답은 <b>' + esc(S.vocab[S.ans]) + '</b> 였어요') + '</p>';
     if (S.busy && !r) {   // (1.14.0) 서버 확인을 기다리지 않고 결과부터 보여 줌 — 점수는 '잠정'(기본 점수 − 힌트), 서버가 확정하면 연속 보너스까지 반영해 바뀜
-      var lateP = lateNow(), base = !L.win ? 0 : lateP ? LATE_PTS : Math.max(0, BASE_PTS - n - hintPenalty(L));
+      var lateP = lateNow(), base = !L.win ? 0 : lateP ? LATE_PTS : Math.max(winMin(L.day), BASE_PTS - n - hintPenalty(L));
       h += L.win && lateP ? '<div class="pts">+' + base + '점 <small>(잠정)</small></div><div class="parts"><span class="chip">🌙 밤 ' + LATE_AT + ' 이후 정답</span><span class="chip">기록 확인 중…</span></div>'
         : L.win ? '<div class="pts">+' + base + '점 <small>(잠정)</small></div><div class="parts"><span class="chip">기본 <b>' + Math.max(0, BASE_PTS - n) + '</b></span>' + (L.hints ? '<span class="chip">힌트 <b>-' + hintPenalty(L) + '</b></span>' : '') + '<span class="chip">기록 확인 중…</span></div>'
         : '<p class="hint">기록 확인 중…</p>';
@@ -819,7 +844,7 @@
       if (r.win) {
         h += '<div class="pts">+' + r.points + '점</div><div class="parts">' +
           (r.parts.late ? '<span class="chip">🌙 밤 ' + LATE_AT + ' 이후 정답 <b>' + r.parts.base + '</b></span>' : '<span class="chip">기본 <b>' + r.parts.base + '</b></span>') + '<span class="chip">오늘 ' + r.order + '번째 정답</span>' +
-          (r.parts.streak ? '<span class="chip hot">🔥 ' + r.streak + '일 연속 <b>+' + r.parts.streak + '</b></span>' : '') + (r.parts.hint ? '<span class="chip">힌트 <b>' + r.parts.hint + '</b></span>' : '') + '<span class="chip">⏱ ' + mmss(r.sec) + '</span></div>';
+          (r.parts.streak ? '<span class="chip hot">🔥 ' + r.streak + '일 연속 <b>+' + r.parts.streak + '</b></span>' : '') + (r.parts.hint ? '<span class="chip">힌트 <b>' + r.parts.hint + '</b></span>' : '') + (r.parts.floor ? '<span class="chip">최소 점수 <b>' + r.parts.floor + '</b></span>' : '') + '<span class="chip">⏱ ' + mmss(r.sec) + '</span></div>';
       } else h += '<p class="hint">0점 · 연속 기록이 끊겼어요. 내일 다시 도전!</p>';
     } else if (r && r.error) h += '<div class="note bad" style="margin-top:10px">기록하지 못했어요: ' + esc(r.error) + '</div>';
     else if (L.pend && L.waitTo > Date.now()) h += '<div class="note warn" style="margin-top:10px">⏳ 서버 연결이 늦게 돼서 기록 등록을 잠깐 기다리는 중이에요 — 약 ' + Math.ceil((L.waitTo - Date.now()) / 1000) + '초 뒤 자동으로 등록돼요. 이 화면을 열어 두세요.</div>';
@@ -1084,7 +1109,7 @@
     if (!list.length) h += '<div class="card empty">아직 기록이 없어요.<br>오늘 문제를 풀면 여기에 쌓여요! 🌱</div>';
     list.forEach(function (o) {
       var ok = o.result === '정답', tag = o.state === '진행중' ? '<span class="chip on">진행 중</span>' : o.state === '만료' ? '<span class="chip">미완료</span>' : ok ? '<span class="chip on">정답</span>' : '<span class="chip">포기</span>';
-      var words = String(o.g || '').split('|').filter(function (t) { return t && t !== '**'; }), choUsed = choOf(o.g);   // '**' = 초성 열었다는 표시
+      var words = String(o.g || '').split('|').filter(function (t) { return t && t.slice(0, 2) !== '**'; }), choUsed = choOf(o.g);   // '**ㅎㅂ' = 초성 열었다는 표시
       h += '<details class="card hc"><summary><span class="d">' + esc(dayLabel(o.day)) + '</span>' + tag + '<span class="m">' + (o.state === '완료' ? o.guesses + '번' + (ok ? ' · +' + o.points + '점' : '') : '') + '</span></summary>' +
         (o.answer ? '<p class="hint" style="margin-top:8px">정답: <b>' + esc(o.answer) + '</b>' + (o.state === '완료' ? ' · ⏱ ' + mmss(o.sec) + (o.hints ? ' · 힌트 ' + o.hints : '') + (choUsed ? ' · 초성 포함' : '') + (ok && o.order ? ' · 오늘 ' + o.order + '번째' : '') : '') + '</p>' : '') +
         (words.length ? '<div class="gchips">' + words.map(function (t, i) { var hint = t.charAt(0) === '*', w = hint ? t.slice(1) : t; return '<span class="gc' + (o.answer && w === o.answer ? ' ok' : '') + '">' + (i + 1) + '. ' + esc(w) + (hint ? ' 💡' : '') + '</span>'; }).join('') + '</div>' : '<p class="hint">저장된 추측이 없어요.</p>') + '</details>';
@@ -1136,7 +1161,8 @@
       case 'askOk': { var r = askRes; askRes = null; closeModal(); if (r) setTimeout(function () { r(true); }, 80); return; }   // 창이 닫힌 뒤에 다음 동작
       case 'logoutBtn': ask('로그아웃할까요?', '잠만보 앱도 함께 로그아웃돼요.', '로그아웃', true).then(function (ok) { if (ok) { lsSet(LS.auth, null); lsSet(LS.rkc, null); lsSet(LS.hsc, null); lsSet(LS.play, null); lsSet('jmb_kodle_v1' + ENV_SFX, null); dayCacheClear(); location.reload(); } }); return;
       case 'hintBtn': return hint();
-      case 'choBtn': case 'rbCho': return chosung();
+      case 'choBtn': case 'rbCho': return chosung(false);
+      case 'choAllBtn': case 'rbChoAll': return chosung(true);
       case 'giveBtn': return giveUp();
       case 'share': return share();
       case 'brag': return share(bragText());
