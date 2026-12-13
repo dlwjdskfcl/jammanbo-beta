@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.36.0';
+  var VER = '1.36.1';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -17,7 +17,7 @@
   var KODLE_ON = /jammanbo-beta/.test(location.pathname) || ENV !== 'prod' || kstDay() >= KODLE_FROM;
   var ENV_SFX = ENV !== 'prod' ? '_' + ENV : '';
   // (1.36.0) ⚾ 숫자야구 탭 — 테스트 사이트는 늘 켜짐, 운영은 BB_FROM 날짜(KST)부터 (비어 있으면 운영에서 꺼짐). 서버 메인 @114~ 가 있어야 함
-  var BB_FROM = '';
+  var BB_FROM = '2026-12-14';   // (1.36.1) 운영 공개
   var BB_ON = /jammanbo-beta/.test(location.pathname) || ENV !== 'prod' || (!!BB_FROM && kstDay() >= BB_FROM);
   var API = window.SEM_API_LOCAL || CFG.api || '';
   var EDGE = window.SEM_EDGE_LOCAL || CFG.semEdge || '';   // (1.13.0) 엣지(Cloudflare Worker): 표를 Apps Script 없이 0.1초대로 줌. 비어 있거나 실패하면 Apps Script 경로
