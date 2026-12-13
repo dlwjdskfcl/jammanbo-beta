@@ -1,0 +1,25 @@
+/* 잠만보 ⚾ 숫자야구 — 꼬맨틀 · 꼬들 스타일(semantle/style.css · kodle/style.css) 위에 판 · 숫자 키 · 메모만 */
+.bb .bbgrid{width:100%;max-width:420px;margin:2px auto 4px;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.bb .bbgrid th{font-size:11px;font-weight:600;color:var(--muted);padding:0}
+.bb .bbgrid th.corner,.bb .bbgrid tbody th{width:22px}.bb .bbgrid th.sb,.bb .bbgrid td.sb{width:34%}
+.bb .bbgrid td.d{height:34px;text-align:center;font:700 19px/34px var(--sans,inherit);border-radius:8px;background:var(--surface,#fff);border:1px solid var(--line,#dcdfe4);font-variant-numeric:tabular-nums}
+.bb .bbgrid tr.act td.d{border-color:var(--accent)}
+.bb .bbgrid tr.done td.d{background:var(--accent-soft,#eef3ff)}
+.bb .bbgrid td.d.ok{background:#c6efce;border-color:#a9d9b3;color:#006100}
+.bb .bbgrid td.sb{text-align:left;padding-left:6px;font-weight:700;font-size:14px;white-space:nowrap}
+.bb .bbgrid td.sb .out{color:var(--muted)}.bb .bbgrid td.sb .hit{color:var(--ok,#1a7f37)}.bb .bbgrid td.sb .wait{color:var(--muted);font-weight:500;font-size:12.5px}
+.bb .bbgrid tr.pop td{animation:bbpop .25s ease-out}
+@keyframes bbpop{from{transform:scale(.92)}to{transform:none}}
+.bb .bbmemo{display:flex;align-items:center;gap:3px;justify-content:center;margin:2px 0 6px;flex-wrap:wrap}
+.bb .bbmemo small{color:var(--muted);font-size:11.5px;margin-right:2px}
+.bb .bbmemo button{width:28px;height:28px;border-radius:6px;border:1px solid var(--line,#dcdfe4);background:transparent;color:var(--ink);font-weight:700;font-size:13px;padding:0;touch-action:manipulation}
+.bb .bbmemo button.m1{text-decoration:line-through;color:var(--muted);opacity:.55}
+.bb .bbmemo button.m2{background:#ffeb9c;border-color:#e6cf7a;color:#7a4b00}
+.bb .bbkeys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;margin:0 auto}
+.bb .bbkeys button{height:44px;border-radius:10px;border:1px solid var(--line,#dcdfe4);background:var(--surface,#fff);color:var(--ink);font:700 18px var(--sans,inherit);touch-action:manipulation}
+.bb .bbkeys button:disabled{opacity:.35}
+.bb .bbkeys button.w{grid-column:span 1;font-size:15px}
+.bb .bbkeys button.w.pri{grid-column:span 4;background:var(--accent);border-color:var(--accent);color:#fff}
+.bb .bbkeys button[data-k="Back"]{grid-column:span 1}
+html.xl .kd.bb{border-radius:0;box-shadow:none;border:1px solid var(--cell,#d4d4d4)}
+html.xl .bb .bbgrid td.d,html.xl .bb .bbkeys button,html.xl .bb .bbmemo button{border-radius:2px}

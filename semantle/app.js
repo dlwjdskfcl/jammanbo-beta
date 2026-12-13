@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.35.0';
+  var VER = '1.36.0';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -16,6 +16,9 @@
   var KODLE_FROM = '2026-11-12';   // 꼬들 공개일(KST) — 운영은 이 날부터 탭이 켜짐 (미리 올려 두면 자정에 자동으로 열림). 테스트 사이트는 늘 켜짐
   var KODLE_ON = /jammanbo-beta/.test(location.pathname) || ENV !== 'prod' || kstDay() >= KODLE_FROM;
   var ENV_SFX = ENV !== 'prod' ? '_' + ENV : '';
+  // (1.36.0) ⚾ 숫자야구 탭 — 테스트 사이트는 늘 켜짐, 운영은 BB_FROM 날짜(KST)부터 (비어 있으면 운영에서 꺼짐). 서버 메인 @114~ 가 있어야 함
+  var BB_FROM = '';
+  var BB_ON = /jammanbo-beta/.test(location.pathname) || ENV !== 'prod' || (!!BB_FROM && kstDay() >= BB_FROM);
   var API = window.SEM_API_LOCAL || CFG.api || '';
   var EDGE = window.SEM_EDGE_LOCAL || CFG.semEdge || '';   // (1.13.0) 엣지(Cloudflare Worker): 표를 Apps Script 없이 0.1초대로 줌. 비어 있거나 실패하면 Apps Script 경로
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -48,7 +51,7 @@
             // (1.7.0) 연습 탭: 오늘 판과 연습 판의 문제 · 추측 상태를 갈아끼움 (ctx = 지금 S 에 들어 있는 쪽, hold = 안 쓰는 쪽 보관)
             ctx: 'td', hold: { td: null, pz: null }, pDone: [], pK: null,
             xl: lsGet(LS.xl) !== '0', sel: null, xAddr: '', queue: [], loading: false, optimistic: false };
-  S.kSub = { prac: 'sem', hist: 'sem' };   // (1.16.0) 연습 · 내 기록 탭 안에서 보는 게임: 'sem' 꼬맨틀 · 'kodle' 꼬들   // (1.8.0) 엑셀 모드 — 기본 켜짐, 헤더 버튼(xlBtn)으로 끔 (기기에 저장)
+  S.kSub = { prac: 'sem', hist: 'sem' };   // (1.16.0) 연습 · 내 기록 탭 안에서 보는 게임: 'sem' 꼬맨틀 · 'kodle' 꼬들 · (1.36.0) 'bb' 숫자야구  // (1.8.0) 엑셀 모드 — 기본 켜짐, 헤더 버튼(xlBtn)으로 끔 (기기에 저장)
   var CTX_KEYS = ['srv', 'L', 'sims', 'ans', 'rankOf', 'top', 'scale', 'lastW', 'fb'];
   function snap() { var o = {}; CTX_KEYS.forEach(function (k) { o[k] = S[k]; }); return o; }
   function load(o) { CTX_KEYS.forEach(function (k) { S[k] = o[k]; }); }
@@ -88,7 +91,7 @@
     var xb = $('xlBtn'); if (xb) xb.setAttribute('aria-pressed', S.xl ? 'true' : 'false');
     xlChrome();
   }
-  function xlTitle() { return '업무현황' + (S.view === 'kodle' ? '_꼬들' : S.view === 'prac' ? (S.kSub.prac === 'kodle' && KODLE_ON ? '_꼬들연습' : '_연습') : S.view === 'rank' ? '_순위' : S.view === 'hist' ? '_이력' : S.srv && S.srv.no ? '_' + S.srv.no : '') + '.xlsx'; }
+  function xlTitle() { return '업무현황' + (S.view === 'kodle' ? '_꼬들' : S.view === 'bb' ? '_야구' : S.view === 'prac' ? (S.kSub.prac === 'kodle' && KODLE_ON ? '_꼬들연습' : S.kSub.prac === 'bb' && BB_ON ? '_야구연습' : '_연습') : S.view === 'rank' ? '_순위' : S.view === 'hist' ? '_이력' : S.srv && S.srv.no ? '_' + S.srv.no : '') + '.xlsx'; }
 
   /* ---------- 엑셀 모드 껍데기 (1.10.0): 로고 · 리본 · 이름 상자 + 수식 입력줄 · 상태 표시줄. 켤 때 만들고 끌 때 지움.
    * 입력창(#gw)과 추측 폼(#gf)은 수식 입력줄 안에 한 번만 있음 (켜진 동안). 리본의 '편집' 그룹 버튼이 힌트 · 포기 · 새 문제 · 정렬을 맡음 ---------- */
@@ -130,7 +133,7 @@
   function xlState() {
     if (!S.xl || !$('xlRibbon')) return;
     var game = (S.view === 'play' || (S.view === 'prac' && hasPrac())) && S.srv && S.srv.ready && S.L, L = game ? S.L : null;
-    if (kodleSub()) { game = false; L = null; }   // 꼬들 화면(탭 · 연습 · 기록 안의 꼬들)에서는 꼬맨틀 입력 · 리본 버튼을 흐리게
+    if (kodleSub() || bbSub()) { game = false; L = null; }   // 꼬들 · 숫자야구 화면(탭 · 연습 · 기록 안의 꼬들)에서는 꼬맨틀 입력 · 리본 버튼을 흐리게
     var gw = $('gw'), open = (!!L || S.loading) && !(L && S.optimistic && S.ctx === 'td' && !L.done && !L.prac); if (gw) { gw.disabled = !open; if (!open) gw.value = ''; }   // 불러오는 중에도 입력 가능 (대기열)
     $('xOk').disabled = !open;
     var hb = $('rbHint'), hi = L ? hintInfo() : { off: true };
@@ -742,6 +745,8 @@
     if (S.xl) { $('ttl').textContent = xlTitle(); $('sub').textContent = '저장됨'; return; }
     if (S.view === 'kodle') { $('ttl').textContent = '꼬들'; $('sub').textContent = '자모 6개를 색깔로 맞혀라 · 점수는 꼬맨틀에 합산'; return; }
     if (S.view !== 'kodle' && kodleSub()) { $('ttl').textContent = S.view === 'prac' ? '꼬들 연습' : '꼬들 기록'; $('sub').textContent = S.view === 'prac' ? '기록 없이 마음껏' : '꼬들 점수 · 연속 · 지난 판'; return; }
+    if (S.view === 'bb') { $('ttl').textContent = '숫자야구'; $('sub').textContent = '숫자 4개를 스트라이크 · 볼로 · 점수는 꼬맨틀에 합산'; return; }
+    if (bbSub()) { $('ttl').textContent = S.view === 'prac' ? '숫자야구 연습' : '숫자야구 기록'; $('sub').textContent = S.view === 'prac' ? '기록 없이 마음껏' : '숫자야구 점수 · 지난 판'; return; }
     if (S.view === 'prac') { $('ttl').textContent = '꼬맨틀 연습'; $('sub').textContent = '기록 없이 마음껏 — 힌트도 무제한'; return; }
     $('ttl').textContent = S.srv && S.srv.no ? '꼬맨틀 #' + S.srv.no : '꼬맨틀';
     $('sub').textContent = st && st.streak ? '🔥 ' + st.streak + '일 연속 정답 중' : '오늘의 비밀 단어를 찾아라';
@@ -765,11 +770,12 @@
   }
   function render() {
     if (!S.nick) return renderGate(!!session());
-    setHead(); tabsOn(); kodleTab();
+    setHead(); tabsOn(); kodleTab(); bbTab();
     if (S.view === 'prac') renderPrac();
     else if (S.view === 'rank') renderRank();
     else if (S.view === 'hist') renderHist();
     else if (S.view === 'kodle') renderKodle('play');
+    else if (S.view === 'bb') renderBB('play');
     else renderPlay();
     promoSync();
     xlState();   // 엑셀 모드: 리본 · 수식 입력줄 · 상태 표시줄을 지금 화면에 맞춤
@@ -785,9 +791,32 @@
   /** 꼬들이 보이는 화면인가: 🟩 꼬들 탭, 또는 연습 · 내 기록 탭에서 '꼬들' 을 고른 경우 */
   function kodleSub() { return KODLE_ON && (S.view === 'kodle' || ((S.view === 'prac' || S.view === 'hist') && S.kSub[S.view] === 'kodle')); }
   /** 연습 · 내 기록 위의 '꼬맨틀 | 꼬들' 선택 줄 */
-  function segHTML(v) {
-    var lab = v === 'prac' ? ['🔤 꼬맨틀 연습', '🟩 꼬들 연습'] : ['🔤 꼬맨틀 기록', '🟩 꼬들 기록'], on = S.kSub[v] === 'kodle' ? 1 : 0;
-    return '<nav class="seg" id="kSeg"><button type="button" data-ks="sem"' + (on ? '' : ' class="on"') + '>' + lab[0] + '</button><button type="button" data-ks="kodle"' + (on ? ' class="on"' : '') + '>' + lab[1] + '</button></nav>';
+  function segHTML(v) {   // (1.36.0) 숫자야구가 켜지면 세 칸 (좁은 화면이라 글자를 줄임)
+    var ks = ['sem', 'kodle'].concat(BB_ON ? ['bb'] : []), cur = S.kSub[v] || 'sem';
+    var lab = BB_ON ? { sem: '🔤 꼬맨틀', kodle: '🟩 꼬들', bb: '⚾ 야구' } : v === 'prac' ? { sem: '🔤 꼬맨틀 연습', kodle: '🟩 꼬들 연습' } : { sem: '🔤 꼬맨틀 기록', kodle: '🟩 꼬들 기록' };
+    return '<nav class="seg" id="kSeg">' + ks.map(function (k) { return '<button type="button" data-ks="' + k + '"' + (k === cur ? ' class="on"' : '') + '>' + lab[k] + '</button>'; }).join('') + '</nav>';
+  }
+  /** (1.36.0) ⚾ 숫자야구 — 모듈(../baseball/app.js)을 이 화면 안에 그림. 정답은 서버만 알고 추측마다 서버가 판정 */
+  var bbP = null;
+  function loadBB() {
+    if (window.JMB_BB) return Promise.resolve();
+    if (!bbP) bbP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../baseball/app.js?v=1.0.0'; s.onload = res; s.onerror = function () { bbP = null; rej(new Error('숫자야구 파일을 못 받았어요')); }; document.head.appendChild(s); });
+    return bbP;
+  }
+  function bbSub() { return BB_ON && (S.view === 'bb' || ((S.view === 'prac' || S.view === 'hist') && S.kSub[S.view] === 'bb')); }
+  function renderBB(v) {
+    v = v || 'play';
+    var old = $('bbHostIn'); if (old && old.isConnected && old.getAttribute('data-m') === v && window.JMB_BB) return;
+    var host = document.createElement('div'); host.id = 'bbHostIn'; host.setAttribute('data-m', v); host.style.display = 'contents';
+    $('view').innerHTML = v === 'play' ? '' : segHTML(v); $('view').appendChild(host);
+    host.innerHTML = '<div class="card"><div class="empty">⏳ 숫자야구를 불러오는 중…</div></div>';
+    loadBB().then(function () { if (bbSub() && $('view').lastChild === host) JMB_BB.mount(host, { embedded: true, mode: v, toast: toast, onDone: bbTab }); }, function (e) { host.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; });
+  }
+  function bbDoneToday() { try { var v = JSON.parse(localStorage.getItem('jmb_bb_v1' + ENV_SFX) || 'null'); return !!(v && v.day === kstDay() && v.done); } catch (e) { return false; } }
+  function bbTab() { if (!BB_ON) return; var b = $('tabBB'); if (b) b.innerHTML = '⚾ 야구' + (bbDoneToday() ? '' : ' <span class="kdot" aria-label="오늘 아직">●</span>'); }
+  function bbLink() {
+    if (!BB_ON || (S.L && S.L.prac) || bbDoneToday()) return '';
+    return '<div class="card next"><h3>⚾ 숫자야구도 해 보세요</h3><p>서로 다른 숫자 4개를 스트라이크 · 볼로 맞히는 짧은 퍼즐이에요. 점수는 꼬맨틀에 합산돼요.</p><div class="btns"><button type="button" class="btn pri" data-go="bb">' + xe('숫자야구 하러 가기 →') + '</button></div></div>';
   }
   /** v = 'play'(🟩 꼬들 탭) · 'prac' · 'hist' — 꼬들 모듈을 이 화면 안에 그림 */
   function renderKodle(v) {
@@ -890,7 +919,7 @@
     ensurePlayFrame();
     var cb = $('choBox'), cl = choLine();   // 초성은 입력창 아래(스크롤해도 보이는 고정 영역), 엑셀 모드는 맨 위 카드 자리
     if (cb) cb.innerHTML = S.xl ? '' : cl;
-    $('pTop').innerHTML = (S.xl || !cb ? cl : '') + (S.xl ? (L.prac ? pracCard() : statusNote()) + (L.done ? resultCard() + kodleLink() : '') : (L.prac ? pracCard() : metaCard() + statusNote()) + (L.done ? resultCard() + kodleLink() : ''));
+    $('pTop').innerHTML = (S.xl || !cb ? cl : '') + (S.xl ? (L.prac ? pracCard() : statusNote()) + (L.done ? resultCard() + kodleLink() + bbLink() : '') : (L.prac ? pracCard() : metaCard() + statusNote()) + (L.done ? resultCard() + kodleLink() + bbLink() : ''));
     var inp = $('gw'); inp.placeholder = S.xl ? (L.done ? '더 입력해 볼까요?' : '단어 입력') : L.done ? '더 추측해 볼까요? (연습)' : '단어를 입력하세요';
     var lockIn = !!(S.optimistic && S.ctx === 'td' && !L.done && !L.prac);   // (1.28.2) 서버 확인(기록 여부) 끝나기 전에는 입력 막음
     if (lockIn) { inp.placeholder = '기록 확인 중…'; } inp.disabled = lockIn;
@@ -1037,7 +1066,7 @@
     return list.map(function (o) {
       var me = S.nick && o.nick === S.nick, sub, v;
       if (kind === 'today') {   // (1.20.0) 꼬맨틀 + 꼬들 오늘 점수 합. 포기 · 실패한 사람도 한 게임이라도 했으면 나옴
-        var ps = []; if (o.s) ps.push('🔤 ' + (o.s === '진행중' ? '진행 중' : o.s === '정답' ? (o.h ? '힌트 ' + o.h + '개' : '힌트 없이') : '포기')); if (KODLE_ON && o.k) ps.push('🟩 ' + (o.k === '정답' ? '성공' : '실패'));   // (1.33.0) 꼬맨틀 진행 중은 결과 없이 표시만
+        var ps = []; if (o.s) ps.push('🔤 ' + (o.s === '진행중' ? '진행 중' : o.s === '정답' ? (o.h ? '힌트 ' + o.h + '개' : '힌트 없이') : '포기')); if (KODLE_ON && o.k) ps.push('🟩 ' + (o.k === '정답' ? '성공' : '실패')); if (BB_ON && o.b) ps.push('⚾ ' + (o.b === '정답' ? '성공' : '실패'));   // (1.33.0) 꼬맨틀 진행 중은 결과 없이 표시만
         sub = ps.join(' · ') || '참여'; v = '+' + (o.pts || 0) + '점'; }
       else if (kind === 'streak') { sub = '최고 ' + o.best + '일'; v = '🔥 ' + o.v + '일'; }
       else if (kind === 'rate') { var T = tierOf(o.v); sub = o.games + '일 참여 · 최근 ' + (o.delta > 0 ? '+' : '') + o.delta; v = T.e + ' ' + o.v + '<small>' + T.n + '</small>'; }
@@ -1050,8 +1079,8 @@
   function rkBoard(R) {
     var L = R.board || [], mark = function (r) { return r === '정답' ? '<span class="bk ok">✅</span>' : r === '진행중' ? '<span class="bk" title="진행 중">⏳</span>' : r ? '<span class="bk no">❌</span>' : '<span class="bk">–</span>'; };
     if (!L.length) return '<div class="empty">아직 기록이 없어요</div>';
-    return '<div class="tablewrap"><table class="stt"><thead><tr><th class="l">닉네임</th><th>오늘<br>꼬맨틀</th>' + (KODLE_ON ? '<th>오늘<br>꼬들</th>' : '') + '<th>꼬맨틀<br>성공</th>' + (KODLE_ON ? '<th>꼬들<br>성공</th>' : '') + '</tr></thead><tbody>' +
-      L.map(function (o) { return '<tr' + (o.nick === R.me ? ' class="me"' : '') + '><td class="l">' + esc(o.nick) + (o.nick === R.me ? ' <small>(나)</small>' : '') + '</td><td>' + mark(o.ts) + '</td>' + (KODLE_ON ? '<td>' + mark(o.tk) + '</td>' : '') + '<td class="num">' + o.sx + '</td>' + (KODLE_ON ? '<td class="num">' + o.kx + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="tablewrap"><table class="stt"><thead><tr><th class="l">닉네임</th><th>오늘<br>꼬맨틀</th>' + (KODLE_ON ? '<th>오늘<br>꼬들</th>' : '') + (BB_ON ? '<th>오늘<br>야구</th>' : '') + '<th>꼬맨틀<br>성공</th>' + (KODLE_ON ? '<th>꼬들<br>성공</th>' : '') + (BB_ON ? '<th>야구<br>성공</th>' : '') + '</tr></thead><tbody>' +
+      L.map(function (o) { return '<tr' + (o.nick === R.me ? ' class="me"' : '') + '><td class="l">' + esc(o.nick) + (o.nick === R.me ? ' <small>(나)</small>' : '') + '</td><td>' + mark(o.ts) + '</td>' + (KODLE_ON ? '<td>' + mark(o.tk) + '</td>' : '') + (BB_ON ? '<td>' + mark(o.tb) + '</td>' : '') + '<td class="num">' + o.sx + '</td>' + (KODLE_ON ? '<td class="num">' + o.kx + '</td>' : '') + (BB_ON ? '<td class="num">' + (o.bx || 0) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   /** 내 레이팅 · 연속 · 배지 카드 — 순위 탭이 아니라 '내 기록' 탭 맨 위에 (순위 탭은 순수 순위만) */
   function meCard(R) {
@@ -1159,7 +1188,7 @@
       case 'goHome': location.href = ROOT; return;
       case 'ydBtn': return yesterdayList();
       case 'askOk': { var r = askRes; askRes = null; closeModal(); if (r) setTimeout(function () { r(true); }, 80); return; }   // 창이 닫힌 뒤에 다음 동작
-      case 'logoutBtn': ask('로그아웃할까요?', '잠만보 앱도 함께 로그아웃돼요.', '로그아웃', true).then(function (ok) { if (ok) { lsSet(LS.auth, null); lsSet(LS.rkc, null); lsSet(LS.hsc, null); lsSet(LS.play, null); lsSet('jmb_kodle_v1' + ENV_SFX, null); dayCacheClear(); location.reload(); } }); return;
+      case 'logoutBtn': ask('로그아웃할까요?', '잠만보 앱도 함께 로그아웃돼요.', '로그아웃', true).then(function (ok) { if (ok) { lsSet(LS.auth, null); lsSet(LS.rkc, null); lsSet(LS.hsc, null); lsSet(LS.play, null); lsSet('jmb_kodle_v1' + ENV_SFX, null); lsSet('jmb_bb_v1' + ENV_SFX, null); lsSet('jmb_bb_memo' + ENV_SFX, null); dayCacheClear(); location.reload(); } }); return;
       case 'hintBtn': return hint();
       case 'choBtn': case 'rbCho': return chosung(false);
       case 'choAllBtn': case 'rbChoAll': return chosung(true);
@@ -1194,9 +1223,10 @@
     var _rp = renderPrac, _rh = renderHist;
     // (1.26.1) 연습 판은 입력할 때마다 일부만 다시 그려서 선택 줄(꼬맨틀 연습 | 꼬들 연습)이 계속 하나씩 늘던 것 — 붙이기 전에 있던 것을 지움
     function kSegSet(v) { var old = $('view').querySelectorAll('#kSeg'); for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]); $('view').insertAdjacentHTML('afterbegin', segHTML(v)); }
-    renderPrac = function () { if (S.kSub.prac === 'kodle') renderKodle('prac'); else { _rp(); kSegSet('prac'); } };
-    renderHist = function () { if (S.kSub.hist === 'kodle') renderKodle('hist'); else { _rh(); kSegSet('hist'); } };
+    renderPrac = function () { if (S.kSub.prac === 'kodle') renderKodle('prac'); else if (S.kSub.prac === 'bb' && BB_ON) renderBB('prac'); else { _rp(); kSegSet('prac'); } };
+    renderHist = function () { if (S.kSub.hist === 'kodle') renderKodle('hist'); else if (S.kSub.hist === 'bb' && BB_ON) renderBB('hist'); else { _rh(); kSegSet('hist'); } };
   }
+  if (BB_ON) { var tbb = $('tabBB'); if (tbb) tbb.hidden = false; }   // (1.36.0) ⚾ 숫자야구 탭
   /* 화면 이동과 뒤로가기: 오늘 문제 → 순위 · 내 기록은 한 칸 쌓아서(뒤로가기 = 오늘 문제), 순위 ↔ 내 기록은 갈아끼움. 창(모달)은 한 칸 쌓여서 뒤로가기로 닫힘 */
   function go(v) {
     if (v === S.view) { window.scrollTo(0, 0); return; }
