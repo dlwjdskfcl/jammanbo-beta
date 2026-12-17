@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.31.2';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.31.3';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -1136,7 +1136,7 @@
       wx(7, ['J3', 'S4', 'P5', 'T6', 'J7'], ['T9', 'S12', 'P13', 'J14', 'PH', 'J2'], false, '9 는 있지만 10 과 J 가 둘 다 비어서 봉황 한 장으로는 스트레이트를 못 이어요.') +
       wx(8, null, ['T9', 'J9', 'J3', 'S12'], true, '내가 선이에요. 9 가 들어간 조합으로 시작해야 해요 (싱글 9 도, 9 페어도 OK).') +
       '<h3>잠만보 티츄에서는</h3><ul><li>턴 시간을 넘기면 자동으로 진행돼요(낼 의무가 없으면 패스). ‘돌아왔어요’를 누르면 다시 직접 해요.</li>' +
-      '<li>게임 중 나가면 봇이 대신하고, 그 판은 전적에 들어가지 않아요.</li><li>AI 실력은 🤖 기본 · 🧠 고수 · 🎓 마스터 · ⚡ 신 — 방 설정이나 ‘AI와 연습’에서 골라요. 기본 · 고수 · 마스터는 남의 패를 보지 않고, ⚡ 신만 모든 사람의 패(파트너 · 상대 · 나머지 6장까지, 사람 패도)를 다 봐요. 신 방에서는 사람의 파트너 AI 가 🎓 마스터, 상대 AI 는 ⚡ 신이에요. AI전에서 이기면 고수 +5 · 마스터 +15 · 신 +100 경험치를 더 받아요 (상대 팀에 봇이 있을 때). 자리를 비운 사람 대신 두는 자동 진행은 늘 기본이에요.</li><li>⏱ 타임 어택: 게임 시작부터 정한 시간(20 · 30 · 45 · 60분)이 지나면 지금 라운드를 바로 멈추고, 그 라운드에 따 둔 카드 점수만 더해요(티츄 · 1등 정산 없음). 점수가 더 많은 팀이 이기고, 동점이면 연장으로 한 라운드를 끝까지 더 해요. 경험치 · 레이팅은 보통 게임과 같아요(라운드가 많을수록 경험치도 많이).</li><li>레이팅은 사람 4명이 끝까지 한 게임만 반영돼요. 분기마다(1·4·7·10월 1일) 새 시즌이 시작되고 모두 1500 에서 다시 겨뤄요 — 지난 시즌 순위는 랭킹에서 볼 수 있어요.</li><li>라운드 중에는 각자 따간 점수가 보이지 않아요. 라운드가 끝나면 결과에서 확인해요.</li><li>판을 끝낼 때마다 경험치가 쌓여 레벨·칭호가 오르고, 조건을 채우면 배지를 받아요 (내 전적 탭).</li></ul>' +
+      '<li>게임 중 나가면 봇이 대신하고, 그 판은 전적에 들어가지 않아요.</li><li>내가 먼저 나가고 파트너가 사람이면, 라운드가 끝날 때까지 파트너의 패를 구경할 수 있어요.</li><li>AI 실력은 🤖 기본 · 🧠 고수 · 🎓 마스터 · ⚡ 신 — 방 설정이나 ‘AI와 연습’에서 골라요. 기본 · 고수 · 마스터는 남의 패를 보지 않고, ⚡ 신만 모든 사람의 패(파트너 · 상대 · 나머지 6장까지, 사람 패도)를 다 봐요. 신 방에서는 사람의 파트너 AI 가 🎓 마스터, 상대 AI 는 ⚡ 신이에요. AI전에서 이기면 고수 +5 · 마스터 +15 · 신 +100 경험치를 더 받아요 (상대 팀에 봇이 있을 때). 자리를 비운 사람 대신 두는 자동 진행은 늘 기본이에요.</li><li>⏱ 타임 어택: 게임 시작부터 정한 시간(20 · 30 · 45 · 60분)이 지나면 지금 라운드를 바로 멈추고, 그 라운드에 따 둔 카드 점수만 더해요(티츄 · 1등 정산 없음). 점수가 더 많은 팀이 이기고, 동점이면 연장으로 한 라운드를 끝까지 더 해요. 경험치 · 레이팅은 보통 게임과 같아요(라운드가 많을수록 경험치도 많이).</li><li>레이팅은 사람 4명이 끝까지 한 게임만 반영돼요. 분기마다(1·4·7·10월 1일) 새 시즌이 시작되고 모두 1500 에서 다시 겨뤄요 — 지난 시즌 순위는 랭킹에서 볼 수 있어요.</li><li>라운드 중에는 각자 따간 점수가 보이지 않아요. 라운드가 끝나면 결과에서 확인해요.</li><li>판을 끝낼 때마다 경험치가 쌓여 레벨·칭호가 오르고, 조건을 채우면 배지를 받아요 (내 전적 탭).</li></ul>' +
       '<h3>🔎 참새 콜 — 특수 상황</h3><p class="small" style="margin-top:0">자주 나오진 않지만 헷갈리는 경우예요.</p><ul class="wish-special">' +
       '<li><b>차례가 아닐 때 폭탄:</b> 폭탄은 차례가 아니어도 낼 수 있으니, 콜 숫자가 든 폭탄을 먼저 내서 소원을 들어줘도 돼요. 단 ‘반드시’는 <b>내 차례에만</b> 확인해요 — 차례가 아닐 때 안 내도 반칙이 아니에요.</li>' +
       '<li><b>더 센 폭탄이 이미 나왔을 때:</b> 5 콜인데 테이블에 7 포카드가 있으면, 내 5 포카드로는 못 이기니 패스해도 돼요.' + cardsHTML(['J7', 'S7', 'P7', 'T7'], 'sm') + '</li>' +
@@ -2000,23 +2000,37 @@
 
   function layoutHand() {
     var el = $('#hand'); if (!el || !S.room || !S.room.g) return;
-    var g = S.room.g, hand = g.hand || [], me = S.room.me;
+    var r = S.room, g = r.g, hand = g.hand || [], me = r.me;
     if (S.optim && S.optim.k === 'play') hand = hand.filter(function (c) { return S.optim.cards.indexOf(c) < 0; });
+    var ally = !hand.length && !(S.optim && S.optim.k === 'play') && Array.isArray(r.partnerHand) && (g.phase === 'play' || g.phase === 'dragon');
+    var p = (me + 2) % 4, cards = ally ? r.partnerHand : hand;
+    var wrap = el.parentNode;
+    wrap.classList.toggle('ally', !!ally);
+    el.classList.toggle('ally', !!ally);
     var recvSet = {}, recvBy = {}, RF = { 2: ['p', '파트너'], 3: ['l', '왼쪽'], 1: ['r', '오른쪽'] };   // (1.24.0) 누가 준 카드인지: p 파트너 · l 왼쪽 · r 오른쪽
-    if (g.phase === 'play' && g.recv && !g.played[me]) g.recv.forEach(function (x) { recvSet[x.c] = 1; recvBy[x.c] = (RF[pos(x.f, me)] || ['', ''])[0]; });
+    if (!ally && g.phase === 'play' && g.recv && !g.played[me]) g.recv.forEach(function (x) { recvSet[x.c] = 1; recvBy[x.c] = (RF[pos(x.f, me)] || ['', ''])[0]; });
     var rb = $('#recvBar');
-    if (rb) rb.innerHTML = !g.recv || g.phase !== 'play' || g.played[me] ? '' : '<div class="rbar"><b>🎁 받은 카드</b>' + g.recv.slice().sort(function (a, b) { return [2, 3, 1].indexOf(pos(a.f, me)) - [2, 3, 1].indexOf(pos(b.f, me)); }).map(function (x) {
-      var r = RF[pos(x.f, me)] || ['', '']; return '<span class="rf ' + r[0] + '"><i>' + r[1] + ' · ' + esc(seatName(x.f)) + '</i>' + cardHTML(x.c, '', 'xs') + '</span>'; }).join('') + '</div>';
+    if (rb) {
+      if (ally) {
+        var pt = team(p) ? 'B' : 'A', pTurn = (g.phase === 'play' && g.turn === p) || (g.phase === 'dragon' && g.dragon && g.dragon.seat === p);
+        rb.innerHTML = '<div class="pbar' + (pTurn ? ' turn' : '') + '"><b>👀 우리팀 <span class="t' + pt + '">' + esc(seatName(p)) + '</span>님의 패</b><small>' + cards.length + '장' + (pTurn ? ' · 차례' : '') + '</small></div>';
+      } else {
+        rb.innerHTML = !g.recv || g.phase !== 'play' || g.played[me] ? '' : '<div class="rbar"><b>🎁 받은 카드</b>' + g.recv.slice().sort(function (a, b) { return [2, 3, 1].indexOf(pos(a.f, me)) - [2, 3, 1].indexOf(pos(b.f, me)); }).map(function (x) {
+          var r2 = RF[pos(x.f, me)] || ['', '']; return '<span class="rf ' + r2[0] + '"><i>' + r2[1] + ' · ' + esc(seatName(x.f)) + '</i>' + cardHTML(x.c, '', 'xs') + '</span>'; }).join('') + '</div>';
+      }
+    }
     var inEx = {}; S.exch.forEach(function (c) { if (c) inEx[c] = 1; });
-    var wrap = el.parentNode, cs = getComputedStyle(wrap), W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2, n = hand.length;
+    var cs = getComputedStyle(wrap), W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2, n = cards.length;
     var cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 46;
     var step = n > 1 ? Math.min(cw + 4, (W - cw) / (n - 1)) : 0, total = cw + step * Math.max(0, n - 1);
     el.style.width = total + 'px';
-    el.innerHTML = hand.map(function (c, i) {
-      var cls = (S.sel.indexOf(c) >= 0 ? 'sel' : '') + (recvSet[c] ? ' new' : '') + (inEx[c] ? ' sel dim' : '');
-      return cardHTML(c, cls).replace('class="card', (recvBy[c] ? 'data-rf="' + recvBy[c] + '" ' : '') + 'style="left:' + (i * step).toFixed(1) + 'px" class="card');
-    }).join('') || '<div class="small" style="text-align:center;padding-top:28px">' + (g.phase === 'play' && g.out.indexOf(me) >= 0 ? '손패를 다 냈어요! 🎉' : '') + '</div>';
-    bindHandDrag(el);
+    el.setAttribute('aria-label', ally ? seatName(p) + '님의 패 ' + n + '장' : '내 패 ' + n + '장');
+    el.innerHTML = cards.map(function (c, i) {
+      var cls = ally ? 'ro' : (S.sel.indexOf(c) >= 0 ? 'sel' : '') + (recvSet[c] ? ' new' : '') + (inEx[c] ? ' sel dim' : '');
+      return cardHTML(c, cls).replace('class="card', (!ally && recvBy[c] ? 'data-rf="' + recvBy[c] + '" ' : '') + 'style="left:' + (i * step).toFixed(1) + 'px" class="card');
+    }).join('') || '<div class="small" style="text-align:center;padding-top:28px">' + (ally ? esc(seatName(p)) + ' — 패를 다 냈어요' : g.phase === 'play' && g.out.indexOf(me) >= 0 ? '손패를 다 냈어요! 🎉' : '') + '</div>';
+    if (!ally) bindHandDrag(el);
+    else { el.onpointerdown = el.onpointermove = el.onpointerup = el.onpointercancel = el.onpointerleave = null; }
   }
   // 손패: 탭 = 한 장, 손가락으로 쓸면 여러 장 한 번에 고르기/풀기
   function bindHandDrag(el) {
