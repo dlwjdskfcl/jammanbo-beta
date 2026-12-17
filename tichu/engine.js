@@ -339,6 +339,7 @@ var TE = (function () {
   // 지금 차례인 사람이 참새 콜을 반드시 지켜야 하는가 → 지켜야 하면 낼 수 있는 조합 목록, 아니면 null
   // 콜 숫자가 손에 '진짜로' 있고(봉황은 그 숫자로 치지 않음), 규칙에 맞게 낼 수 있으면 의무 — 봉황을 섞어야만 맞출 수 있어도,
   // 그 숫자가 든 폭탄으로만 이길 수 있어도 의무 (2026-10-27 모임 규칙 정리: 씨제이님)
+  // 단, 소원 숫자가 없는 폭탄을 대신 내는 것은 허용(actPlay) — 패스는 여전히 안 됨 (2026-12-17)
   function wishPlays(g, s) {
     if (!g.wish || !hasNatural(g.hands[s], g.wish)) return null;
     var list = plays(g.hands[s], topCombo(g)).filter(function (c) { return hasNatural(c.c, g.wish); });
@@ -362,7 +363,7 @@ var TE = (function () {
     if (s !== g.turn) {
       if (!bomb) err('내 차례가 아니에요');
       if (!top) err('폭탄은 상대 조합 위에만 끼어들 수 있어요');
-    } else if (wishPlays(g, s) && !hasNatural(ids, g.wish)) {
+    } else if (!bomb && wishPlays(g, s) && !hasNatural(ids, g.wish)) {   // 폭탄은 소원 숫자가 없어도 됨 — 소원은 남고, 선을 잡으면 그때 지킴 (공식 FAQ: 차례와 차례 사이의 폭탄은 소원 의무 없음 · 2026-12-17 씨제이님 제보)
       err('참새 콜 [' + rankLabel(g.wish) + '] 를 낼 수 있으면 반드시 포함해서 내야 해요');
     }
     if (c.t === 'dog' && (top || s !== g.turn)) err('개는 선일 때만 낼 수 있어요');
