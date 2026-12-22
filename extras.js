@@ -63,11 +63,23 @@ function run(ROOT) {
   st.textContent =
     '.card:has(#openA2hs){display:none!important}' +
     '.jmb-tichu-btn{white-space:nowrap}' +
-    '.jmb-tichu-card{margin-top:12px;display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;color:inherit}' +
-    '.jmb-tichu-card .ic{font-size:26px;line-height:1}' +
-    '.jmb-tichu-card .tx{flex:1;min-width:0}' +
-    '.jmb-tichu-card .tx b{display:block}' +
-    '.jmb-tichu-card .tx small{display:block;opacity:.7;font-weight:500}' +
+    /* 홈 미니게임 */
+    '.card.gbox{padding:6px 8px 18px}' +
+    '.gday{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:14px;text-decoration:none;color:inherit}' +
+    '.gday:hover{background:var(--fill)}' +
+    '.gday .tx{flex:1;min-width:0}' +
+    '.gday b{display:block;font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.4}' +
+    '.gday small{display:block;font-size:13.5px;line-height:1.45;color:var(--muted)}' +
+    '.gday .go{font-size:22px;line-height:1;color:var(--muted)}' +
+    '.gbox .ic{width:48px;height:48px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;flex:none;transition:transform .12s}' +
+    '.gapps{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:16px 2px;margin:0 4px}' +
+    '.gday+.gapps{margin:4px 12px 0;padding-top:18px;border-top:1px solid var(--line)}' +
+    '.gapp{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit}' +
+    '.gapp:active .ic,.gday:active .ic{transform:scale(.94)}' +
+    '.gapp b{margin-top:8px;font-size:12.5px;font-weight:500;line-height:1.35;color:var(--ink2);letter-spacing:-.02em}' +
+    '@media(max-width:350px){.gapp .ic{width:42px;height:42px;border-radius:13px}.gapp .dot{margin-left:14px!important}}' +
+    '.gapp small{font-size:11px;line-height:1.35;color:var(--muted)}' +
+    '.gapp .dot{position:absolute;top:-3px;left:50%;margin-left:17px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--surface)}' +
     /* 미니게임 메뉴 */
     '.jmb-mini-menu{position:fixed;z-index:60;min-width:250px;max-width:calc(100vw - 24px);background:var(--surface,#fff);color:var(--ink,#191f28);border:1px solid var(--line,#e5e8ee);border-radius:16px;' +
       'box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px;transform-origin:top right;animation:jmbMenuIn .16s cubic-bezier(.2,1,.3,1) both;' +
@@ -80,18 +92,10 @@ function run(ROOT) {
     '.jmb-mini-menu b{display:block;font-size:15px;letter-spacing:-.02em}' +
     '.jmb-mini-menu small{display:block;font-size:12.5px;color:var(--muted,#8b95a1);font-weight:500;margin-top:1px}' +
     '.jmb-mini-btn[aria-expanded="true"]{background:var(--surface2,#f2f4f7)!important}' +
-    '.jmb-mini-cards{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:10px;margin-top:12px}' +
-    '.jmb-mini-cards .tx{min-width:0}' +
-    '.jmb-mini-cards .jmb-tichu-card:not(.jmb-ext-card) .tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-    '@media (max-width:560px){.jmb-mini-cards.c3 .jmb-tichu-card:not(.jmb-ext-card){padding:12px;gap:8px}.jmb-mini-cards.c3 .jmb-tichu-card:not(.jmb-ext-card) .ic{width:38px;height:38px;font-size:20px;border-radius:11px}.jmb-mini-cards.c3 .jmb-tichu-card:not(.jmb-ext-card) .tx b{font-size:14.5px}.jmb-mini-cards.c3 .jmb-tichu-card:not(.jmb-ext-card) .tx small{font-size:12px}.jmb-mini-cards.c3 .jmb-tichu-card .go{right:10px;top:10px}}' +
-    '.jmb-mini-cards .jmb-tichu-card{margin:0;flex-direction:column;align-items:flex-start;gap:10px;position:relative}' +
-    '.jmb-mini-cards .jmb-tichu-card .go{position:absolute;right:14px;top:14px}' +
     '.jmb-ext{font-size:.8em;opacity:.55;font-weight:600}' +
     '.jmb-soon{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:#e9b44c;color:#2c1d06;vertical-align:2px;letter-spacing:0;white-space:nowrap}' +
     '.jmb-new{display:inline-block;font-size:10px;font-weight:800;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;vertical-align:2px;letter-spacing:0}' +
     '.jmb-adm{display:inline-block;font-size:10.5px;font-weight:800;padding:0 6px;border-radius:999px;background:var(--surface2,#f2f4f7);color:var(--muted,#8b95a1);vertical-align:2px;letter-spacing:0}' +
-    '.jmb-mini-cards .jmb-ext-card{grid-column:1/-1;flex-direction:row;align-items:center}' +
-    '@media (max-width:360px){.jmb-mini-cards{grid-template-columns:1fr!important}.jmb-mini-cards .jmb-tichu-card{flex-direction:row;align-items:center}}' +
     '@media (prefers-color-scheme: dark){.jmb-mini-menu{box-shadow:0 12px 32px rgba(0,0,0,.55)}}' +
     '@media (prefers-reduced-motion: reduce){.jmb-mini-menu{animation:none}}';
   function isDark() { return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches; }
@@ -224,36 +228,38 @@ function run(ROOT) {
     if (!view) return;
     var old = document.getElementById('jmbMiniCards'), adm = (isAdm() ? '1' : '0') + (isDev() ? 'd' : '');
     if (old) { if (old.getAttribute('data-adm') === adm) return; old.parentNode.removeChild(old); }   // 운영진 모드가 바뀌면 다시 그림
-    var tiles = view.querySelector('.tiles');
-    var box = document.createElement('div');
-    box.id = 'jmbMiniCards'; box.className = 'jmb-mini-cards'; box.setAttribute('data-adm', adm);
+    var box = document.createElement('section');
+    box.id = 'jmbMiniCards'; box.setAttribute('data-adm', adm);
+    // 꼬맨틀은 매일 새 문제라 '오늘의 …' 한 줄로, 나머지는 앱 아이콘처럼 이름만
     var list = shown().filter(function (g) { return g.home !== false; });
-    // 오락실(hub)이 보이는 곳에서는 홈 카드를 5개 + 오락실로 줄임: 최근에 한 게임 먼저, 그다음 목록 순서 (게임이 늘어도 홈이 길어지지 않게)
-    var hub = list.filter(function (g) { return g.hub; })[0];
-    if (hub) {
-      var log = playLog(), rest = list.filter(function (g) { return !g.hub && !g.ext; });
-      rest = rest.map(function (g, i) { return { g: g, i: i, t: (log[g.id] && log[g.id].last) || 0 }; })
-        .sort(function (a, b) { return (b.t - a.t) || (a.i - b.i); }).slice(0, 5).map(function (x) { return x.g; });
-      list = rest.concat([hub]);
+    var day = list.filter(function (g) { return g.id === 'semantle'; })[0], hub = list.filter(function (g) { return g.hub; })[0];
+    var apps = list.filter(function (g) { return !g.hub && g !== day; });
+    if (hub) {   // 오락실이 보이는 곳에서는 7개 + 오락실: 최근에 한 게임 먼저, 그다음 목록 순서 (게임이 늘어도 홈이 길어지지 않게)
+      var log = playLog();
+      apps = apps.filter(function (g) { return !g.ext; }).map(function (g, i) { return { g: g, i: i, t: (log[g.id] && log[g.id].last) || 0 }; })
+        .sort(function (a, b) { return (b.t - a.t) || (a.i - b.i); }).slice(0, 7).map(function (x) { return x.g; }).concat([hub]);
     }
-    var n = list.filter(function (g) { return !g.ext; }).length;   // 한 줄에 몇 칸: 혼자 남는 카드가 적게 (1·2개 → 그대로, 4개 → 2칸, 그 밖 → 3칸)
-    var cols = n <= 2 ? n : n === 4 ? 2 : 3;
-    box.className += ' c' + cols; box.style.setProperty('--cols', cols);
-    var dark = isDark();
-    box.innerHTML = list.map(function (g) {
-      return '<a class="card jmb-tichu-card' + (g.ext ? ' jmb-ext-card' : '') + '" ' + attrs(g) + '><span class="ic" style="background:' + (dark ? g.bgDark : g.bg) + '">' + (g.icon || esc_(g.emoji)) + '</span><span class="tx"><b>' + nm(g) + '</b><small>' + esc_(g.desc) + '</small></span><span class="go" aria-hidden="true">›</span></a>';
-    }).join('');
-    if (tiles && tiles.nextSibling) view.insertBefore(box, tiles.nextSibling);
-    else if (tiles) view.appendChild(box);
+    var n = apps.length, dark = isDark();
+    var ic = function (g) { return '<span class="ic" style="background:' + (dark ? g.bgDark : g.bg) + '">' + (g.icon || esc_(g.emoji)) + '</span>'; };
+    box.innerHTML = '<h2>미니게임</h2><div class="card gbox">' +
+      (day ? '<a class="gday" ' + attrs(day) + '>' + ic(day) + '<span class="tx"><b>오늘의 ' + esc_(day.name) + '</b><small>' + esc_(day.desc) + '</small></span><span class="go" aria-hidden="true">›</span></a>' : '') +
+      (n ? '<div class="gapps" style="--cols:' + (n <= 5 ? n : n === 6 ? 3 : 4) + '">' + apps.map(function (g) {
+        var who = g.soon || (g.dev ? '개발자' : g.admin ? '운영진' : '');
+        return '<a class="gapp" ' + attrs(g) + ' title="' + esc_(g.desc) + '">' + ic(g) + (!g.soon && g.isNew && g.isNew >= TODAY_ ? '<i class="dot" role="img" aria-label="새 게임"></i>' : '') +
+          '<b>' + esc_(g.name) + (g.ext ? ' ↗' : '') + '</b>' + (who ? '<small>' + esc_(who) + '</small>' : '') + '</a>';
+      }).join('') + '</div>' : '') + '</div>';
+    var spot = document.getElementById('homeGames'), tiles = view.querySelector('.tiles');   // 자리는 화면 코드(vHome)가 정해 둠, 예전 화면 코드면 숫자 타일 뒤
+    if (spot) spot.appendChild(box);
+    else if (tiles) view.insertBefore(box, tiles.nextSibling);
     else view.insertBefore(box, view.firstChild);
   }
 
   /* 꼬맨틀 카드 문구: 오늘 몇 명이 맞혔는지 · 아직 안 푼 사람 (메인 서버 semBrief, 5분 캐시, 실패해도 카드는 그대로) */
   function semCardText(b) {
     var n = b.solvedToday || 0;
-    if (!b.ready) return '오늘 문제 준비 중';
-    if (b.done) return '✅ 오늘 완료 · ' + n + '명 정답';
-    return n + '명이 맞혔어요 · 아직 안 풀었다면?' + (b.streak ? ' 🔥' + b.streak + '일 연속 지키기' : '');
+    if (!b.ready) return '오늘 문제를 준비하고 있어요';
+    if (b.done) return '오늘 문제를 풀었어요 · ' + n + '명 정답';
+    return (n ? '오늘 ' + n + '명이 맞혔어요' : '아직 맞힌 사람이 없어요') + (b.streak ? ' · ' + b.streak + '일 연속 이어 가기' : ' · 아직 안 풀었다면?');
   }
   function semBrief() {
     try {

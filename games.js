@@ -9,12 +9,12 @@
  */
 window.JMB_GAME_LIST = function (ROOT) {
   var PROD = /^\/jammanbo\/$/.test(ROOT);
-  // 홈 카드 · 메뉴 · 오락실 아이콘: 단색 선(currentColor) 아이콘 — 이모지는 기기마다 모양이 달라 광택 그림으로 보이던 것. 색은 CSS(.jmb-gi)가 정함
+  // 홈 · 메뉴 · 오락실 아이콘: 단색 선(currentColor) 아이콘 — 이모지는 기기마다 모양이 달라 광택 그림으로 보이던 것
   var P = {
     arcade: '<circle cx="12" cy="6.5" r="2.5"/><path d="M12 9v6"/><rect x="5" y="15" width="14" height="5" rx="2"/>',
     tichu: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>',
     mighty: '<path d="M12 3c3 3.5 7 5.8 7 9.6a3.6 3.6 0 0 1-6.2 2.5c.1 1.8.7 3.1 1.7 4.4H9.5c1-1.3 1.6-2.6 1.7-4.4A3.6 3.6 0 0 1 5 12.6C5 8.8 9 6.5 12 3z"/>',
-    semantle: '<path d="M5 6h14M12 6v12M9 18h6"/>',
+    semantle: '<path d="M4.5 7h6v10.5M13.5 7h6v10.5"/>',
     kodle: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
     quiz: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
     rogue: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/>',
@@ -31,7 +31,7 @@ window.JMB_GAME_LIST = function (ROOT) {
     defense: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/>',
     tangzzol: '<rect x="6" y="3.5" width="12" height="17" rx="1.5"/><circle cx="14.5" cy="12" r=".9" fill="currentColor"/>'
   };
-  function gi(id) { return P[id] ? '<svg class="jmb-gi" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[id] + '</svg>' : ''; }
+  function gi(id) { return P[id] ? '<svg class="jmb-gi" style="color:var(--gi)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[id] + '</svg>' : ''; }
   var L = [
     // 오락실: 모든 미니게임 · 내 기록 · 모임 랭킹을 한 화면에 (hub: 게임이 아니라 모아 보는 곳)
     { id: 'arcade', hub: true, beta: true, href: ROOT + 'arcade/?reset', emoji: '🕹️', name: '오락실', desc: '미니게임 전체 · 내 기록 · 이번 주 모임 랭킹', bg: 'linear-gradient(135deg,#edf1ff,#dbe4ff)', bgDark: 'linear-gradient(135deg,#1f2747,#27325c)' },
@@ -56,8 +56,11 @@ window.JMB_GAME_LIST = function (ROOT) {
     // 외부 사이트 — 결과는 앱의 '내 기록 > 방탈출 탱쫄'에서 기록
     { id: 'tangzzol', cat: 'party', ext: true, home: false, href: 'https://bangpot-tangzzol-test.vercel.app/test/tangzzol', emoji: '🚪', name: '방탈출 탱쫄 판별기', desc: '나는 탱일까 쫄일까? 20종 유형 테스트', bg: 'linear-gradient(135deg,#f3f0ff,#e5dbff)', bgDark: 'linear-gradient(135deg,#2a1f47,#36295e)' }
   ];
-  // 아이콘이 있는 게임은 선 아이콘 + 중립 배경(파스텔 그라데이션 대신). 이모지는 아이콘이 없는 게임의 대비책으로 남김
-  L.forEach(function (g) { var s = gi(g.id); if (s) { g.icon = s; g.bg = 'var(--surface2,#f2f4f7)'; g.bgDark = 'var(--surface2,#21252d)'; } });
+  // 게임마다 정한 색 한 가지 + 흰 선 (흰 선과의 대비 3.3 이상). 이모지 · 그라데이션은 아이콘이 없는 게임의 대비책으로 남김
+  // --gi = 선 색: 색 바탕(bg) 위에서는 흰색, 바탕 없이 아이콘만 쓰는 곳(오락실 도장 · 아르케온 배너)에서는 값이 없어 둘레 글자색을 따라감
+  var C = { arcade: '#4e5968', tichu: '#e0484d', mighty: '#3f4756', semantle: '#7048e8', kodle: '#2f9e62', quiz: '#0c8599', rogue: '#e8590c', jumprope: '#c2407e', bingo: '#b7791f', mafia: '#364a8a',
+    forest: '#3d8b40', roulette: '#e8590c', toolbox: '#0c8599', timer: '#1c7ed6', sound: '#b7791f', aging: '#c2407e', map: '#2f9e62', defense: '#a14fc4', tangzzol: '#7048e8' };
+  L.forEach(function (g) { var s = gi(g.id); if (s) { g.icon = s; g.bg = g.bgDark = (C[g.id] || '#4e5968') + ';--gi:#fff'; } });
   return L;
 };
 window.JMB_GAME_CATS = [
