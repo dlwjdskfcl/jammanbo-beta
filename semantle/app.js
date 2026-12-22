@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.36.1';
+  var VER = '1.37.0';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -160,7 +160,7 @@
     var h = '<table class="gt xlg"><thead><tr><th class="corner"></th>' + XCOL.map(function (c, i) { return '<th class="c' + i + (i === sel.c ? ' hl' : '') + '">' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
     for (var r = 1; r <= NR; r++) {
       var o = r >= 2 ? sorted[r - 2] : null, cls = r === 1 ? 'xlt' : o ? (o.win ? 'win ' : '') + 't' + o.t + (o.h ? ' hintw' : '') : '';
-      var v = r === 1 ? ['#', '단어', '유사도', '순위'] : o ? [o.n, esc(o.w), f2(o.s), o.win ? '정답' : o.r ? o.r : o.fr ? '≈' + fmtN(o.fr) : ''] : ['', '', '', ''];
+      var v = r === 1 ? ['#', '단어', '유사도', '순위'] : o ? [o.n, esc(o.w), f2(o.s), o.win ? '정답' : o.r ? o.r : o.u ? '제외' : o.fr ? '≈' + fmtN(o.fr) : ''] : ['', '', '', ''];
       h += '<tr' + (o && lastO && o.w === lastO.w ? ' id="lastRow"' : '') + (cls ? ' class="' + cls + '"' : '') + '><td class="rn' + (sel.r === r ? ' hl' : '') + '">' + r + '</td>' +
         td(r, 0, 'n', v[0]) + td(r, 1, 'w', v[1]) + td(r, 2, 's', v[2]) + td(r, 3, 'r', v[3]) + td(r, 4, 'xe', '') + td(r, 5, 'xe', '') + '</tr>';
     }
@@ -226,7 +226,7 @@
   /* (1.9.0) 단어 목록(약 410KB)은 기기(Cache Storage)에 저장해 두고 다음부터는 네트워크 없이 바로 읽음. 서버가 알려 주는 목록값(vh)과 다르면 새로 받음.
    * VOCAB_URL 의 숫자는 목록 내용이 바뀔 때만 올림 (시작 페이지 index.html 의 로그인 중 미리 받기 주소와 같게) — 화면 버전(VER)이 바뀌어도 다시 안 받음 */
   /* (1.11.0) 단어 목록 두 가지: V1 = 예전(vocab.txt, 4만 개 · 표 형식 1) / V2 = 늘린 것(vocab2.txt · 표 형식 2). 서버가 fmt=2 요청에 형식 2 로 답하면 V2, 아니면 V1 (운영 서버가 새 사전을 아직 안 가졌을 때 호환) */
-  var V1 = { id: 1, url: 'vocab.txt?v=1', key: 'vocab' }, V2 = { id: 2, url: 'vocab3.txt?v=1', key: 'vocab3' },   // (1.26.0~) 6.25만 단어(vocab3) — 되돌리기: vocab2.txt · 키 vocab2
+  var V1 = { id: 1, url: 'vocab.txt?v=1', key: 'vocab' }, V2 = { id: 2, url: 'vocab4.txt?v=1', key: 'vocab4' },   // (1.37.0~) 10만 단어 · 줄 끝 '-' = 입력만 되고 순위에는 안 드는 말 — 되돌리기: vocab3.txt · 키 vocab3
     VCACHE = 'jmb_sem_vocab' + ENV_SFX;
   function vocabFromCache(V) {
     if (!window.caches) return Promise.resolve(null);
@@ -262,8 +262,14 @@
       if (u.length !== n) throw new Error('오늘 표가 단어 목록과 달라요 (' + u.length + ' ≠ ' + n + ')');
       var sims = new Float32Array(n); for (i = 0; i < n; i++) sims[i] = LO + u[i] * STEP;
       var t = b64bytes(srv.top), dv = new DataView(t.buffer), K = t.length >= 2 ? dv.getUint16(0, true) : 0, exact = new Array(K), at = 0;
-      if (t.length !== 2 + 4 * K) throw new Error('상위 표가 올바르지 않아요');
-      for (var k = 0; k < K; k++) { at += dv.getUint16(2 + 2 * k, true); if (at >= n) throw new Error('상위 표가 올바르지 않아요'); exact[k] = at; sims[at] = dv.getInt16(2 + 2 * K + 2 * k, true) / 100; }
+      // (1.37.0) 상위 블록 뒤에 같은 모양의 블록이 하나 더 있을 수 있음 = 순위에는 안 들지만 가까운 말의 정밀값 (1바이트 표는 31.75 가 최대)
+      var o2 = 2 + 4 * K, K2 = t.length >= o2 + 2 ? dv.getUint16(o2, true) : 0;
+      if (t.length !== o2 && t.length !== o2 + 2 + 4 * K2) throw new Error('상위 표가 올바르지 않아요');
+      var read = function (o, cnt, out) {
+        at = 0;
+        for (var k = 0; k < cnt; k++) { at += dv.getUint16(o + 2 + 2 * k, true); if (at >= n) throw new Error('상위 표가 올바르지 않아요'); if (out) out[k] = at; sims[at] = dv.getInt16(o + 2 + 2 * cnt + 2 * k, true) / 100; }
+      };
+      read(0, K, exact); if (K2) read(o2, K2, null);
       return { sims: sims, exact: exact };
     }
     var a = new Int16Array(u.buffer, 0, u.length >> 1);
@@ -290,7 +296,8 @@
   /* 욕설 · 성인 단어 (0_PC설정\도구\꼬맨틀_금지어.txt 와 같게): 추측으로 받지 않고 · 힌트 · 가까운 단어 목록에서 뺌. 번호(표)는 그대로 두고 글자만 거름 */
   var BLOCK = {}; '시발 씨발 씹는 새끼 애꾸새끼라고 존나 졸라 븅신 호로 자지 보지 창녀 변태 개소리 꺼져 미친 미친다 미친듯이 미친다고 찌질이방법단 강간 윤간 성관계 성관계를 성교 그룹섹스 남성성기 여자성기 성기 음경 정액 정액존 질내사정 섹스 섹시 섹시미 섹시한 섹시한중년여성 야동 서양야동 일본야동 한국야동 포르노 음란 음란물 음란한 자위 오르가즘 애무 유두 젖꼭지 큰가슴 큰엉덩이 알몸 나체 누드 팬티 속옷 콘돔 발기 발기부전 매춘 매매춘 매춘부 성매매 성추행 성폭력 성폭행 성폭행한 몰카 유출몰카 도촬 성인용 성인용품 에로 유흥 유흥업소 스트립 불륜 간통 간통죄 고환 야한 사까시 불알 거시기 색녀 성행위 성행위를 성생활 성적쾌감 외설 선정적인 란제리 항문'.split(' ').forEach(function (w) { BLOCK[w] = 1; });
   function prepare(vocab, srv) {
-    S.vocab = vocab.words; S.idx = new Map();
+    S.vocab = vocab.words; S.idx = new Map(); S.unr = new Uint8Array(S.vocab.length);
+    S.vocab = S.vocab.map(function (w, i) { if (w.charCodeAt(w.length - 1) !== 45) return w; S.unr[i] = 1; return w.slice(0, -1); });   // 줄 끝 '-' = 순위 제외 (원본 배열은 그대로 — 다시 불러도 표시가 남아 있게)
     for (var i = 0; i < S.vocab.length; i++) if (!BLOCK[S.vocab[i]] && !S.idx.has(S.vocab[i])) S.idx.set(S.vocab[i], i);
     prepareTable(srv);
   }
@@ -312,15 +319,18 @@
   function farRank(w) {
     var i = S.idx.get(w), sims = S.sims; if (i == null || !sims) return 0;
     var key = S.ans + ':' + i; if (farMemo[key]) return farMemo[key];
-    var sv = sims[i], c = 0; for (var k = 0, n = sims.length; k < n; k++) if (sims[k] > sv) c++;
+    var sv = sims[i], c = 0; for (var k = 0, n = sims.length; k < n; k++) if (sims[k] > sv && !S.unr[k]) c++;
     return (farMemo[key] = c + 1);
   }
+  /** (1.37.0) 순위에 안 드는 말인가 (조사 붙은 꼴 · 지명 · 인명 · 합성어 …) — 유사도만 보여 줌 */
+  function unranked(w) { var i = S.idx.get(w); return !!S.unr[i] && i !== S.ans && !S.rankOf.get(i); }
   function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function rankIn(w) { return S.rankOf.get(S.idx.get(w)) || 0; }
   function tier(w) {   // 0 얼음 · 1 차가움 · 2 미지근 · 3 따뜻 · 4 뜨거움 · 5 코앞 · 6 정답
     var i = S.idx.get(w); if (i === S.ans) return 6;
     var r = S.rankOf.get(i) || 0, s = S.sims[i];
     if (r && r <= 10) return 5; if (r && r <= 100) return 4; if (r) return 3;
+    if (s > S.scale.rN && unranked(w)) return 2;   // 가까워도 순위가 없으니 '미지근' 까지만
     return s >= S.scale.rN - 3 ? 2 : s > 0 ? 1 : 0;   // 값은 퍼센트: 1000위 값보다 3점 안쪽이면 미지근 · 0 초과 차가움 · 그 밑 얼음 (1.11.0: 예전 -300 은 다른 단위 기준이라 거의 모두 '미지근' 이었음)
   }
   var TIER = [{ e: '🧊', t: '얼음장 같아요' }, { e: '🥶', t: '차가워요' }, { e: '😐', t: '미지근해요' }, { e: '😮', t: '따뜻해요! 1000위 안이에요' }, { e: '🥵', t: '뜨거워요! 100위 안이에요' }, { e: '🔥', t: '코앞이에요! 10위 안!' }, { e: '🎉', t: '정답!' }];
@@ -730,11 +740,11 @@
     lsSet(LS.help, '1');
     openModal('<h2>🎯 꼬맨틀 하는 법</h2>' +
       '<p>매일 하나의 <b>비밀 단어</b>가 정해져요. 아무 단어나 입력하면 비밀 단어와 <b>뜻이 얼마나 가까운지</b>(유사도)를 알려 줘요. 철자가 아니라 <b>쓰임새·의미</b>가 비슷해야 점수가 높아요.</p>' +
-      '<ul><li>유사도는 -100 ~ 100. 높을수록 가까워요.</li><li><b>1000위 안</b>에 들면 순위가 보여요. (1위 = 비밀 단어와 가장 가까운 단어)</li><li>같은 문맥에 같이 나올 법한 단어를 떠올려 보세요. 반대말도 의외로 가까울 수 있어요. ‘사랑’과 ‘증오’는 뜻은 반대지만 같은 문맥에 자주 나와서 비슷해요. ‘밤’처럼 뜻이 여럿인 단어(어두운 밤 · 먹는 밤)는 어느 쪽인지도 생각해 보세요.</li><li>정답을 맞힌 뒤에도 추측을 계속할 수 있어요. 맞힌 뒤에 보이는 <b>가까운 단어 1000개</b>를 살펴보면 유사도를 이해하는 데 도움이 돼요. 정답은 한국 시간 자정에 바뀌고, 어제 정답과 가까운 단어도 볼 수 있어요.</li><li>비밀 단어는 명사 · 동사 · 형용사 등 모든 품사의 <b>기본형</b>이고 <b>두 글자 이상</b>이에요. 예) 행복, 기쁘다, 사랑하다. 추측은 한 글자 단어도 할 수 있어요.</li></ul>' +
+      '<ul><li>유사도는 -100 ~ 100. 높을수록 가까워요.</li><li><b>1000위 안</b>에 들면 순위가 보여요. (1위 = 비밀 단어와 가장 가까운 단어)</li><li>순위는 <b>사전에 있는 단어</b>로만 매겨요. ‘땅과’ 같은 조사 붙은 말, 지명 · 인명은 유사도만 나오고 <b>순위 제외</b>로 표시돼요.</li><li>같은 문맥에 같이 나올 법한 단어를 떠올려 보세요. 반대말도 의외로 가까울 수 있어요. ‘사랑’과 ‘증오’는 뜻은 반대지만 같은 문맥에 자주 나와서 비슷해요. ‘밤’처럼 뜻이 여럿인 단어(어두운 밤 · 먹는 밤)는 어느 쪽인지도 생각해 보세요.</li><li>정답을 맞힌 뒤에도 추측을 계속할 수 있어요. 맞힌 뒤에 보이는 <b>가까운 단어 1000개</b>를 살펴보면 유사도를 이해하는 데 도움이 돼요. 정답은 한국 시간 자정에 바뀌고, 어제 정답과 가까운 단어도 볼 수 있어요.</li><li>비밀 단어는 명사 · 동사 · 형용사 등 모든 품사의 <b>기본형</b>이고 <b>두 글자 이상</b>이에요. 예) 행복, 기쁘다, 사랑하다. 추측은 한 글자 단어도 할 수 있어요.</li></ul>' +
       '<h4>🏆 점수와 순위</h4>' +
       '<ul><li><b>정답 점수</b> = ' + BASE_PTS + ' − 추측 횟수 − 힌트 감점 — 힌트를 안 쓰고 적게 추측할수록 높아요. 힌트가 꽤 아파요. 일찍 푼다고 더 받지는 않아요. <b>맞히기만 하면 최소 ' + WIN_MIN + '점</b>이에요 (' + WIN_MIN_FROM.slice(5).replace('-', '월 ').replace(/^0/, '') + '일 판부터, 그 전 판은 0점까지)</li><li><b>밤 ' + LATE_AT + ' 이후</b>에 맞히면 추측 횟수와 상관없이 <b>' + LATE_PTS + '점</b> — 그 시간에 모임 톡방에 오늘 정답과 순위가 올라와요 (꼬들도 같고, 그날 챌린지 보너스도 없어요)</li><li><b>연속 보너스</b> 이틀째부터 연속 정답 하루마다 +5 (최대 +30) — <b>11월 16일부터는 없어져요</b> (연속 기록 · 배지는 그대로)</li><li><b>힌트</b>는 처음엔 못 써요. 추측 <b>5번마다 하나씩</b> 생기고 개수 제한은 없어요. 감점은 <b>그 힌트 단어의 순위</b>에 따라 달라요: ' + hintTierText() + '. 가까운 단어일수록 더 깎여요 (' + HINT_TIER_FROM.slice(5).replace('-', '월 ').replace(/^0/, '') + '일 판부터, 그 전 판은 하나당 −' + HINT_COST + '). 지금까지 찾은 가장 가까운 단어보다 더 가까운 단어를 알려 줘요</li>' +
         '<li><b>🔤 초성</b>은 처음부터 쓸 수 있어요. <b>초성 1개</b>는 앞 글자부터 하나씩(처음 열면 글자 수도 보여요) 한 글자에 <b>−' + CHO_PER + '</b>, <b>초성 전부</b>는 남은 초성을 한 번에 — 초성 감점은 합쳐서 <b>−' + CHO_MAX + '</b>까지예요. 초성 하나로도 꽤 쉬워져서 감점이 커요. 순위에는 힌트 1개로 보여요</li><li>포기하면 0점 · 연속 기록이 끊겨요</li><li>하루에 한 번만 기록돼요. 정답을 맞힌 뒤에도 계속 연습할 수 있어요.</li><li>순위는 오늘(점수 순) · 이번 주 · 시즌(분기) · 연속 정답 · 레이팅이 있어요. <b>다른 사람에게는 힌트 수와 점수만 보여요</b> (추측한 단어 · 걸린 시간은 나만 봐요. 점수로 추측 횟수를 짐작할 수는 있어요).</li>' + (/jammanbo-beta/.test(location.pathname) ? '<li>🟩 <b>꼬들</b> 점수(정답 100 − 추측당 10 · 연속 보너스)도 주간 · 시즌 · 누적 점수에 더해져요. 정답 횟수 · 평균 · 연속 · 레이팅은 꼬맨틀만 셈</li>' : '') + '<li><b>레이팅</b>은 그 날 푼 사람끼리 추측 횟수를 겨루는 점수예요 (처음 1500점). 적게 맞히면 오르고 많이 맞히면 내려가요. 같으면 무승부, 포기는 꼴찌, 힌트 1개는 추측 5번으로 쳐요. 분기마다 새로 시작하고 3일 이상 참여하면 순위에 올라요.</li><li>순위에서 이름을 누르면 그 사람의 기록과 나와의 비교를 볼 수 있어요.</li></ul>' +
-      '<h4>📚 출처</h4><p class="hint">단어의 의미 거리는 Facebook FastText 한국어 벡터(CC-BY-SA 3.0), 단어 목록 일부는 국립국어원 한국어기초사전(CC BY-SA 2.0 KR)을 바탕으로 했어요.</p>' +
+      '<h4>📚 출처</h4><p class="hint">단어의 의미 거리는 Facebook FastText 한국어 벡터(CC-BY-SA 3.0), 단어 목록 일부는 국립국어원 한국어기초사전(CC BY-SA 2.0 KR) · hunspell-dict-ko 단어 자료(CC BY-SA 4.0)를 바탕으로 했어요.</p>' +
       '<h4>📱 팁</h4><p>한글 단어만 입력할 수 있어요 (영어 · 숫자는 안 돼요). ‘먹었다’ · ‘학교에서’ · ‘웃다’ 처럼 사전에 없는 꼴은 사전에 있는 가까운 꼴(‘먹다’ · ‘학교’ · ‘웃는’)로 바꿔 찾아요. 점수는 컴퓨터가 웹 · 위키백과 글에서 단어가 함께 쓰인 정도를 학습해 계산한 뜻 거리라서, 학습한 글에 따라 편향이 있거나 가끔 이상한 점수가 나올 수 있어요. 웃고 넘겨 주세요 😄</p><p class="hint">단어 벡터 출처: 페이스북(메타) 패스트텍스트, CC BY-SA 3.0 · 게임 방식은 뉴스젤리 꼬맨틀을 참고했어요.</p>' +
       '<div class="btns"><button type="button" class="btn pri" data-x>알겠어요</button></div>');
   }
@@ -885,12 +895,12 @@
     return h;
   }
   function rows() {
-    var L = S.L, list = L.g.map(function (x, i) { return { w: x.w, n: i + 1, s: simOf(x.w), r: rankIn(x.w), fr: rankIn(x.w) ? 0 : farRank(x.w), h: x.h, t: tier(x.w), win: S.idx.get(x.w) === S.ans }; });
+    var L = S.L, list = L.g.map(function (x, i) { return { w: x.w, n: i + 1, s: simOf(x.w), r: rankIn(x.w), u: unranked(x.w), fr: rankIn(x.w) || unranked(x.w) ? 0 : farRank(x.w), h: x.h, t: tier(x.w), win: S.idx.get(x.w) === S.ans }; });
     if (S.xl) return xlGrid(list);   // (1.10.0) 엑셀 모드는 진짜 격자
     var last = S.lastW ? list.filter(function (o) { return o.w === S.lastW; })[0] : null, rn = 1;
     function tr(o, cls) {
       var pct = Math.max(0, Math.min(100, o.s / (S.scale.r1 || 1) * 100));
-      var rk = o.win ? '정답!' : o.r ? '<div class="rbar"><em>' + o.r + '</em><i><b style="width:' + Math.max(4, (TOPN - o.r + 1) / TOPN * 100) + '%"></b></i></div>' : '<span class="sub">' + (o.fr ? '약 ' + fmtN(o.fr) + '위' : S.xl ? '-' : '1000위 밖') + '</span>';
+      var rk = o.win ? '정답!' : o.r ? '<div class="rbar"><em>' + o.r + '</em><i><b style="width:' + Math.max(4, (TOPN - o.r + 1) / TOPN * 100) + '%"></b></i></div>' : '<span class="sub">' + (o.u ? '순위 제외' : o.fr ? '약 ' + fmtN(o.fr) + '위' : S.xl ? '-' : '1000위 밖') + '</span>';
       return '<tr' + (cls.indexOf('last') >= 0 ? ' id="lastRow"' : '') + ' class="' + cls + ' t' + o.t + (o.h ? ' hintw' : '') + '">' + (S.xl ? '<td class="rn">' + (++rn) + '</td>' : '') + '<td class="n">' + o.n + '</td><td class="w">' + (S.xl ? '' : '<span class="te">' + TIER[o.t].e + '</span>') + esc(o.w) + '</td><td class="s">' + f2(o.s) + '<div class="bar2" style="width:' + (o.win ? 100 : pct) + '%"></div></td><td class="r">' + rk + '</td></tr>';
     }
     var h = '<div class="seg sm srt" id="sortSeg"><button type="button" data-sort="sim" class="' + (S.sort === 'sim' ? 'on' : '') + '">유사도 순</button><button type="button" data-sort="order" class="' + (S.sort === 'order' ? 'on' : '') + '">입력 순서</button></div>' +
@@ -1324,7 +1334,7 @@
     S.loading = true; S.optimistic = false;
     // 불러오는 동안에도 입력할 수 있게: 엑셀 모드는 빈 격자 + 안내를 보여 주고 입력창을 열어 둠 (먼저 친 단어는 대기열)
     $('view').innerHTML = S.xl ? '<div class="xnote">오늘 문제를 불러오는 중이에요… 단어는 먼저 입력해 두세요 — 도착하면 바로 계산돼요</div>' + xlGrid([])
-      : '<div class="empty">⏳ 오늘 문제를 불러오는 중…<br><small>처음엔 단어 목록(약 450KB)을 받느라 조금 걸려요</small></div>';
+      : '<div class="empty">⏳ 오늘 문제를 불러오는 중…<br><small>처음엔 단어 목록(약 500KB)을 받느라 조금 걸려요</small></div>';
     xlState();
     if (!EDGE) return bootGas();
     return edgeStart().then(function (done) { return done ? undefined : bootGas(); });   // 엣지에서 못 받았으면 예전 경로
