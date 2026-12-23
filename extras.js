@@ -9,6 +9,7 @@
  * index.html 의 boot() 가 router.js 다음에 이 파일을 넣습니다. 화면 코드의 render 가 없으면 조용히 끔.
  */
 (function (ROOT) {
+  document.addEventListener('touchstart', function () {}, { passive: true });   // 아이폰: 듣는 곳이 있어야 누르는 동안의 모양(:active)이 보임
   // (v5) 게임 목록은 games.js 한 곳에 (오락실 arcade/ 와 같이 씀). 시작 페이지가 예전 것이어도 되게 여기서 불러 온 뒤 시작
   if (!window.JMB_GAME_LIST) {
     var gs = document.createElement('script');

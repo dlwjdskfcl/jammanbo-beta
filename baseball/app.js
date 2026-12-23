@@ -4,7 +4,7 @@
  * 연습 판은 이 기기에서 무작위 숫자로(기록 없음). */
 (function () {
   'use strict';
-  var VER = '1.0.0', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
+  var VER = '1.0.1', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
   var CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
   var KEY = 'jmb_bb_v1' + SFX, KMEMO = 'jmb_bb_memo' + SFX, KPLOG = 'jmb_bb_plog' + SFX, KHELP = 'jmb_bb_help', KAUTH = 'jmb_kakao_v2' + SFX;
   var API = CFG.api || '', ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();

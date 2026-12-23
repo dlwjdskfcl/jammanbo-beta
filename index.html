@@ -215,6 +215,7 @@ function boot(shell) {
   var html = shell.html.replace(/<head[^>]*>/i, function (m) { return m + head; });
   // [주소] 탭마다 주소 + 뒤로가기 — 화면 코드가 다 실행된 뒤(맨 끝)에 붙임
   var route = '<script>window.JMB_ROOT=' + JSON.stringify(window.JMB_ROOT) + ';<\/script><script src="' + window.JMB_ROOT + 'router.js?v=' + v + '"><\/script>' +
+    '<link rel="stylesheet" href="' + window.JMB_ROOT + 'glass.css?v=' + v + '">' +   // 유리 재질 값 (미니게임과 함께 씀) — theme.css 가 이 값을 씀
     '<link rel="stylesheet" href="' + window.JMB_ROOT + 'theme.css?v=' + v + '">' +   // 디자인 테마 (화면 코드 스타일 뒤에 넣어야 이김)
     '<script src="' + window.JMB_ROOT + 'extras.js?v=' + v + '"><\/script>';   // 홈 화면 손보기 + 티츄 버튼 + 아이콘 (extras.js)
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, function (m) { return route + m; }) : html + route;

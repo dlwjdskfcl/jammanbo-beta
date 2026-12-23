@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var VER = '2.3.2';
+  var VER = '2.3.3';
   if (window.JMB_GVER) JMB_GVER(VER, '#sbody');
   var C = window.MAPCORE;
   var CFG = window.JMB_CONFIG || {};

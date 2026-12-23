@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.2';
+  var VER = '1.0.3';
   if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.ROGUE_CORE, FX = window.JMB_FX || null, ARC = window.JMB_ARCADE || null, CFG = window.JMB_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';

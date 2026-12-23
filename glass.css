@@ -1,0 +1,97 @@
+/* 잠만보 공용 유리 glass.css v1 (2026-12-23) — 메인 앱(theme.css 앞에 실림)과 미니게임이 함께 쓰는 '떠 있는 조작'의 재질
+ * 애플 Liquid Glass 의 원칙을 웹에 맞춘 것 (굴절은 아이폰 브라우저가 못 하고 라벨 뒤를 어지럽혀 쓰지 않음 → 흐림 + 가장자리 빛)
+ *  · 유리는 내용 위에 떠 있는 조작에만: 위 단추 · 탭 · 떠 있는 단추 · 메뉴 · 알림. 카드 · 표 · 목록 · 글이 긴 창은 평평하게
+ *  · 유리 위에 유리를 겹치지 않음 → 유리 안의 '고른 것'은 옅은 채움(--gl-pick)
+ *  · 유리 위 글자는 --ink. 뒤에 검정(밝은 화면) · 흰색(어두운 화면)이 와도 5:1 이상이 되게 투명도를 정함(--gl). 작은 설명까지 있으면 --gl2 + --ink2
+ *  · 흐림(backdrop-filter)은 뒤로 내용이 실제로 지나가는 것에만, 한 화면에 2~3개. 값은 두 가지 — 단추 · 탭 · 알림 blur(8px) saturate(210%), 글이 있는 넓은 판(--gl2) blur(22px) saturate(190%)
+ *    ※ 흐림 값은 변수(var)로 넘기지 말고 그대로 적을 것 — 일부 Safari 가 -webkit-backdrop-filter: var() 를 무시함(WebKit 297620). 그러면 흐림 없이 글자만 비침
+ *  · 엑셀 · 오피스 모드(html.xl)에는 쓰지 않음
+ * 구성: 1 재질  2 캡슐 탭  3 미니게임 공통(색 · 위 줄 · 창 · 알림) */
+
+/* 1. 재질 ------------------------------------------------------------------ */
+:root{
+  --gl:rgba(255,255,255,.6); --gl2:rgba(255,255,255,.84); --gl-pick:rgba(7,25,61,.085);
+  /* 왼쪽 위 · 오른쪽 아래 모서리에 맺히는 빛 + 아래쪽 두께 그늘 + 머리카락 굵기 테두리 + 떠 있는 그림자 */
+  --gl-rim:inset 1px 1.5px 1px -.5px #fff,inset -1px -1.5px 1px -.5px rgba(255,255,255,.9),inset 0 -10px 16px -10px rgba(7,25,61,.12),inset 0 0 10px rgba(255,255,255,.7),0 0 0 .5px rgba(7,25,61,.16),0 1px 2px rgba(7,25,61,.06),0 8px 24px rgba(7,25,61,.12);
+  --gl-tint:var(--accent);   /* 색 유리 = 화면마다 하나뿐인 주요 동작 (비치는 값은 아래 @supports — color-mix 를 모르는 iOS 16.1 이하는 그냥 색) */
+  --gl-tint-rim:inset 1px 1.5px 1px -.5px rgba(255,255,255,.5),inset -1px -1.5px 1px -.5px rgba(255,255,255,.28),0 1px 2px rgba(7,25,61,.08),0 8px 22px rgba(7,25,61,.2);
+  /* 어두운 무대(룰렛 · 타이머 놀이 화면) 위의 유리 — 화면 색 모드와 상관없이 어두움 */
+  --gl-dark:rgba(20,24,38,.58);
+  --gl-dark-rim:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.2),0 0 0 .5px rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.28);
+  /* 용수철: 살짝 지나쳤다 돌아옴 (linear() 를 모르는 브라우저는 위 값) */
+  --spring:cubic-bezier(.3,1.35,.5,1);
+}
+@supports (color:color-mix(in srgb,red,red)){:root{--gl-tint:color-mix(in srgb,var(--accent) 92%,transparent)}}
+@supports (transition-timing-function:linear(0,1)){
+  :root{--spring:linear(0,.06 4%,.34 12%,.66 20%,.9 28%,1.03 36%,1.065 43%,1.05 52%,1.012 66%,.998 78%,1)}
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --gl:rgba(35,39,47,.7); --gl2:rgba(30,33,41,.86); --gl-pick:rgba(217,226,255,.15);
+    --gl-rim:inset 1px 1.5px 1px -.5px rgba(255,255,255,.36),inset -1px -1.5px 1px -.5px rgba(255,255,255,.18),inset 0 0 12px rgba(255,255,255,.05),0 0 0 .5px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.42);
+    --gl-tint-rim:inset 1px 1.5px 1px -.5px rgba(255,255,255,.6),inset -1px -1.5px 1px -.5px rgba(255,255,255,.3),0 8px 24px rgba(0,0,0,.45);
+  }
+}
+/* 흐림을 못 쓰는 브라우저 · '투명도 줄이기'(윈도우 투명 효과 끔 포함) → 불투명한 면, '대비 높이기' → 불투명 + 또렷한 테두리 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--gl:var(--surface);--gl2:var(--surface);--gl-dark:#1b2033}}
+@media (prefers-reduced-transparency: reduce){:root{--gl:var(--surface);--gl2:var(--surface);--gl-dark:#1b2033;--gl-tint:var(--accent)}}
+@media (prefers-contrast: more){:root{--gl:var(--surface);--gl2:var(--surface);--gl-dark:#000;--gl-tint:var(--accent);--gl-rim:0 0 0 1.5px var(--ink);--gl-tint-rim:0 0 0 1.5px var(--ink);--gl-dark-rim:0 0 0 1.5px #fff}}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){*,::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+/* 2. 캡슐 탭 (.tabs) — 고른 탭 밑에 옅은 렌즈(::before)가 미끄러져 감 --------------------
+ * 칸 수(--n)와 자리(--i)는 보이는 칸과 .on / aria-selected 를 보고 CSS 가 스스로 정함 → 화면 코드는 그대로 두면 됨
+ * 칸 너비가 서로 다르면(사운드보드) 그 페이지에서 ::before 를 끄고 고른 칸을 직접 칠함 */
+html:not(.xl) .tabs{display:flex;gap:0;padding:4px;border:0;border-radius:999px;background:var(--gl);-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);box-shadow:var(--gl-rim)}
+html:not(.xl) .tabs>*{flex:1 1 0;min-width:0;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--ink)}
+html:not(.xl) .tabs>:is(.on,[aria-selected="true"]){background:var(--gl-pick)}
+@supports selector(:nth-child(1 of a)) and selector(:has(a)){
+  html:not(.xl) .tabs{--n:2;--i:0}
+  html:not(.xl) .tabs>:is(.on,[aria-selected="true"]){background:none;box-shadow:none}
+  html:not(.xl) .tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:999px;background:var(--gl-pick);transform:translateX(calc(var(--i)*100%));transition:transform .5s var(--spring)}
+  html:not(.xl) .tabs>*{position:relative}
+  html:not(.xl) .tabs:has(>:nth-child(3 of :not([hidden],.hide))){--n:3}
+  html:not(.xl) .tabs:has(>:nth-child(4 of :not([hidden],.hide))){--n:4}
+  html:not(.xl) .tabs:has(>:nth-child(5 of :not([hidden],.hide))){--n:5}
+  html:not(.xl) .tabs:has(>:nth-child(6 of :not([hidden],.hide))){--n:6}
+  html:not(.xl) .tabs:has(>:nth-child(7 of :not([hidden],.hide))){--n:7}
+  html:not(.xl) .tabs:has(>:nth-child(2 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:1}
+  html:not(.xl) .tabs:has(>:nth-child(3 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:2}
+  html:not(.xl) .tabs:has(>:nth-child(4 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:3}
+  html:not(.xl) .tabs:has(>:nth-child(5 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:4}
+  html:not(.xl) .tabs:has(>:nth-child(6 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:5}
+  html:not(.xl) .tabs:has(>:nth-child(7 of :not([hidden],.hide)):is(.on,[aria-selected="true"])){--i:6}
+}
+
+/* 3. 미니게임 공통 ------------------------------------------------------------
+ * data-game 은 adaptive.js 가 붙임(메인 앱에는 없음). 지도는 .bar 가 검색창이라, 티츄는 카드 테이블 색이라 자기 style.css 에서 같은 값을 씀 */
+/* 색: 본체 theme.css 1번과 같은 값(바꾸면 여기도) — 본체에서 게임으로 넘어갈 때 바탕이 튀지 않고 작은 회색 글자도 읽힘. 각 게임 style.css 의 같은 이름 값보다 이김 */
+html[data-game]:where(:not(.xl,[data-game=tichu])){--bg:#f2f4f6;--surface2:#f2f4f6;--line:#e9ecef;--muted:#5f6b7a}
+@media (prefers-color-scheme: dark){
+  html[data-game]:where(:not(.xl,[data-game=tichu])){--bg:#101217;--surface:#1b1e25;--surface2:#262a33;--line:#2b2f39;--ink:#f2f4f6;--ink2:#c1c7d1;--muted:#969eac;--accent:#8398ff;--accent-soft:#252d52}
+}
+html[data-game]:where(:not(.xl)) body{word-break:keep-all;overflow-wrap:break-word}   /* 한글은 낱말 단위로 줄바꿈 (본체와 같음) */
+/* 칸 고르기(.seg): 흰 카드 · 회색 바탕 어디에 놓여도 홈이 보이고, 어두운 화면에서는 고른 칸이 더 밝게 (본체 theme.css 와 같은 값) */
+html[data-game]:where(:not(.xl,[data-game=tichu],[data-game=sound])) .seg:not(.tabs){background:rgba(7,25,61,.055)}
+@media (prefers-color-scheme: dark){
+  html[data-game]:where(:not(.xl,[data-game=tichu],[data-game=sound])) .seg:not(.tabs){background:rgba(217,226,255,.09)}
+  html[data-game]:where(:not(.xl,[data-game=tichu],[data-game=sound])) .seg:not(.tabs)>button.on{background:#373c48;box-shadow:none}
+}
+/* 위 줄: 막대 바탕을 없애고, 올라온 내용은 가장자리에서 부드럽게 사라짐. 꼬맨틀 · 꼬들 · 야구는 .bar 를 감싼 .top 이 고정되는 줄(.top 은 다른 게임에서 딴 뜻으로도 쓰므로 .bar 를 품은 것만), 마이티는 스크롤이 없음 */
+html[data-game]:where(:not(.xl,[data-game=map])) :is(.bar,.top:has(>.bar)){background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=mighty])) :is(#app>.bar,.screen>.bar,.top:has(>.bar))::before{
+  content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 66%,transparent)}
+/* 바로 아래 캡슐 탭이 붙는 화면(사운드 · 도구함): 캡슐까지는 가리고 캡슐 뒤에서 사라지게 → 둘 사이로 글자가 비치지 않음 */
+html[data-game]:where(:not(.xl)) #app>.bar:has(+.tabs)::before{bottom:-34px;background:linear-gradient(var(--bg) 72%,transparent)}
+/* 위 줄의 단추: 동그란 유리 · 알약 유리 (이미 바탕색 위라 흐림은 필요 없음). 누르면 바로 부풀고, 떼면 용수철처럼 돌아옴 */
+html[data-game]:where(:not(.xl,[data-game=map])) .bar :is(.ibtn:not(.ph,:empty),.acct){background:var(--gl);border:0;border-radius:999px;box-shadow:var(--gl-rim);color:var(--ink);transition:transform .45s var(--spring)}
+html[data-game]:where(:not(.xl,[data-game=map])) .bar :is(.ibtn,.acct):active{transform:scale(1.1);transition-duration:.12s}
+/* 창: 화면 가장자리에서 띄운 둥근 판 (글이 긴 창이라 면은 불투명) */
+@media (max-width:640px){
+  html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu])) :is(.mbg,.sheet-bg,.mback)>.sheet{width:calc(100% - 16px);max-height:min(90dvh,calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin-bottom:calc(8px + env(safe-area-inset-bottom));border-radius:28px;padding-bottom:18px}
+}
+/* 알림: 유리 알약 */
+html[data-game]:where(:not(.xl,[data-game=tichu])) .toast:not(.err){background:var(--gl2);color:var(--ink);-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);box-shadow:var(--gl-rim);border-radius:22px}
+@media (prefers-reduced-motion: reduce){
+  html:not(.xl) .tabs::before,html[data-game] .bar :is(.ibtn,.acct){transition:none}
+  html[data-game] .bar :is(.ibtn,.acct):active{transform:none}
+}

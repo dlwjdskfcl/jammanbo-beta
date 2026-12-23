@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.31.4';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.31.5';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -580,7 +580,7 @@
   }
   function tabbar(on) {
     var t = [['lobby', '#/', '🃏', '방 목록'], ['rank', '#/rank', '🏆', '랭킹'], ['me', '#/me', '📊', '내 전적'], ['rules', '#/rules', '📖', '규칙']];
-    return '<nav class="tabbar"><div class="in">' + t.map(function (x) { return '<button data-go="' + x[1] + '" class="' + (on === x[0] ? 'on' : '') + '"><span class="ic">' + x[2] + '</span>' + x[3] + '</button>'; }).join('') + '</div></nav>';
+    return '<nav class="tabbar"><div class="tabs">' + t.map(function (x) { return '<button data-go="' + x[1] + '" class="' + (on === x[0] ? 'on' : '') + '"><span class="ic">' + x[2] + '</span>' + x[3] + '</button>'; }).join('') + '</div></nav>';
   }
   function renderLobby() {
     var r = S.route.name, body = '';

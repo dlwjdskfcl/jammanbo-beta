@@ -38,10 +38,11 @@ kbd{font:600 11px var(--sans);border:1px solid var(--line);border-bottom-width:2
 .stopall.live{background:var(--bad);color:#fff;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--bad) 25%,transparent)}}
 
-.tabs{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:5;display:flex;gap:4px;padding:4px 12px 10px;overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tabs{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:7;margin:4px 12px 12px;overflow-x:auto;scrollbar-width:none}   /* 캡슐 모양은 ../glass.css 2번 */
+html .tabs::before{display:none!important}   /* 칸 너비가 서로 달라 미끄러지는 렌즈 대신 고른 칸을 칠함 */
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 10px;font-weight:700;font-size:13px;color:var(--ink2);white-space:nowrap;letter-spacing:-.03em}
-.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+html:root .tabs>button{flex:1 0 auto;padding:7px 10px;font-weight:700;font-size:13px;white-space:nowrap;letter-spacing:-.03em}
+html:root .tabs>button[aria-selected="true"]{background:var(--gl-pick)}
 .tabs button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-left:4px;vertical-align:2px}
 
 .wrap{padding:2px 12px calc(28px + var(--dock-h) + env(safe-area-inset-bottom))}
@@ -124,19 +125,18 @@ label.go{display:flex}
 .loops:empty{display:none}
 .loops button{border:0;border-radius:999px;padding:6px 10px 6px 12px;font-size:13px;font-weight:800;background:var(--c-room);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);display:flex;gap:6px;align-items:center}
 .loops button span{opacity:.8}
-.np{position:relative;overflow:hidden;border-radius:20px;background:#141826;color:#fff;box-shadow:0 12px 32px rgba(10,14,30,.35);border:1px solid rgba(255,255,255,.08)}
+.np{position:relative;overflow:hidden;border-radius:26px;background:var(--gl2);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);color:var(--ink);box-shadow:var(--gl-rim)}
 .np[hidden]{display:none}
 #viz{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
 .np-row{position:relative;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px}
 .np-t{flex:1;min-width:0;line-height:1.25}
 .np-t b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.np-t small{font-size:12px;opacity:.65;font-weight:600}
-.seg{display:flex;background:rgba(255,255,255,.1);border-radius:12px;padding:3px;gap:2px;flex:none}
-.seg button{border:0;background:transparent;border-radius:9px;width:34px;height:32px;font-weight:800;font-size:14px;color:rgba(255,255,255,.6)}
+.np-t small{font-size:12px;color:var(--ink2);font-weight:600}
+.seg{display:flex;background:var(--gl-pick);border-radius:12px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;background:transparent;border-radius:9px;width:34px;height:32px;font-weight:800;font-size:14px;color:var(--ink2)}
 .seg button.on{background:var(--c-bgm);color:#1b1200}
 .seg[hidden]{display:none}
-.ibtn.round{background:rgba(255,255,255,.12);color:#fff;border-radius:50%;width:42px;height:42px}
-.ibtn.round:hover{background:rgba(255,255,255,.2)}
+.ibtn.round{background:var(--gl-pick);color:var(--ink);border-radius:50%;width:42px;height:42px}
 
 /* 시트 */
 .sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(9,12,20,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease both}

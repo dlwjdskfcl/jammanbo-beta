@@ -37,31 +37,33 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 /* 위: 검색 줄 + 분류 칩 (휴대폰은 지도 위에 떠 있음) ------------------------ */
 .top{position:absolute;left:0;right:0;top:0;z-index:20;padding:10px 12px 0;padding-top:max(10px,env(safe-area-inset-top));pointer-events:none}
 .top>*{pointer-events:auto}
-.bar{display:flex;align-items:center;gap:2px;background:var(--surface);border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.16),0 0 0 1px rgba(16,24,40,.04);padding:4px;height:50px}
-.ibtn{width:40px;height:40px;border-radius:11px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;flex:none}
+.bar{display:flex;align-items:center;gap:2px;background:var(--gl2);-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);border-radius:999px;box-shadow:var(--gl-rim);padding:4px 5px;height:52px}
+.ibtn{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;flex:none}
 .ibtn:hover{background:var(--surface2)}
 .q{flex:1;min-width:0;position:relative;display:flex;align-items:center}
-.q .qi{width:19px;height:19px;color:var(--muted);flex:none;margin:0 2px 0 2px}
+.q .qi{width:19px;height:19px;color:var(--ink2);flex:none;margin:0 2px 0 2px}
 .q input{width:100%;height:40px;border:0;background:transparent;font-size:16px;padding:0 30px 0 6px;outline:0}
-.q input::placeholder{color:var(--muted)}
+.q input::placeholder{color:var(--ink2);opacity:1}
 .q input::-webkit-search-cancel-button{display:none}
 .q .x{position:absolute;right:0;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:13px;padding:0;display:flex;align-items:center;justify-content:center}
 .q .x::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface2);z-index:-1}
 .q .x{isolation:isolate}
-.acct{height:36px;border:0;border-radius:18px;background:var(--surface2);padding:0 12px;font-size:13px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;margin-right:2px}
+.acct{height:40px;border:0;border-radius:999px;background:var(--gl-pick);padding:0 12px;font-size:13px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;margin-right:2px}
 .acct.on{background:var(--accent-soft);color:var(--accent)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 24px 10px 0;margin-right:-12px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+/* 분류 칩은 유리 한 장 위에 — 칩마다 흐림을 걸면 지도를 움직일 때 무거움 */
+.chips{display:flex;gap:0;overflow-x:auto;padding:4px;margin-top:8px;width:fit-content;max-width:100%;border-radius:999px;background:var(--gl2);-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);box-shadow:var(--gl-rim);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;border:0;border-radius:999px;background:var(--surface);padding:0 13px 0 11px;font-size:13.5px;font-weight:700;color:var(--ink2);
-  box-shadow:0 1px 4px rgba(16,24,40,.14),0 0 0 1px rgba(16,24,40,.04);white-space:nowrap}
+.chip{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;border:0;border-radius:999px;background:none;padding:0 13px 0 11px;font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--surface)}
 .chip.on[style]{background:var(--c);color:#fff}
-.chip small{font-weight:600;opacity:.6;font-size:12px}
+.chip small{font-weight:600;opacity:.75;font-size:12px}
 
 /* 아래: 목록 시트 (휴대폰) ------------------------------------------------- */
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(16,24,40,.12);
-  display:flex;flex-direction:column;height:var(--peek);transition:height .28s cubic-bezier(.2,.9,.3,1);touch-action:pan-y}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(16,24,40,.12);
+  display:flex;flex-direction:column;height:var(--peek);transition:height .28s cubic-bezier(.2,.9,.3,1),left .28s,right .28s,bottom .28s,border-radius .28s;touch-action:pan-y}
+@media (max-width:899px){
+  body[data-sheet=peek]:not(.has-sel) .sheet{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:28px;background:var(--gl2);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);box-shadow:var(--gl-rim);--muted:var(--ink2)}
+}
 .sheet.half{height:52%}
 .sheet.full{height:calc(100% - 132px)}
 .sheet.drag{transition:none}
@@ -147,15 +149,15 @@ body.has-sel .shead>b,body.has-sel .shead .cnt,body.has-sel .shead .sort,body.ha
 .go{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 16px;height:46px;font-size:15.5px}
 .go:disabled{opacity:.5}
 .go.full{width:100%}
-.fab{position:absolute;right:14px;z-index:16;bottom:calc(var(--peek) + 12px);height:46px;border-radius:23px;padding:0 18px 0 14px;box-shadow:0 4px 14px rgba(59,91,219,.35);transition:opacity .2s}
+.fab{position:absolute;right:14px;z-index:16;bottom:calc(var(--peek) + 20px + env(safe-area-inset-bottom));height:46px;border-radius:23px;padding:0 18px 0 14px;background:var(--gl-tint);box-shadow:var(--gl-tint-rim);transition:opacity .2s}
 body[data-sheet=half] .fab,body[data-sheet=full] .fab,body.has-sel .fab{opacity:0;pointer-events:none}
 
 /* 지도 컨트롤 — 흰 둥근 버튼 (휴대폰: 오른쪽 위 = 지도 모양·보기, 왼쪽 아래 = 현위치) */
 .maplibregl-ctrl-top-right{top:calc(118px + env(safe-area-inset-top))}
-.maplibregl-ctrl-group{border-radius:12px!important;box-shadow:0 2px 8px rgba(16,24,40,.16)!important;background:var(--surface)!important;overflow:hidden}
-.maplibregl-ctrl-group button{width:40px;height:40px;color:var(--ink)}
+.maplibregl-ctrl-group{border-radius:999px!important;box-shadow:var(--gl-rim)!important;background:var(--gl2)!important;-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);overflow:hidden}
+.maplibregl-ctrl-group button{width:44px;height:44px;color:var(--ink)}
 .maplibregl-ctrl-group button+button{border-top-color:var(--line)!important}
-.maplibregl-ctrl-bottom-left{bottom:calc(var(--peek) + 6px);transition:opacity .2s}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--peek) + 14px + env(safe-area-inset-bottom));transition:opacity .2s}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group{border-radius:50%!important}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group button{width:44px;height:44px}
 body[data-sheet=half] .maplibregl-ctrl-bottom-left,body[data-sheet=full] .maplibregl-ctrl-bottom-left,body.has-sel .maplibregl-ctrl-bottom-left{opacity:0;pointer-events:none}
@@ -166,7 +168,7 @@ body[data-sheet=half] .maplibregl-ctrl-bottom-left,body[data-sheet=full] .maplib
 .maplibregl-popup-content{display:none}
 #mapFallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 24px 40%;text-align:center;background:var(--bg);color:var(--muted);z-index:1}
 #mapFallback b{color:var(--ink)}
-.banner{position:absolute;left:50%;transform:translateX(-50%);top:calc(122px + env(safe-area-inset-top));z-index:25;background:var(--ink);color:var(--surface);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);max-width:calc(100% - 32px)}
+.banner{position:absolute;left:50%;transform:translateX(-50%);top:calc(122px + env(safe-area-inset-top));z-index:25;background:var(--gl2);color:var(--ink);-webkit-backdrop-filter:blur(8px) saturate(210%);backdrop-filter:blur(8px) saturate(210%);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:var(--gl-rim);max-width:calc(100% - 32px)}
 
 /* 지도에서 직접 고르기 */
 .pickpin{position:absolute;left:50%;top:50%;z-index:30;transform:translate(-50%,-100%);pointer-events:none;font-size:40px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
@@ -259,8 +261,10 @@ textarea.inp{resize:vertical;min-height:70px}
   .shead{padding-top:4px}
   .fab,body[data-sheet] .fab,body.has-sel .fab{left:calc(var(--panel) + 16px);right:auto;bottom:24px;opacity:1;pointer-events:auto}
   .maplibregl-ctrl-group button{width:36px;height:36px}
-  .bar{box-shadow:none;background:var(--surface2)}
-  .chip{box-shadow:none;border:1px solid var(--line)}
+  /* 왼쪽 판 안의 검색 · 칩은 떠 있지 않으므로 평평하게 */
+  .bar{box-shadow:none;background:var(--surface2);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .chips{gap:6px;width:auto;padding:4px 0 6px;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .chip{border:1px solid var(--line)}
   .chip.on{border-color:transparent}
   body.has-sel .sheet{top:var(--toph,118px);height:auto;max-height:none}
   .maplibregl-ctrl-top-right{top:0}

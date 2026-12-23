@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.2';
+  var VER = '1.0.3';
   if (window.JMB_GVER) JMB_GVER(VER);
   var A = window.JMB_ARCADE, ROOT = A.ROOT, FX = window.JMB_FX;
   var PROD = /^\/jammanbo\/$/.test(ROOT);

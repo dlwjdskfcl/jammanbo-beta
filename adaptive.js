@@ -4,6 +4,7 @@
   var ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
   var android = /Android/.test(ua);
   h.setAttribute('data-device', ios ? 'ios' : android ? 'android' : 'win');
+  document.addEventListener('touchstart', function () {}, { passive: true });   // 아이폰: 듣는 곳이 있어야 누르는 동안의 모양(:active)이 보임
   var m = /\/([^\/]+)\/(?:index\.html)?$/.exec(location.pathname);
   if (m) h.setAttribute('data-game', m[1]);
   function mq(q) { return !!(window.matchMedia && matchMedia(q).matches); }

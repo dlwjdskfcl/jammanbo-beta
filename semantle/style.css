@@ -221,11 +221,12 @@ button,.rk,.pc,summary,.seg button,.badge,.gt{-webkit-tap-highlight-color:transp
 .btn:active{transform:scale(.97)}
 .ibtn{width:44px;height:44px}
 .seg button{min-height:40px}
-.seg.tabs{margin:0 14px 6px}
+.seg.tabs{margin:2px 12px 8px;position:relative}   /* 캡슐 모양은 ../glass.css 2번 (엑셀 모드는 아래에서 시트 탭으로) */
 .rk{min-height:56px}
 .hc summary{min-height:48px}
 .tools .btn{min-height:46px;padding:8px 6px}
 .stk{position:sticky;top:var(--top-h,96px);z-index:7;background:var(--bg);margin:0 -14px;padding:6px 14px 2px}
+.top:has(+.wrap .stk)::before{bottom:0!important;background:var(--bg)!important}   /* 바로 아래 붙는 입력 줄을 흐리지 않게 */
 .stk .gform{margin:0 0 2px}
 .stk .fb{margin:2px 2px 4px;min-height:24px}
 .gap td{padding:2px!important;border-top:0!important}
