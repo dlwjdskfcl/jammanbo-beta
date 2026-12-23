@@ -93,6 +93,7 @@ function run(ROOT) {
     '.jmb-mini-menu b{display:block;font-size:15px;letter-spacing:-.02em}' +
     '.jmb-mini-menu small{display:block;font-size:12.5px;color:var(--muted,#8b95a1);font-weight:500;margin-top:1px}' +
     '.jmb-mini-btn[aria-expanded="true"]{background:var(--surface2,#f2f4f7)!important}' +
+    'html.xl .jmb-mini-btn[aria-expanded="true"],html.xl .jmb-mini-btn[aria-expanded="true"] *{color:var(--ink,#191f28)!important}' +   // 오피스 모드는 머리글 단추 글자가 흰색 → 열렸을 때(밝은 바탕)만 진하게
     '.jmb-ext{font-size:.8em;opacity:.55;font-weight:600}' +
     '.jmb-soon{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:#e9b44c;color:#2c1d06;vertical-align:2px;letter-spacing:0;white-space:nowrap}' +
     '.jmb-new{display:inline-block;font-size:10px;font-weight:800;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;vertical-align:2px;letter-spacing:0}' +
