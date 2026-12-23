@@ -1,4 +1,4 @@
-/* 잠만보 공용 유리 glass.css v1 (2026-12-23) — 메인 앱(theme.css 앞에 실림)과 미니게임이 함께 쓰는 '떠 있는 조작'의 재질
+/* 잠만보 공용 유리 glass.css (2026-12-23~) — 메인 앱(theme.css 앞에 실림)과 미니게임이 함께 쓰는 '떠 있는 조작'의 재질
  * 애플 Liquid Glass 의 원칙을 웹에 맞춘 것 (굴절은 아이폰 브라우저가 못 하고 라벨 뒤를 어지럽혀 쓰지 않음 → 흐림 + 가장자리 빛)
  *  · 유리는 내용 위에 떠 있는 조작에만: 위 단추 · 탭 · 떠 있는 단추 · 메뉴 · 알림. 카드 · 표 · 목록 · 글이 긴 창은 평평하게
  *  · 유리 위에 유리를 겹치지 않음 → 유리 안의 '고른 것'은 옅은 채움(--gl-pick)
@@ -37,6 +37,9 @@
 @media (prefers-reduced-transparency: reduce){:root{--gl:var(--surface);--gl2:var(--surface);--gl-dark:#1b2033;--gl-tint:var(--accent)}}
 @media (prefers-contrast: more){:root{--gl:var(--surface);--gl2:var(--surface);--gl-dark:#000;--gl-tint:var(--accent);--gl-rim:0 0 0 1.5px var(--ink);--gl-tint-rim:0 0 0 1.5px var(--ink);--gl-dark-rim:0 0 0 1.5px #fff}}
 @media (prefers-reduced-transparency: reduce),(prefers-contrast: more){*,::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+/* 창 안의 스크롤 막대: 가늘고 바탕 없이 → 둥근 모서리가 각져 보이지 않게(PC) */
+html:not(.xl) :is(.modal,.sheet){scrollbar-width:thin;scrollbar-color:rgba(120,130,150,.45) transparent}
 
 /* 2. 캡슐 탭 (.tabs) — 고른 탭 밑에 옅은 렌즈(::before)가 미끄러져 감 --------------------
  * 칸 수(--n)와 자리(--i)는 보이는 칸과 .on / aria-selected 를 보고 CSS 가 스스로 정함 → 화면 코드는 그대로 두면 됨
