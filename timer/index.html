@@ -14,10 +14,10 @@
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../glass.css?v=2">
-<link rel="stylesheet" href="style.css?v=1.0.3">
+<link rel="stylesheet" href="../glass.css?v=3">
+<link rel="stylesheet" href="style.css?v=1.0.4">
 <link rel="stylesheet" href="../adaptive.css?v=2">
-<script src="../adaptive.js?v=3"></script>
+<script src="../adaptive.js?v=4"></script>
 </head>
 <body>
 <div id="app">
@@ -93,9 +93,9 @@
         <ol class="players" id="players"></ol>
         <div class="row tools">
           <button type="button" class="sbtn" id="btnAdd">＋ 추가</button>
-          <button type="button" class="sbtn" id="btnShuffle">🎲 순서 섞기</button>
-          <button type="button" class="sbtn" id="btnMeet" hidden>📅 최근 모임</button>
-          <button type="button" class="sbtn" id="btnPick" hidden>👥 회원에서</button>
+          <button type="button" class="sbtn" id="btnShuffle">순서 섞기</button>
+          <button type="button" class="sbtn" id="btnMeet" hidden>최근 모임</button>
+          <button type="button" class="sbtn" id="btnPick" hidden>회원에서</button>
         </div>
         <label class="field tog" id="faceRow"><span>2명은 마주 보기 <small>폰을 가운데 두고 각자 자기 쪽을 누름</small></span><input type="checkbox" id="face"><i></i></label>
       </div>
@@ -160,7 +160,7 @@
       <ul class="adj" id="adjList"></ul>
       <div class="row acts">
         <button type="button" class="sbtn" id="mQuit">기록 없이 나가기</button>
-        <button type="button" class="go sm danger" id="mEnd">🏁 게임 끝 · 결과 보기</button>
+        <button type="button" class="go sm danger" id="mEnd">게임 끝 · 결과 보기</button>
       </div>
     </div>
   </div>
@@ -175,8 +175,8 @@
         <ol class="rlist" id="resList"></ol>
       </div>
       <div class="row acts">
-        <button type="button" class="sbtn" id="btnCopy">📋 복사</button>
-        <button type="button" class="sbtn" id="btnImg" hidden>🖼 이미지</button>
+        <button type="button" class="sbtn" id="btnCopy">복사</button>
+        <button type="button" class="sbtn" id="btnImg" hidden>이미지</button>
         <button type="button" class="sbtn" id="btnSetup">설정으로</button>
         <button type="button" class="go sm" id="btnAgain">같은 설정으로 다시</button>
       </div>
@@ -201,6 +201,6 @@
 <script src="clock.js?v=1.0.0"></script>
 <script src="../fx.js?v=2"></script>
 <script src="../arcade.js?v=4" defer></script>
-<script src="app.js?v=1.0.3"></script>
+<script src="app.js?v=1.0.4"></script>
 </body>
 </html>

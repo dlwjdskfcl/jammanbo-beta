@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.ROGUE_CORE, FX = window.JMB_FX || null, ARC = window.JMB_ARCADE || null, CFG = window.JMB_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -177,11 +177,11 @@
     }).join('') + '</div>';
     h += '<div class="cdesc"><p>' + (ok ? cls.d : '🔒 ' + cls.unlock) + '</p><div class="cst"><span>❤️ ' + cls.hp + '</span>' + cls.eq.map(function (id) { return '<span>' + C.EQ[id].e + ' ' + C.EQ[id].n + '</span>'; }).join('') + '<span>' + C.RELIC[cls.relic].e + ' ' + C.RELIC[cls.relic].d + '</span></div></div>';
     if (M.asc > 0) h += '<div class="ascr"><button type="button" class="stp" data-a="asc" data-d="-1" aria-label="승천 낮추기"' + (UI.asc <= 0 ? ' disabled' : '') + '>−</button><div><b>' + (UI.asc ? '승천 ' + UI.asc : '기본 난이도') + '</b><small>' + (UI.asc ? C.ASC[UI.asc - 1] + (UI.asc > 1 ? ' (+ 아래 단계 모두)' : '') : '승천을 올리면 더 어려워져요') + '</small></div><button type="button" class="stp" data-a="asc" data-d="1" aria-label="승천 올리기"' + (UI.asc >= M.asc ? ' disabled' : '') + '>+</button></div>';
-    h += '<button type="button" class="btn pri wide" data-a="new"' + (ok ? '' : ' disabled') + '>🎲 새 판 시작</button></div>';
+    h += '<button type="button" class="btn pri wide" data-a="new"' + (ok ? '' : ' disabled') + '>새 판 시작</button></div>';
     h += '<button type="button" class="mode" data-a="daily"><span class="ic">📅</span><span><b>오늘의 던전</b><small>' + md(d) + ' · ' + C.CLASS[dc].n + ' · 모두 같은 던전' + (dr ? (dr.live ? '<br>도전 중 — 이어서 할 수 있어요' : '<br>내 기록 ' + num(dr.score) + '점 (' + (dr.win ? '클리어' : dr.floor + '층') + ')') : '') + '</small></span><span class="go">›</span></button>';
     var seen = M.seen.e.length + M.seen.q.length + M.seen.r.length, all = C.ENEMY_IDS.length + C.EQ_IDS.length + Object.keys(C.RELIC).length;
-    h += '<div class="two"><button type="button" class="btn" data-a="board" data-m="run">🏆 모임 랭킹</button><button type="button" class="btn" data-a="rec">📊 내 기록</button></div>';
-    h += '<div class="two"><button type="button" class="btn ghost" data-a="codex">📖 도감 ' + seen + '/' + all + '</button><button type="button" class="btn ghost" data-a="help">❓ 하는 법</button></div>';
+    h += '<div class="two"><button type="button" class="btn" data-a="board" data-m="run">모임 랭킹</button><button type="button" class="btn" data-a="rec">내 기록</button></div>';
+    h += '<div class="two"><button type="button" class="btn ghost" data-a="codex">도감 ' + seen + '/' + all + '</button><button type="button" class="btn ghost" data-a="help">하는 법</button></div>';
     h += '<p class="hint ctr">' + (M.best ? '최고 ' + num(M.best.score) + '점 · ' : '') + M.runs + '판 ' + M.wins + '승 · v' + VER + '</p>';
     return h;
   }
@@ -444,7 +444,7 @@
       '<div class="kvs"><span><b>' + s.kills + '</b>처치</span><span><b>' + s.elites + '</b>정예</span><span><b>' + s.bosses + '</b>보스</span><span><b>' + num(s.dmg) + '</b>준 피해</span><span><b>' + s.turns + '</b>턴</span></div>' +
       '<div class="bld"><div class="bag big">' + G.eq.map(function (q) { return '<i' + (q.up ? ' class="u"' : '') + ' title="' + C.EQ[q.id].n + '">' + C.EQ[q.id].e + '</i>'; }).join('') + '</div><div class="bag big rl">' + G.relics.map(function (id) { return '<i title="' + C.RELIC[id].n + '">' + C.RELIC[id].e + '</i>'; }).join('') + '</div></div></div>';
     if (r.news && r.news.length) h += '<div class="note ok">' + r.news.join('<br>') + '</div>';
-    h += '<div class="btns"><button type="button" class="btn pri" data-a="again">🎲 한 판 더</button><button type="button" class="btn" data-a="board" data-m="' + (G.daily ? 'daily' : 'run') + '">🏆 모임 랭킹</button></div><div class="btns three"><button type="button" class="btn" data-a="share">결과 공유</button><button type="button" class="btn" data-a="shot">이미지 저장</button><button type="button" class="btn" data-a="home">처음으로</button></div>';
+    h += '<div class="btns"><button type="button" class="btn pri" data-a="again">한 판 더</button><button type="button" class="btn" data-a="board" data-m="' + (G.daily ? 'daily' : 'run') + '">모임 랭킹</button></div><div class="btns three"><button type="button" class="btn" data-a="share">결과 공유</button><button type="button" class="btn" data-a="shot">이미지 저장</button><button type="button" class="btn" data-a="home">처음으로</button></div>';
     return h;
   }
 
@@ -697,7 +697,7 @@
       var d = today(), cls = C.dailyClass(d), r = M.daily[d], sv = savedRun(), live = liveDaily();
       sheet('<h2>📅 오늘의 던전 <small>' + md(d) + '</small></h2><p>오늘은 모두가 <b>' + C.CLASS[cls].e + ' ' + C.CLASS[cls].n + '</b> (으)로 같은 던전에 들어가요 — 지도가 같고, 같은 방에서는 같은 적 · 같은 보상 후보 · 같은 주사위가 나와요. 기록은 <b>첫 도전</b>만 남아요 (도중에 새로 시작하면 그때 점수로 확정).</p>' +
         (live ? '<div class="note ok">첫 도전을 하는 중이에요 — ' + floorText(live) + ' · ❤️ ' + live.hp + '/' + live.max + '</div>' : r ? '<div class="note ok">내 기록 ' + num(r.score) + '점 · ' + (r.win ? '클리어' : r.floor + '층') + ' — 다시 하면 연습이에요.</div>' : '') + (sv && !live ? '<p class="bad">진행 중인 판은 사라져요.</p>' : '') +
-        '<div class="btns">' + (live ? '<button type="button" class="btn pri" data-a="cont">이어서 도전하기</button>' : '<button type="button" class="btn pri" data-a="dailyok">' + (r ? '연습으로 다시 하기' : '도전하기') + '</button>') + '<button type="button" class="btn" data-a="board" data-m="daily">🏆 모임 랭킹</button><button type="button" class="btn" data-a="close">취소</button></div>');
+        '<div class="btns">' + (live ? '<button type="button" class="btn pri" data-a="cont">이어서 도전하기</button>' : '<button type="button" class="btn pri" data-a="dailyok">' + (r ? '연습으로 다시 하기' : '도전하기') + '</button>') + '<button type="button" class="btn" data-a="board" data-m="daily">모임 랭킹</button><button type="button" class="btn" data-a="close">취소</button></div>');
     },
     dailyok: function () { var d = today(); startRun(C.dailyClass(d), 0, d); },
     board: function (d) { openBoard(d.m); },

@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.JR_CORE, FX = window.JMB_FX || {}, ARC = window.JMB_ARCADE || null;   // ARC: 모임 랭킹(../arcade.js)
   var TAU = Math.PI * 2, AIR = C.AIR;
@@ -736,7 +736,7 @@
     OPT.names.push(v); $('addName').value = ''; saveOpt(); renderRoster(); demoStart();
   });
   $('btnShuffle').onclick = function () { var a = OPT.names; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } saveOpt(); renderRoster(); demoStart(); };
-  $('btnClear').onclick = function () { if (!window.confirm('이 기기에 저장된 줄넘기 기록(최고 기록 · 최근 기록)을 지울까요?')) return; BEST = {}; LOG = []; save(LS.best, BEST); save(LS.log, LOG); renderHome(); toast('기록을 지웠어요'); };
+  $('btnClear').onclick = function () { JMB_ASK('줄넘기 기록을 지울까요?\n이 기기에 저장된 최고 기록과 최근 기록이 지워지고 되살릴 수 없어요.', '지우기', function () { BEST = {}; LOG = []; save(LS.best, BEST); save(LS.log, LOG); renderHome(); toast('기록을 지웠어요'); }, 1); };
   $('sndBtn').onclick = toggleSound;
   $('hapChk').onchange = function () { if (FX.setHaptic) FX.setHaptic(this.checked); if (this.checked) vib('tap'); };
   function setNames(names) { OPT.names = names.map(clean).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).slice(0, 8); saveOpt(); renderRoster(); demoStart(); }

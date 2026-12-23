@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.31.5';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.31.6';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -507,11 +507,11 @@
       '<h1>잠만보 티츄</h1><p class="sub">잠만보 보드게임 모임 회원 전용 · 2 대 2 팀 클라이밍 카드게임</p>' +
       '<div class="box">' +
       (CFG.kakaoRestKey ? (ks ? '<button class="btn kakao block" id="kGo">' + (nick ? esc(nick) + '님으로 계속하기' : '카카오로 계속하기') + '</button>' :
-        '<button class="btn kakao block" id="kStart">카카오 로그인</button><div class="small">잠만보 사이트와 같은 카카오 로그인이에요. 모임 닉네임이 연결된 회원만 들어올 수 있어요.</div>') : '') +
+        '<button class="btn kakao block kakao" id="kStart">카카오 로그인</button><div class="small">잠만보 사이트와 같은 카카오 로그인이에요. 모임 닉네임이 연결된 회원만 들어올 수 있어요.</div>') : '') +
       '<details class="tester"' + (errMsg || !CFG.kakaoRestKey ? ' open' : '') + '><summary>테스트 계정으로 로그인</summary>' +
       '<form id="lf" class="field" autocomplete="on">' +
-      '<input class="input" id="lid" placeholder="아이디" autocomplete="username" autocapitalize="off" required>' +
-      '<input class="input" id="lpw" type="password" placeholder="비밀번호" autocomplete="current-password" required style="margin-top:8px">' +
+      '<input class="input" id="lid" aria-label="아이디" placeholder="아이디" autocomplete="username" autocapitalize="off" required>' +
+      '<input class="input" id="lpw" aria-label="비밀번호" type="password" placeholder="비밀번호" autocomplete="current-password" required style="margin-top:8px">' +
       '<div class="err" id="lerr">' + esc(errMsg || '') + '</div>' +
       '<button class="btn primary block" type="submit" id="lbtn">로그인</button></form></details>' +
       '</div>' +
@@ -579,8 +579,8 @@
       '<button class="chip" id="meChip">' + (S.user ? lvTag(rankOf(S.user.name)) + ' ' : '') + esc(S.user ? S.user.name : '') + (S.user && S.user.admin ? ' <span class="adm">운영진</span>' : '') + ' ▾</button></div>';
   }
   function tabbar(on) {
-    var t = [['lobby', '#/', '🃏', '방 목록'], ['rank', '#/rank', '🏆', '랭킹'], ['me', '#/me', '📊', '내 전적'], ['rules', '#/rules', '📖', '규칙']];
-    return '<nav class="tabbar"><div class="tabs">' + t.map(function (x) { return '<button data-go="' + x[1] + '" class="' + (on === x[0] ? 'on' : '') + '"><span class="ic">' + x[2] + '</span>' + x[3] + '</button>'; }).join('') + '</div></nav>';
+    var t = [['lobby', '#/', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M18 7l2 .6a1.5 1.5 0 0 1 1 1.900L18.500 19a2 2 0 0 1-2.500 1.400L10 18.700"/></svg>', '방 목록'], ['rank', '#/rank', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8M10 17h4"/></svg>', '랭킹'], ['me', '#/me', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>', '내 전적'], ['rules', '#/rules', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>', '규칙']];
+    return '<nav class="tabbar"><div class="tabs">' + t.map(function (x) { return '<button data-go="' + x[1] + '"' + (on === x[0] ? ' class="on" aria-current="page"' : '') + '><span class="ic">' + x[2] + '</span>' + x[3] + '</button>'; }).join('') + '</div></nav>';
   }
   function renderLobby() {
     var r = S.route.name, body = '';
@@ -673,7 +673,7 @@
   }
 
   function accountMenu() {
-    openModal('<h2>' + esc(S.user.name) + '<button class="x" data-x>✕</button></h2>' +
+    openModal('<h2>' + esc(S.user.name) + '<button class="x" data-x aria-label="닫기">✕</button></h2>' +
       '<div class="small">' + (S.user.admin ? '<span class="adm">운영진</span> ' : '') + esc(S.user.admin ? '운영진' : S.user.kind) + ' 계정' + (CFG.env !== 'prod' ? ' · ' + esc(CFG.env) + ' 환경' : '') + '</div>' +
       (S.user.admin ? '<div class="adm-box"><b>운영진이 할 수 있는 것</b><ul><li>📣 대회 광고 만들기·바꾸기 (방 목록 위)</li><li>어떤 방이든 방 메뉴(≡)에서 ‘운영진: 방 닫기’</li><li>점검 중에도 들어오기</li></ul>' +
         '<div class="small">잠만보 운영진 계정이면 카카오 로그인 때 자동으로 운영진이 돼요.</div></div>' : '') +
@@ -721,8 +721,8 @@
     if (S.notice) h += '<div class="notice">📢 ' + esc(S.notice) + '</div>';
     h += themeTip();
     h += adHTML('ad-lobby');
-    if (S.user && S.user.admin) h += '<div style="text-align:right;margin:-2px 0 8px"><button class="btn sm ghost" id="bAd">📣 대회 광고 ' + (adNow() ? '바꾸기' : '만들기') + '</button></div>';
-    h += '<div class="cta"><button class="btn primary" id="bPractice">🤖 AI와 연습<small>봇 3명과 바로 시작</small></button>' +
+    if (S.user && S.user.admin) h += '<div style="text-align:right;margin:-2px 0 8px"><button class="btn sm ghost" id="bAd">대회 광고 ' + (adNow() ? '바꾸기' : '만들기') + '</button></div>';
+    h += '<div class="cta"><button class="btn primary" id="bPractice">AI와 연습<small>봇 3명과 바로 시작</small></button>' +
       '<button class="btn" id="bCreate">＋ 방 만들기<small>친구들과 2 대 2</small></button></div>';
     h += '<div class="sec-title"><span>열린 방</span><button class="btn sm ghost" id="bRefresh">↻ 새로고침</button></div>';
     if (!S.lobby) return h + '<div class="empty">불러오는 중…</div>';
@@ -745,7 +745,7 @@
   function practicePref() { var v = {}; try { v = JSON.parse(lsGet(LS_PRACT) || '{}') || {}; } catch (e) {} return { target: [100, 200, 400, 500].indexOf(+v.target) >= 0 ? +v.target : 500, time: CFG.rt ? timeOf(v) : 0 }; }
   function practice(btn) {
     var cur = botLvPref(), pp = practicePref();
-    openModal('<h2>🤖 AI와 연습<button class="x" data-x>✕</button></h2>' +
+    openModal('<h2>🤖 AI와 연습<button class="x" data-x aria-label="닫기">✕</button></h2>' +
       '<div class="solo-note">🙈 연습 방은 <b>열린 방 목록에 안 보여요</b><small>나 혼자만 하는 방 · 다른 사람은 들어오거나 관전할 수 없어요</small></div>' +
       '<div class="field"><label>🎯 목표 점수</label>' + optSeg('ptarget', [100, 200, 400, 500], pp.target, function (v) { return v + '점'; }) + '</div>' +
       (CFG.rt ? '<div class="field"><label>⏱ 타임 어택 <span class="small">(고르면 목표 점수 대신 정한 시간 안에 점수를 많이 낸 팀이 승리)</span></label>' + optSeg('ptime', TIME_OPTS, pp.time, timeLabel) + '</div>' : '') +
@@ -823,9 +823,9 @@
   function roomOptForm(o) {
     o = o || { name: '', target: 500, time: 0, timer: 30, pw: '', botDelay: botDelayPref(), botLv: botLvPref(), peek: 1, pub: 0, hide: 0 };   // 새 방 기본: 턴 30초 · 관전자 패 보여 주기
     var preset = [100, 200, 400, 500].indexOf(+o.target) >= 0;
-    return '<div class="field"><label>방 이름</label><input class="input" id="oName" maxlength="24" placeholder="' + esc(S.user.name) + '님의 방" value="' + esc(o.name) + '"></div>' +
+    return '<div class="field"><label>방 이름</label><input class="input" id="oName" aria-label="방 이름" maxlength="24" placeholder="' + esc(S.user.name) + '님의 방" value="' + esc(o.name) + '"></div>' +
       '<div class="field"><label>목표 점수</label>' + optSeg('target', [100, 200, 400, 500], preset ? o.target : '', function (v) { return v + '점'; }) +
-        '<input class="input" id="oTarget" type="number" inputmode="numeric" min="100" max="3000" step="10" placeholder="직접 입력 (100~3000점)" value="' + (preset ? '' : esc(o.target)) + '" style="margin-top:6px"></div>' +
+        '<input class="input" id="oTarget" aria-label="목표 점수" type="number" inputmode="numeric" min="100" max="3000" step="10" placeholder="직접 입력 (100~3000점)" value="' + (preset ? '' : esc(o.target)) + '" style="margin-top:6px"></div>' +
       (CFG.rt ? '<div class="field"><label>⏱ 타임 어택 <span class="small">(고르면 목표 점수 대신 시간 안에 많이 낸 팀이 승리)</span></label>' + optSeg('time', TIME_OPTS, timeOf(o), timeLabel) +
         '<div class="small" style="margin-top:6px">게임 시작부터 정한 시간이 지나면 지금 라운드는 바로 멈추고 따 둔 카드 점수만 더해요 (티츄 · 1등 정산 없음) · 동점이면 연장 한 라운드</div></div>' : '') +
       '<div class="field"><label>턴 시간 (넘기면 자동 진행)</label>' + optSeg('timer', [0, 20, 30, 45, 60, 90], o.timer, function (v) { return v ? v + '초' : '없음'; }) + '</div>' +
@@ -838,10 +838,10 @@
         '<div class="small" style="margin-top:6px">켜면 점수판에 이번 라운드에 먹은 카드점수(사람별 · 팀 합계)가 나와요 · 끄면 직접 세야 해요 · 바닥에 놓인 카드 점수는 늘 보여요</div></div>' : '') +
       '<div class="field"><label>🙈 방 목록에 숨기기 <span class="small">(혼자 AI와 하거나 아는 사람만 초대할 때)</span></label>' + optSeg('hide', [0, 1], o.hide ? 1 : 0, function (v) { return v ? '숨기기' : '보이기'; }) +
         '<div class="small" style="margin-top:6px">숨기면 방 목록에 안 나와요 · 대기실의 초대 링크로 들어올 수 있어요 · 빈자리는 AI로 채워 바로 시작할 수 있어요</div></div>' +
-      '<div class="field"><label>방 비밀번호 (선택, 숫자·영문)</label><input class="input" id="oPw" maxlength="8" inputmode="text" autocomplete="off" value="' + esc(o.pw || '') + '"></div>';
+      '<div class="field"><label>방 비밀번호 (선택, 숫자·영문)</label><input class="input" id="oPw" aria-label="방 비밀번호" maxlength="8" inputmode="text" autocomplete="off" value="' + esc(o.pw || '') + '"></div>';
   }
   function createRoomSheet() {
-    openModal('<h2>방 만들기<button class="x" data-x>✕</button></h2>' + roomOptForm() + '<button class="btn primary block" id="oGo">만들기</button>');
+    openModal('<h2>방 만들기<button class="x" data-x aria-label="닫기">✕</button></h2>' + roomOptForm() + '<button class="btn primary block" id="oGo">만들기</button>');
     bindSeg(modalEl); bindTarget(modalEl);
     $('#oGo').onclick = function () {
       var b = $('#oGo'); b.disabled = true;
@@ -858,7 +858,7 @@
       }, function (e) { if (e.code === 'pw') { toast(e.message, true); ask(); } else toast(e.message, true); });
     }
     function ask() {
-      openModal('<h2>비밀번호<button class="x" data-x>✕</button></h2><input class="input" id="jPw" maxlength="8" autocomplete="off"><button class="btn primary block" id="jGo">입장</button>');
+      openModal('<h2>비밀번호<button class="x" data-x aria-label="닫기">✕</button></h2><input class="input" id="jPw" aria-label="방 비밀번호" maxlength="8" autocomplete="off"><button class="btn primary block" id="jGo">입장</button>');
       $('#jPw').focus();
       $('#jGo').onclick = function () { go($('#jPw').value); };
     }
@@ -869,9 +869,9 @@
   function watchRoom(id, lock, wrong) {
     if (!lock) return goRoom(id);
     if (S.route.name === 'room' && (!S.room || S.room.id !== id)) app.innerHTML = '<div class="boot"><div>🔒 비밀방이에요</div><a class="btn ghost" href="#/">로비로</a></div>';   // 링크로 들어온 경우 (창을 닫아도 갈 곳)
-    openModal('<h2>' + (wrong ? '비밀번호가 맞지 않아요' : '비밀번호') + '<button class="x" data-x>✕</button></h2>' +
+    openModal('<h2>' + (wrong ? '비밀번호가 맞지 않아요' : '비밀번호') + '<button class="x" data-x aria-label="닫기">✕</button></h2>' +
       '<div class="small" style="margin-bottom:8px">비밀방이에요. 비밀번호를 알면 관전할 수 있어요.</div>' +
-      '<input class="input" id="jPw" maxlength="8" autocomplete="off"><button class="btn primary block" id="jGo" style="margin-top:8px">관전하기</button>');
+      '<input class="input" id="jPw" aria-label="방 비밀번호" maxlength="8" autocomplete="off"><button class="btn primary block" id="jGo" style="margin-top:8px">관전하기</button>');
     $('#jPw').focus();
     $('#jGo').onclick = function () { S.roomPw = $('#jPw').value; closeModal(); goRoom(id); };
   }
@@ -948,7 +948,7 @@
     var nb = got.filter(function (n) { return old.b.indexOf(n) < 0; }), up = l.lv > old.lv;
     if (!nb.length && !up) return;
     sfx('win', 0); fx('confetti'); fx('haptic', 'win');
-    openModal('<h2>🎉 축하해요!<button class="x" data-x>✕</button></h2><div class="ach">' +
+    openModal('<h2>🎉 축하해요!<button class="x" data-x aria-label="닫기">✕</button></h2><div class="ach">' +
       (up ? '<div class="ach-lv">' + l.title[1] + '<b>Lv.' + l.lv + '</b><span>' + esc(l.title[2]) + '</span></div><p class="small" style="text-align:center">레벨이 올랐어요!</p>' : '') +
       nb.map(function (n) { var b = BADGES.filter(function (x) { return x[1] === n; })[0]; return '<div class="ach-b"><span class="bi">' + b[0] + '</span><div><b>' + esc(b[1]) + '</b><div class="small">' + esc(b[2]) + '</div></div></div>'; }).join('') +
       '</div><button class="btn primary block" data-x>좋아요</button>');
@@ -1060,7 +1060,7 @@
   // 다른 사람 전적·배지 보기 (랭킹에서 이름 누르기)
   function openProfile(name) {
     if (S.user && name === S.user.name) { location.hash = '#/me'; return; }
-    openModal('<h2>' + esc(name) + '<button class="x" data-x>✕</button></h2><div id="pbody"><div class="empty">불러오는 중…</div></div>');
+    openModal('<h2>' + esc(name) + '<button class="x" data-x aria-label="닫기">✕</button></h2><div id="pbody"><div class="empty">불러오는 중…</div></div>');
     api('records', { name: name }).then(function (r) {
       var b = $('#pbody'); if (b) b.innerHTML = recContent(r, false);
     }, function (e) { var b = $('#pbody'); if (b) b.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
@@ -1402,7 +1402,7 @@
       } else {
         inner = '<div class="tm ' + (t === 'A' ? 'tA' : 'tB') + '">' + t + '팀 빈자리</div><div class="acts">' +
           '<button class="btn sm primary" data-sit="' + s + '">' + (me >= 0 ? '여기로 옮기기' : '여기 앉기') + '</button>' +
-          (r.host ? '<button class="btn sm" data-bot="' + s + '">🤖 봇 넣기</button>' : '') + '</div>';
+          (r.host ? '<button class="btn sm" data-bot="' + s + '">봇 넣기</button>' : '') + '</div>';
       }
       return '<div class="wseat p' + p + (s === me ? ' me' : '') + '">' + inner + '</div>';
     }).join('');
@@ -1415,12 +1415,12 @@
       watchersHTML(r) + '<div class="idle-note" id="wIdle" hidden></div>' +
       '<div class="wait-table">' + seats + '<div class="wait-center"><b style="font-size:20px">' + r.seats.filter(Boolean).length + ' / 4</b><br>마주 앉은<br>두 사람이 한 팀</div></div>' +
       (r.host ? '<button class="btn primary block" id="wStart" ' + (full ? '' : 'disabled') + '>' + (full ? '게임 시작' : '네 자리가 차면 시작할 수 있어요') + '</button>' +
-        '<div class="row" style="display:flex;gap:8px"><button class="btn block" id="wFill" ' + (full ? 'disabled' : '') + '>🤖 봇 채우기</button>' +
-        '<button class="btn block" id="wShuffle" ' + (r.seats.filter(Boolean).length < 2 ? 'disabled' : '') + '>🎲 랜덤 팀</button><button class="btn block" id="wOpt">방 설정</button></div>'
+        '<div class="row" style="display:flex;gap:8px"><button class="btn block" id="wFill" ' + (full ? 'disabled' : '') + '>봇 채우기</button>' +
+        '<button class="btn block" id="wShuffle" ' + (r.seats.filter(Boolean).length < 2 ? 'disabled' : '') + '>랜덤 팀</button><button class="btn block" id="wOpt">방 설정</button></div>'
         : me >= 0 ? '<div class="empty" style="padding:14px">방장(' + esc(r.hostName) + ')이 시작하기를 기다리는 중…</div>' : '<div class="empty" style="padding:14px">관전 중이에요. 빈자리를 눌러 앉을 수 있어요.</div>') +
-      '<div style="display:flex;gap:8px"><button class="btn block" id="wInvite">🔗 초대 링크 복사</button>' + (me >= 0 ? '<button class="btn danger block" id="wLeave">나가기</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:8px"><button class="btn block" id="wInvite">초대 링크 복사</button>' + (me >= 0 ? '<button class="btn danger block" id="wLeave">나가기</button>' : '') + '</div>' +
       '<div class="sec-title">채팅</div>' + adHTML('ad-chat') + '<div class="chatlist" id="wChatList">' + chatItems(r.chat.slice(-8)) + '</div>' +
-      '<form class="chatform" id="wChatForm"><input class="input" id="wMsg" maxlength="100" placeholder="메시지" autocomplete="off"><button class="btn" type="submit">보내기</button></form>' +
+      '<form class="chatform" id="wChatForm"><input class="input" id="wMsg" aria-label="메시지" maxlength="100" placeholder="메시지" autocomplete="off"><button class="btn" type="submit">보내기</button></form>' +
       '</div></div>';
     var focused = document.activeElement && document.activeElement.id === 'wMsg', val = focused ? $('#wMsg').value : '';
     app.innerHTML = h;
@@ -1452,9 +1452,10 @@
     return '<div class="watchers">👀 관전 ' + w.length + '명' + list + '</div>';
   }
   // 게임 중 봇 자리 이어받기 (관전자): 그 자리 손패로 바로 이어서 함. 이 판은 내 전적에 안 남음
-  function takeSeat(s, btn) {
+  function takeSeat(s, btn, yes) {
     var st = S.room.seats[s];
-    if (!st || !confirm(st.name + ' 자리를 이어받아 지금 게임에 참여할까요?\n(이 판은 내 전적에 남지 않아요)')) return;
+    if (!st) return;
+    if (!yes) return JMB_ASK(st.name + ' 자리를 이어받아 지금 게임에 참여할까요?\n이 판은 내 전적에 남지 않아요.', '참여', function () { takeSeat(s, btn, true); });
     if (btn) btn.disabled = true;
     api('takeover', { room: S.roomId, seat: s, pw: S.roomPw || '' }).then(function (r) {
       S.sel = []; applyRoom(r, true); toast('이어서 해요! 내 손패를 확인하세요'); sfx('turn');
@@ -1474,7 +1475,7 @@
       var state = st.bot ? '🤖 봇' : !st.on ? '⚪ 연결 끊김' : awayText(st) || (st.afk ? '💤 자리 비움' : '🟢 접속 중');
       return '<div class="prow"><b>' + (st.host ? '👑 ' : '') + esc(st.name) + (s === r.me ? ' (나)' : '') + '</b><span>' + state + '</span></div>';
     }
-    openModal('<h2>👥 참가자 · 관전자<button class="x" data-x>✕</button></h2>' +
+    openModal('<h2>👥 참가자 · 관전자<button class="x" data-x aria-label="닫기">✕</button></h2>' +
       '<div class="sec-title">참가자 ' + r.seats.filter(Boolean).length + '/4</div>' +
       '<div class="pteam"><div class="tm tA">A팀</div>' + seatRow(0) + seatRow(2) + '</div>' +
       '<div class="pteam"><div class="tm tB">B팀</div>' + seatRow(1) + seatRow(3) + '</div>' +
@@ -1486,14 +1487,17 @@
   function kickSeat(s, btn) {
     var st = S.room.seats[s];
     if (!st) return;
-    if (!st.bot && !confirm(st.name + '님을 내보낼까요?\n이 방에는 다시 들어올 수 없어요.' + (S.room.status === 'play' ? '\n(남은 게임은 봇이 이어서 해요)' : ''))) return;
-    roomCall('kick', { seat: s }, btn);
+    if (st.bot) return roomCall('kick', { seat: s }, btn);
+    JMB_ASK(st.name + '님을 내보낼까요?\n이 방에는 다시 들어올 수 없어요.' + (S.room.status === 'play' ? '\n남은 게임은 봇이 이어서 해요.' : ''), '내보내기', function () {
+      var c = S.room && S.room.seats[s]; if (!c || c.name !== st.name) return toast('그사이 자리가 바뀌었어요. 다시 확인해 주세요', true);   // 묻는 동안 다른 사람이 앉았으면 엉뚱한 사람을 내보내지 않게
+      roomCall('kick', { seat: s }, btn);
+    }, 1);
   }
   function bindKickWatchers(root) {
     $$('[data-kickw]', root).forEach(function (b) {
       b.onclick = function () {
         var n = b.getAttribute('data-kickw');
-        if (confirm(n + '님을 관전에서 내보낼까요?\n이 방에는 다시 들어올 수 없어요.')) roomCall('kick', { watcher: n }, b);
+        JMB_ASK(n + '님을 관전에서 내보낼까요?\n이 방에는 다시 들어올 수 없어요.', '내보내기', function () { roomCall('kick', { watcher: n }, b); }, 1);
       };
     });
   }
@@ -1504,7 +1508,7 @@
   }
   function optSheet() {
     var r = S.room;
-    openModal('<h2>방 설정<button class="x" data-x>✕</button></h2>' + roomOptForm({ name: r.name, target: r.opt.target, time: timeOf(r.opt), timer: r.opt.timer, botDelay: botDelayOf(r.opt), botLv: botLvOf(r.opt), peek: r.opt.peek, pub: r.opt.pub, hide: r.opt.hide, pw: '' }) +
+    openModal('<h2>방 설정<button class="x" data-x aria-label="닫기">✕</button></h2>' + roomOptForm({ name: r.name, target: r.opt.target, time: timeOf(r.opt), timer: r.opt.timer, botDelay: botDelayOf(r.opt), botLv: botLvOf(r.opt), peek: r.opt.peek, pub: r.opt.pub, hide: r.opt.hide, pw: '' }) +
       '<div class="small">비밀번호 칸을 비우면 공개방이 돼요.</div><button class="btn primary block" id="oGo">저장</button>');
     bindSeg(modalEl); bindTarget(modalEl);
     $('#oGo').onclick = function () { var pk = segVal(modalEl, 'peek'), pb = segVal(modalEl, 'pub'); roomCall('opt', { name: $('#oName').value, target: targetVal(modalEl), time: CFG.rt ? +segVal(modalEl, 'time') || 0 : undefined, timer: +segVal(modalEl, 'timer'), botDelay: botDelayVal(modalEl), botLv: botLvVal(modalEl), peek: pk == null ? undefined : +pk, pub: pb == null ? undefined : +pb, hide: +segVal(modalEl, 'hide') || 0, pw: $('#oPw').value }, $('#oGo')).then(closeModal); };
@@ -1513,11 +1517,11 @@
     // ?reset: 잠만보 앱의 예전 서비스 워커(v2.2)가 남은 기기에서도 티츄 페이지가 바로 열리게 (티츄는 이 값을 쓰지 않고 지움)
     var url = location.origin + location.pathname + '?reset#/room/' + S.room.id;
     var txt = '[잠만보 티츄] ' + S.room.name + ' 방에서 같이 해요! ' + url;
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('초대 링크를 복사했어요. 단톡방에 붙여 넣어 주세요'); }, function () { prompt('복사해서 보내 주세요', txt); });
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('초대 링크를 복사했어요. 단톡방에 붙여 넣어 주세요'); }, function () { JMB_ASK('초대 링크를 복사해서 보내 주세요', '', null, 0, txt); });
   }
-  function leaveRoom() {
+  function leaveRoom(yes) {
     var playing = S.room.status === 'play' && S.room.me >= 0;
-    if (playing && !confirm('게임 중에 나가면 봇이 대신하고 이번 판은 전적에 남지 않아요. 나갈까요?')) return;
+    if (playing && yes !== true) return JMB_ASK('게임 중에 나갈까요?\n봇이 대신하고, 이번 판은 전적에 남지 않아요.', '나가기', function () { leaveRoom(true); }, 1);
     api('leave', { room: S.roomId }).then(function () { location.hash = '#/'; }, function (e) { toast(e.message, true); });
   }
 
@@ -1540,7 +1544,7 @@
   }
   function openAdEditor() {
     var a = S.ad || {};
-    openModal('<h2>📣 대회 광고<button class="x" data-x>✕</button></h2>' +
+    openModal('<h2>📣 대회 광고<button class="x" data-x aria-label="닫기">✕</button></h2>' +
       '<p class="small" style="margin-top:0">로비 · 채팅창 맨 위 · 라운드 결과에 보여요. 다른 사람 화면에는 <b>최대 5분 뒤</b>에 바뀌어요.</p>' +
       '<label class="small" for="adT">문구 (80자까지)</label><input class="input" id="adT" maxlength="80" placeholder="예) 🏆 11/15(토) 잠만보 티츄 대회! 참가 신청 받아요" value="' + esc(a.t || '') + '">' +
       '<label class="small" for="adU" style="display:block;margin-top:10px">링크 (선택 · https:// 로 시작)</label><input class="input" id="adU" maxlength="300" inputmode="url" placeholder="https://open.kakao.com/…" value="' + esc(a.url || '') + '">' +
@@ -1558,14 +1562,14 @@
         function (e) { btn.disabled = false; var er = $('#adErr'); if (er) er.textContent = e.message; else toast(e.message, true); });   // 그 사이 창을 닫았으면 알림으로
     };
     $('#adSave').onclick = function () { save(val(), this); };
-    var off = $('#adOff'); if (off) off.onclick = function () { if (confirm('광고를 끌까요?')) save({ t: '', url: '', until: '' }, off); };
+    var off = $('#adOff'); if (off) off.onclick = function () { JMB_ASK('광고를 끌까요?', '끄기', function () { save({ t: '', url: '', until: '' }, off); }); };
   }
   var QUICK = ['좋아요 👍', '나이스! 👏', '미안해요 🙏', 'ㅋㅋㅋ', '티츄 화이팅!', '폭탄 조심 💣', '잠깐만요', '한 판 더?'];
   function openChat() {
     S.chatOpen = true; S.unread = 0;
-    openModal('<h2>채팅<button class="x" data-x>✕</button></h2>' + adHTML('ad-chat') + '<div class="chatlist" id="cl"></div>' +
+    openModal('<h2>채팅<button class="x" data-x aria-label="닫기">✕</button></h2>' + adHTML('ad-chat') + '<div class="chatlist" id="cl"></div>' +
       '<div class="quick">' + QUICK.map(function (q) { return '<button data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>' +
-      '<form class="chatform" id="cf"><input class="input" id="cm" maxlength="100" placeholder="메시지" autocomplete="off"><button class="btn primary" type="submit">보내기</button></form>',
+      '<form class="chatform" id="cf"><input class="input" id="cm" aria-label="메시지" maxlength="100" placeholder="메시지" autocomplete="off"><button class="btn primary" type="submit">보내기</button></form>',
       function () { S.chatOpen = false; render(); });
     paintChat();
     $$('[data-q]', modalEl).forEach(function (b) { b.onclick = function () { sendChat(null, b.getAttribute('data-q')); }; });
@@ -1698,13 +1702,13 @@
     } else {
       // 관전: 누구 시점으로 볼지 고르는 큰 버튼 4개 (테이블 자리를 눌러도 됨) + 패 보기 방이면 그 사람 패 + 봇 자리 이어받기
       var takes = r.status === 'play' && !r.solo && !r.opt.peek ? r.seats.map(function (st, s) {
-        return st && st.bot ? '<button class="btn sm primary" data-take="' + s + '">🙋 ' + esc(st.name) + ' 자리 이어받기 (' + (team(s) ? 'B' : 'A') + '팀)</button>' : '';
+        return st && st.bot ? '<button class="btn sm primary" data-take="' + s + '">' + esc(st.name) + ' 자리 이어받기 (' + (team(s) ? 'B' : 'A') + '팀)</button>' : '';
       }).join('') : '';
       var peek = peekHands(r);
       h += '<div class="spect' + (peek ? ' peeking' : '') + '">' + watchPicker(g, r, view, pend) +
         (peek ? '<div class="handwrap peek"><div class="hand" id="peekHand"></div></div>' : '') +
         '<div class="sline">👀 관전 중 · ' + esc(r.name) + (r.status === 'play' ? '' : ' (게임 끝)') +
-          (peek ? ' <button class="btn sm" id="gPeekAll">🃏 4명 한눈에</button>' : r.opt.peek ? '' : ' <span class="small">· 자리를 누르면 그 사람 시점</span>') + '</div>' +
+          (peek ? ' <button class="btn sm" id="gPeekAll">4명 한눈에</button>' : r.opt.peek ? '' : ' <span class="small">· 자리를 누르면 그 사람 시점</span>') + '</div>' +
         watchersHTML(r) + (takes ? '<div class="takes">' + takes + '</div>' : '') + '</div>';
     }
     h += '</div>';
@@ -1754,7 +1758,7 @@
   // 4명 한눈에 (작은 카드) — 줄을 누르면 그 사람 시점으로
   function openPeekAll() {
     S.peekOpen = true;
-    openModal('<h2>🃏 4명 패 한눈에<button class="x" data-x>✕</button></h2><div class="pv" id="pvList"></div><div class="small" style="margin-top:8px">줄을 누르면 그 사람 시점으로 바뀌어요</div>');
+    openModal('<h2>🃏 4명 패 한눈에<button class="x" data-x aria-label="닫기">✕</button></h2><div class="pv" id="pvList"></div><div class="small" style="margin-top:8px">줄을 누르면 그 사람 시점으로 바뀌어요</div>');
     renderPeekAll();
   }
   function renderPeekAll() {
@@ -1942,7 +1946,7 @@
 
   /* 🧠 연습 힌트 (AI와 연습 방 · 실시간 서버만): 마스터 AI(남의 패를 안 봄)라면 어떻게 할지 서버에 물어 봄 */
   function coachOn() { var r = S.room; return !!(CFG.rt && r && r.solo && r.rt && r.me >= 0); }
-  function coachBtn() { return coachOn() ? '<button class="btn sm ghost block coach" id="bCoach" style="margin-top:8px">🎓 마스터라면 어떻게 할까?</button>' : ''; }
+  function coachBtn() { return coachOn() ? '<button class="btn sm ghost block coach" id="bCoach" style="margin-top:8px">마스터라면 어떻게 할까?</button>' : ''; }
   function coach(btn) {
     if (S.busy || !S.room) return;
     if (btn) btn.disabled = true;
@@ -1976,8 +1980,8 @@
     $('#gChat').onclick = openChat;
     var gb = $('#gBack'); if (gb) gb.onclick = function () { act('back', {}, gb); };
     var t1 = $('#gtPass'); if (t1) t1.onclick = function () { act('grand', { call: false }, t1); };
-    var t2 = $('#gtCall'); if (t2) t2.onclick = function () { if (confirm('라지 티츄를 선언할까요? (±200점)')) act('grand', { call: true }, t2); };
-    var bt = $('#bTichu'); if (bt) bt.onclick = function () { if (confirm('스몰 티츄를 선언할까요?\n1등으로 나가면 +100, 못 하면 -100점')) act('tichu', {}, bt); };
+    var t2 = $('#gtCall'); if (t2) t2.onclick = function () { JMB_ASK('라지 티츄를 선언할까요?\n1등으로 나가면 +200, 못 하면 -200점이에요.', '선언', function () { act('grand', { call: true }, t2); }); };
+    var bt = $('#bTichu'); if (bt) bt.onclick = function () { JMB_ASK('스몰 티츄를 선언할까요?\n1등으로 나가면 +100, 못 하면 -100점이에요.', '선언', function () { act('tichu', {}, bt); }); };
     var bp = $('#bPass'); if (bp) bp.onclick = function () { S.sel = []; act('pass', {}, bp); };
     var bh = $('#bHint'); if (bh) bh.onclick = useHint;
     var bb = $('#bBomb'); if (bb) bb.onclick = function () { quickBomb(bb); };
@@ -1993,7 +1997,10 @@
       el.onclick = function () {
         var s = +el.getAttribute('data-seat'), st = r.seats[s];
         if (r.me < 0) { setWatchSeat(s); return; }   // 관전: 그 사람 시점으로
-        if (r.host && st && !st.bot && !st.on && r.status === 'play' && confirm(st.name + '님 연결이 끊겼어요. 봇으로 바꿀까요?')) roomCall('replace', { seat: s });
+        if (r.host && st && !st.bot && !st.on && r.status === 'play') JMB_ASK(st.name + '님을 봇으로 바꿀까요?\n지금 연결이 끊겨 있어요.', '봇으로 바꾸기', function () {
+          var c = S.room && S.room.seats[s]; if (!c || c.bot || c.on || c.name !== st.name) return toast('그사이 다시 들어왔어요');
+          roomCall('replace', { seat: s });
+        });
       };
     });
   }
@@ -2144,7 +2151,7 @@
   }
   function wishPicker(cb) {
     var ranks = []; for (var r = 2; r <= 14; r++) ranks.push(r);
-    openModal('<h2>🐦 참새 콜<button class="x" data-x>✕</button></h2><p class="small" style="margin:0">숫자를 고르면, 그 숫자를 가진 사람은 낼 수 있을 때 반드시 내야 해요.</p>' +
+    openModal('<h2>🐦 참새 콜<button class="x" data-x aria-label="닫기">✕</button></h2><p class="small" style="margin:0">숫자를 고르면, 그 숫자를 가진 사람은 낼 수 있을 때 반드시 내야 해요.</p>' +
       '<div class="wishgrid">' + ranks.map(function (r) { return '<button data-w="' + r + '">' + TE.rankLabel(r) + '</button>'; }).join('') + '<button class="none" data-w="0">콜 안 함</button></div>');
     $$('[data-w]', modalEl).forEach(function (b) { b.onclick = function () { var w = +b.getAttribute('data-w'); closeModal(); cb(w); }; });
   }
@@ -2152,13 +2159,13 @@
   function gameMenu() {
     var r = S.room, offline = [];
     r.seats.forEach(function (st, s) { if (st && !st.bot && !st.on && s !== r.me) offline.push(s); });
-    openModal('<h2>메뉴<button class="x" data-x>✕</button></h2><div class="menu-list">' +
-      '<button class="btn block" id="mRules">📖 규칙 보기</button>' +
+    openModal('<h2>메뉴<button class="x" data-x aria-label="닫기">✕</button></h2><div class="menu-list">' +
+      '<button class="btn block" id="mRules">규칙 보기</button>' +
       watchersHTML(r, true) +
-      '<button class="btn block" id="mInvite">🔗 관전 링크 복사</button>' +
+      '<button class="btn block" id="mInvite">관전 링크 복사</button>' +
 
-      (r.host && r.status === 'play' ? offline.map(function (s) { return '<button class="btn block" data-rep="' + s + '">🤖 ' + esc(seatName(s)) + ' (끊김) → 봇으로</button>'; }).join('') : '') +
-      (r.host && r.status === 'play' ? r.seats.map(function (st, s) { return st && !st.bot && s !== r.me ? '<button class="btn block" data-mkick="' + s + '">🚪 ' + esc(st.name) + ' 내보내기 (봇이 대신)</button>' : ''; }).join('') : '') +
+      (r.host && r.status === 'play' ? offline.map(function (s) { return '<button class="btn block" data-rep="' + s + '">' + esc(seatName(s)) + ' (끊김) → 봇으로</button>'; }).join('') : '') +
+      (r.host && r.status === 'play' ? r.seats.map(function (st, s) { return st && !st.bot && s !== r.me ? '<button class="btn block" data-mkick="' + s + '">' + esc(st.name) + ' 내보내기 (봇이 대신)</button>' : ''; }).join('') : '') +
       (r.host ? botDelaySeg(botDelayOf(r.opt)) : '') +
       (r.admin ? '<button class="btn danger block" id="mClose">운영진: 방 닫기</button>' : '') +
       '<button class="btn block" id="mLobby">로비로 (방은 그대로)</button>' +
@@ -2172,11 +2179,11 @@
         api('botDelay', { room: S.roomId, botDelay: v }).then(function (rr) { if (rr && rr.id) applyRoom(rr); toast('AI 한 수 간격: ' + botDelayLabel(v)); }, function (e) { toast(e.message, true); });
       };
     });
-    $('#mRules').onclick = function () { openModal('<h2>규칙<button class="x" data-x>✕</button></h2>' + rulesBody()); };
+    $('#mRules').onclick = function () { openModal('<h2>규칙<button class="x" data-x aria-label="닫기">✕</button></h2>' + rulesBody()); };
     $('#mInvite').onclick = function () { closeModal(); copyInvite(); };
     $('#mLobby').onclick = function () { closeModal(); location.hash = '#/'; };
     var ml = $('#mLeave'); if (ml) ml.onclick = function () { closeModal(); leaveRoom(); };
-    var mc = $('#mClose'); if (mc) mc.onclick = function () { if (confirm('이 방을 닫을까요?')) api('adminClose', { room: S.roomId }).then(function () { closeModal(); location.hash = '#/'; }, function (e) { toast(e.message, true); }); };
+    var mc = $('#mClose'); if (mc) mc.onclick = function () { var id = S.roomId; JMB_ASK('이 방을 닫을까요?\n안에 있는 사람도 모두 나가게 돼요.', '방 닫기', function () { api('adminClose', { room: id }).then(function () { closeModal(); location.hash = '#/'; }, function (e) { toast(e.message, true); }); }, 1); };
     $$('[data-rep]', modalEl).forEach(function (b) { b.onclick = function () { closeModal(); roomCall('replace', { seat: +b.getAttribute('data-rep') }); }; });
     $$('[data-mkick]', modalEl).forEach(function (b) { b.onclick = function () { closeModal(); kickSeat(+b.getAttribute('data-mkick')); }; });
     bindKickWatchers(modalEl);
@@ -2187,7 +2194,7 @@
     var rows = g.history.map(function (h) {
       return '<tr><td>' + h.round + 'R' + (h.dbl ? ' 원투' : '') + (h.cut ? ' ⏱' : '') + '</td><td>' + signed(h.total[us]) + '</td><td>' + signed(h.total[them]) + '</td><td>' + h.scores[us] + '</td><td>' + h.scores[them] + '</td></tr>';
     }).join('');
-    openModal('<h2>점수표<button class="x" data-x>✕</button></h2><table class="result-table"><thead><tr><th>라운드</th><th>' + (r.me >= 0 ? '우리' : 'A팀') + '</th><th>' + (r.me >= 0 ? '상대' : 'B팀') + '</th><th>누적</th><th>누적</th></tr></thead><tbody>' +
+    openModal('<h2>점수표<button class="x" data-x aria-label="닫기">✕</button></h2><table class="result-table"><thead><tr><th>라운드</th><th>' + (r.me >= 0 ? '우리' : 'A팀') + '</th><th>' + (r.me >= 0 ? '상대' : 'B팀') + '</th><th>누적</th><th>누적</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="5">아직 끝난 라운드가 없어요</td></tr>') + '</tbody></table><div class="small">' + (timeOf(r.opt) ? '⏱ ' + r.opt.time + '분 타임 어택 · 시간이 끝났을 때 앞선 팀이 승리 (⏱ = 시간이 끝나 멈춘 라운드, 따 둔 카드 점수만)' + (r.ot ? ' · 동점이라 연장 중' : '') : '목표 ' + g.target + '점 · 먼저 넘고 앞선 팀이 승리') + '</div>');
   }
   function signed(n) { return (n > 0 ? '+' : '') + n; }
@@ -2198,7 +2205,7 @@
     var h = g.history[g.history.length - 1]; if (!h) return;
     var view = r.me < 0 ? 0 : r.me, us = team(view), them = 1 - us, ended = g.phase === 'gameEnd';
     var order = h.out.concat(h.last >= 0 ? [h.last] : []);
-    var html = '<h2>' + (ended ? '🏁 게임 끝' : h.round + '라운드 결과') + '<button class="x" data-x>✕</button></h2>';
+    var html = '<h2>' + (ended ? '🏁 게임 끝' : h.round + '라운드 결과') + '<button class="x" data-x aria-label="닫기">✕</button></h2>';
     if (ended) {
       var won = g.winner === us;
       html += '<div class="big-win"><div class="t" style="color:' + (r.me < 0 ? 'var(--gold2)' : won ? '#86efac' : '#fda4af') + '">' + (r.me < 0 ? (g.winner === 0 ? 'A팀 승리' : 'B팀 승리') : won ? '🎉 우리 팀 승리!' : '아쉽게 졌어요') + '</div>' +
@@ -2224,7 +2231,7 @@
     } else if (r.me >= 0) {
       html += '<button class="btn primary block" id="rNext">' + (r.ready && r.ready[r.me] ? '다른 사람 기다리는 중…' : '다음 라운드') + ' <span id="rCount"></span></button>';
     }
-    html += '<button class="btn ghost block" id="rImg" style="margin-top:8px">🖼 ' + (ended ? '게임' : '라운드') + ' 결과 이미지</button>';
+    html += '<button class="btn ghost block" id="rImg" style="margin-top:8px">' + (ended ? '게임' : '라운드') + ' 결과 이미지</button>';
     openModal(html);
     S.modal.result = true;
     if (r.me >= 0 && ((ended && g.winner === us) || (h.dbl && team(h.out[0]) === us))) { fx('confetti'); fx('haptic', 'win'); fx('celebrate', { kind: 'win', el: $('h2', modalEl) }); }   // 🎉 우리 팀 승리 · 원투

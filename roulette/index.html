@@ -14,10 +14,10 @@
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../glass.css?v=2">
-<link rel="stylesheet" href="style.css?v=3.2.1">
+<link rel="stylesheet" href="../glass.css?v=3">
+<link rel="stylesheet" href="style.css?v=3.2.2">
 <link rel="stylesheet" href="../adaptive.css?v=2">
-<script src="../adaptive.js?v=3"></script>
+<script src="../adaptive.js?v=4"></script>
 </head>
 <body>
 <div id="app">
@@ -38,8 +38,8 @@
           placeholder="이름을 쉼표(,)나 줄바꿈으로 구분해 주세요&#10;예) 푸푸린, 잠만보, 꼬부기*2"></textarea>
         <div class="chips" id="chips"></div>
         <div class="row tools">
-          <button type="button" class="sbtn" id="btnMeet" hidden>📅 최근 모임 참가자</button>
-          <button type="button" class="sbtn" id="btnPick" hidden>👥 회원에서 고르기</button>
+          <button type="button" class="sbtn" id="btnMeet" hidden>최근 모임 참가자</button>
+          <button type="button" class="sbtn" id="btnPick" hidden>회원에서 고르기</button>
           <button type="button" class="sbtn" id="btnClear">지우기</button>
         </div>
         <div class="recent" id="recent"></div>
@@ -69,8 +69,8 @@
         </div>
         <div class="route" id="route" aria-label="코스 구성"></div>
         <div class="row tools">
-          <button type="button" class="sbtn tog" id="optSkill">⚡ 구슬 스킬</button>
-          <button type="button" class="sbtn tog" id="optRec" hidden>🎬 영상 녹화</button>
+          <button type="button" class="sbtn tog" id="optSkill">구슬 스킬</button>
+          <button type="button" class="sbtn tog" id="optRec" hidden>영상 녹화</button>
         </div>
         <p class="hint">스킬: 구슬이 가끔 충격파로 주변 구슬을 밀어내요 · 녹화: 결과 창에서 영상 저장 (소리 없음)</p>
       </div>
@@ -109,8 +109,8 @@
       <div id="resWin"></div>
       <ol class="res" id="resList"></ol>
       <div class="row acts">
-        <button type="button" class="sbtn" id="btnCopy">📋 결과 복사</button>
-        <button type="button" class="sbtn" id="btnVideo" hidden>🎬 영상 저장</button>
+        <button type="button" class="sbtn" id="btnCopy">결과 복사</button>
+        <button type="button" class="sbtn" id="btnVideo" hidden>영상 저장</button>
         <button type="button" class="sbtn" id="btnEdit">명단 수정</button>
         <button type="button" class="go sm" id="btnAgain">다시 굴리기</button>
       </div>
@@ -122,7 +122,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
       <div class="grab"></div>
       <h3 id="pickTitle">회원에서 고르기</h3>
-      <input id="pickQ" class="inp" type="search" placeholder="닉네임 검색 (초성 가능)" autocomplete="off">
+      <input id="pickQ" aria-label="회원 검색" class="inp" type="search" placeholder="닉네임 검색 (초성 가능)" autocomplete="off">
       <div class="chips pick" id="pickList"></div>
       <div class="row acts">
         <button type="button" class="sbtn" id="pickNone">모두 해제</button>
@@ -135,6 +135,6 @@
 <script src="engine.js?v=3.2.0"></script>
 <script src="../fx.js?v=2"></script>
 <script src="../arcade.js?v=4" defer></script>
-<script src="app.js?v=3.2.1"></script>
+<script src="app.js?v=3.2.2"></script>
 </body>
 </html>

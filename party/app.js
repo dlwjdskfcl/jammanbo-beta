@@ -8,7 +8,7 @@
   var DATA = window.JMB_PARTY_DATA;
   if (!DATA) return;
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -257,12 +257,12 @@
     var n = ROSTER.length;
     return '<div class="card"><h3>이름 넣기 <small>' + n + ' / ' + MAXP + '명</small></h3>' +
       '<div class="addrow"><input id="fName" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="이름 · 별명"><button type="button" class="btn pri" data-act="addName">추가</button></div>' +
-      '<div class="row wrap">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">📅 최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
-      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">👥 회원에서 고르기</button>' : '') +
+      '<div class="row wrap">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
+      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">회원에서 고르기</button>' : '') +
       '<button type="button" class="btn sm" data-act="addAnon">＋ 이름 없이 한 명</button></div></div>' +
       '<div class="card"><h3>명단 <small>이름을 누르면 빠져요</small></h3>' +
       (n ? '<div class="pchips">' + ROSTER.map(function (nm, i) { return '<button type="button" class="pchip" data-act="delName" data-i="' + i + '" aria-label="' + esc(nm) + ' 빼기">' + av(nm, 30) + '<b>' + esc(nm) + '</b><i>✕</i></button>'; }).join('') + '</div>' +
-        '<div class="row wrap"><button type="button" class="btn sm" data-act="shufRoster">🔀 순서 섞기</button><button type="button" class="btn sm" data-act="clearRoster">모두 지우기</button></div>'
+        '<div class="row wrap"><button type="button" class="btn sm" data-act="shufRoster">순서 섞기</button><button type="button" class="btn sm" data-act="clearRoster">모두 지우기</button></div>'
         : '<p class="hint">아직 아무도 없어요. 라이어 게임은 3명부터, 다른 게임은 명단 없이도 할 수 있어요.</p>') + '</div>' +
       '<button type="button" class="btn pri xl" data-act="back">다 됐어요</button>';
   }
@@ -373,7 +373,7 @@
       return topic + '<div class="spk">' + av(p.name, 76) + '<h2>' + esc(p.name) + '</h2><p>' + (L.lap > 1 ? L.lap + '바퀴째 · ' : '') + '낱말을 한 문장으로 설명하세요</p></div>' +
         (L.sec && !L.noTm ? tmHtml(L.sec) : '') +
         '<div class="order">' + L.order.map(function (pi, i) { return '<span class="oc' + (i < L.ei ? ' done' : i === L.ei ? ' cur' : '') + '"><i>' + (i + 1) + '</i>' + esc(L.players[pi].name) + '</span>'; }).join('') + '</div>' +
-        (last ? '<button type="button" class="btn pri xl" data-act="lVote">설명 끝 — 라이어 지목하기</button><div class="btns"><button type="button" class="btn" data-act="lLap">🔁 한 바퀴 더</button></div>'
+        (last ? '<button type="button" class="btn pri xl" data-act="lVote">설명 끝 — 라이어 지목하기</button><div class="btns"><button type="button" class="btn" data-act="lLap">한 바퀴 더</button></div>'
           : '<button type="button" class="btn pri xl" data-act="lSpk">다음 · ' + esc(nx.name) + ' ▶</button><button type="button" class="link" data-act="lVote">바로 지목으로 넘어가기</button>');
     }
     var names = L.players.map(function (q) { return q.name; });
@@ -393,7 +393,7 @@
       var TL = L.tally;
       return '<div class="card ct"><h2 class="big">' + (TL.tie ? '동점이에요!' : '투표 결과') + '</h2><p>' + (TL.tie ? '가장 많이 받은 사람이 갈렸어요. 다시 투표하거나 손가락으로 정하세요.' : '가장 많이 지목된 <b>' + L.picks.map(function (i) { return esc(names[i]); }).join(' · ') + '</b> 님의 정체를 공개합니다') + '</p></div>' +
         '<div class="card"><div class="rank">' + TL.rows.map(function (r, k) { return '<div class="rk' + (!TL.tie && L.picks.indexOf(r.i) >= 0 ? ' top' : '') + '"><i>' + (k + 1) + '</i>' + av(names[r.i], 30) + '<b>' + esc(names[r.i]) + '</b><span>' + r.c + '표</span></div>'; }).join('') + '</div></div>' +
-        (TL.tie ? '<button type="button" class="btn pri xl" data-act="svAgain">다시 비밀 투표</button><div class="btns"><button type="button" class="btn" data-act="svFinger">☝️ 손가락으로 정하기</button></div>'
+        (TL.tie ? '<button type="button" class="btn pri xl" data-act="svAgain">다시 비밀 투표</button><div class="btns"><button type="button" class="btn" data-act="svFinger">손가락으로 정하기</button></div>'
           : '<button type="button" class="btn pri xl" data-act="lReveal">정체 공개</button>');
     }
     if (L.phase === 'vote') {
@@ -667,7 +667,7 @@
     return h + '<div class="lab">질문 갈래</div>' + seg('bal', 'cat', [['all', '전부'], ['보드게임', '보드게임'], ['일상', '일상'], ['만약에', '만약에']]) +
       '<div class="qcard"><span class="cat">' + esc(I.c) + '</span><b>' + esc(I.q) + '</b></div>' +
       (I.who ? '<div class="whobox">' + av(I.who, 44) + '<b>' + esc(I.who) + ' 님이 먼저!</b></div>' : '') +
-      (ROSTER.length >= 2 ? '<div class="btns"><button type="button" class="btn" data-act="iWho">🎯 ' + (I.who ? '다른 사람 뽑기' : '답할 사람 뽑기') + '</button></div>' : '') +
+      (ROSTER.length >= 2 ? '<div class="btns"><button type="button" class="btn" data-act="iWho">' + (I.who ? '다른 사람 뽑기' : '답할 사람 뽑기') + '</button></div>' : '') +
       '<button type="button" class="btn pri xl" data-act="iNext">다음 질문 ▶</button>' +
       '<p class="hint ct">돌아가며 답하거나, 뽑힌 사람이 먼저 답해요. 답하기 싫은 질문은 넘겨도 돼요.</p>';
   }
@@ -697,9 +697,9 @@
     var cue = OPT.bomb.cue ? '<div class="cue"><small>이번 주제</small><b>' + esc(M.cue) + '</b></div>' : '<div class="cue"><small>이번 주제</small><b>우리가 정한 주제</b></div>';
     if (M.phase === 'ready') {
       return '<div class="qhead"><span class="no">' + M.n + '번째 폭탄</span></div>' + cue +
-        (OPT.bomb.cue ? '<div class="btns"><button type="button" class="btn" data-act="mCue">🔄 다른 주제</button></div>' : '') +
+        (OPT.bomb.cue ? '<div class="btns"><button type="button" class="btn" data-act="mCue">다른 주제</button></div>' : '') +
         '<p class="hint ct top">낱말을 하나 말하고 옆 사람에게 폰을 넘기세요.<br>터질 때 들고 있으면 벌칙!</p>' +
-        '<button type="button" class="btn pri xl" data-act="mGo">💣 불 붙이기</button>' + bombPen(M);
+        '<button type="button" class="btn pri xl" data-act="mGo">불 붙이기</button>' + bombPen(M);
     }
     if (M.phase === 'run') {
       return '<div class="bomb run">' + cue + '<div class="bico" id="bombIco">💣</div><p>말하고 넘겨요!</p></div><button type="button" class="link" data-act="mStop">멈추기</button>';

@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.2';
+  var VER = '1.0.3';
   if (window.JMB_GVER) JMB_GVER(VER);
   var CFG = window.JMB_CONFIG || {};
   var ENV = CFG.env || 'prod';
@@ -61,8 +61,8 @@
     if (S.run) return;
     var s = session();
     if (!s) return startLogin();
-    if (!myNick()) { if (confirm('잠만보에서 카카오 계정에 모임 닉네임을 먼저 연결해 주세요. 잠만보로 갈까요?')) location.href = ROOT; return; }
-    if (confirm(myNick() + ' 님으로 로그인돼 있어요.\n로그아웃할까요? (잠만보 앱도 함께 로그아웃돼요)')) { lsSet(LS.auth, null); S.info = null; renderAcct(); home(); }
+    if (!myNick()) { JMB_ASK('잠만보로 갈까요?\n카카오 계정에 모임 닉네임을 먼저 연결해야 해요.', '잠만보로 가기', function () { location.href = ROOT; }); return; }
+    JMB_ASK('로그아웃할까요?\n지금 ' + myNick() + ' 님이에요. 잠만보 앱도 함께 로그아웃돼요.', '로그아웃', function () { lsSet(LS.auth, null); S.info = null; renderAcct(); home(); });
   };
 
   /* ================= 서버 ================= */
@@ -160,7 +160,7 @@
     var sh = openModal('<h2>📝 이번 주 기록 검사로 할까요?</h2>' +
       '<p>기록 검사는 <b>일주일에 한 번</b>이에요. <b>시작하는 순간 이번 주 기회를 써요</b> — 중간에 나가거나 마음에 안 들어도 다시 할 수 없어요. 시작 후 1시간 안에 끝내야 기록돼요.</p>' +
       '<p>그냥 검사는 기록 없이 언제든 몇 번이든 할 수 있어요.</p>' +
-      '<div class="btns"><button type="button" class="btn pri" id="mRec">📝 기록 검사 시작</button><button type="button" class="btn" id="mFree">그냥 검사 (기록 안 함)</button><button type="button" class="btn" data-x>취소</button></div>');
+      '<div class="btns"><button type="button" class="btn pri" id="mRec">기록 검사 시작</button><button type="button" class="btn" id="mFree">그냥 검사 (기록 안 함)</button><button type="button" class="btn" data-x>취소</button></div>');
     sh.querySelector('#mFree').onclick = function () { closeModal(); begin(mode, null); };
     sh.querySelector('#mRec').onclick = function () {
       var b = this; b.disabled = true; b.textContent = '시작하는 중…';
@@ -254,8 +254,8 @@
       '<div class="cats">' + cats.map(function (c) { return '<div class="cat"><span>' + SC.CATS[c] + '</span><span class="b"><i style="width:' + p.cats[c] + '%;background:var(--c-' + c + ')"></i></span><span>' + p.cats[c] + '</span></div>'; }).join('') + '</div>' +
       '<div class="glist">' + ids.map(function (id) { return '<div class="gl"><span>' + GM[id].icon + '</span><span class="nm">' + esc(SC.GAMES[id].name) + ' <span class="rv">' + esc(rawText(id, rep.raw[id])) + '</span></span><span class="s">' + rep.scores[id] + '점</span></div>'; }).join('') + '</div>' +
       '<div class="ft"><span>' + esc(rep.at) + ' · ' + esc(SC.MODES[rep.mode] ? SC.MODES[rep.mode].name : '') + '</span>' + (rep.rec === 'done' ? '<span class="stamp">기록</span>' : '<span>재미로 보는 검사</span>') + '</div></div>' +
-      '<div class="btns"><button type="button" class="btn" id="cap">📷 이미지 저장</button><button type="button" class="btn" id="copy">📋 결과 복사</button></div>' +
-      '<div class="btns" style="margin-top:8px"><button type="button" class="btn" id="home2">처음으로</button><button type="button" class="btn pri" id="again2">🔁 다시 검사</button></div>';
+      '<div class="btns"><button type="button" class="btn" id="cap">이미지 저장</button><button type="button" class="btn" id="copy">결과 복사</button></div>' +
+      '<div class="btns" style="margin-top:8px"><button type="button" class="btn" id="home2">처음으로</button><button type="button" class="btn pri" id="again2">다시 검사</button></div>';
     $('view').innerHTML = h;
     window.scrollTo(0, 0);
     if (window.JMB_FX && p.age <= 25) try { JMB_FX.confetti({ count: 80 }); } catch (e) {}
@@ -284,9 +284,7 @@
   /* ================= 이벤트 ================= */
   $('back').onclick = function () {
     if (S.view === 'play' && S.run) {
-      var msg = S.run.rec ? '기록 검사를 그만둘까요?\n이번 주 기록 기회는 다시 쓸 수 없어요.' : '검사를 그만둘까요?';
-      if (!confirm(msg)) return;
-      home(); return;
+      JMB_ASK(S.run.rec ? '기록 검사를 그만둘까요?\n이번 주 기록 기회는 다시 쓸 수 없어요.' : '검사를 그만둘까요?', '그만두기', function () { if (S.view === 'play') home(); }, 1); return;
     }
     if (S.view === 'home') { location.href = ROOT; return; }
     home();

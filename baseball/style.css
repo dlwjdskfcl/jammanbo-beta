@@ -10,9 +10,9 @@
 .bb .bbgrid td.sb .out{color:var(--muted)}.bb .bbgrid td.sb .hit{color:var(--ok,#1a7f37)}.bb .bbgrid td.sb .wait{color:var(--muted);font-weight:500;font-size:12.5px}
 .bb .bbgrid tr.pop td{animation:bbpop .25s ease-out}
 @keyframes bbpop{from{transform:scale(.92)}to{transform:none}}
-.bb .bbmemo{display:flex;align-items:center;gap:3px;justify-content:center;margin:2px 0 6px;flex-wrap:wrap}
-.bb .bbmemo small{color:var(--muted);font-size:11.5px;margin-right:2px}
-.bb .bbmemo button{width:28px;height:28px;border-radius:6px;border:1px solid var(--line,#dcdfe4);background:transparent;color:var(--ink);font-weight:700;font-size:13px;padding:0;touch-action:manipulation}
+.bb .bbmemo{display:flex;align-items:center;gap:4px;justify-content:center;margin:4px 0 8px;flex-wrap:nowrap}
+.bb .bbmemo small{flex:none;color:var(--muted);font-size:12px;margin-right:2px}
+.bb .bbmemo button{flex:1 1 0;min-width:0;max-width:32px;height:28px;border-radius:6px;border:1px solid var(--line,#dcdfe4);background:transparent;color:var(--ink);font-weight:700;font-size:13px;padding:0;touch-action:manipulation}
 .bb .bbmemo button.m1{text-decoration:line-through;color:var(--muted);opacity:.55}
 .bb .bbmemo button.m2{background:#ffeb9c;border-color:#e6cf7a;color:#7a4b00}
 .bb .bbkeys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;margin:0 auto}

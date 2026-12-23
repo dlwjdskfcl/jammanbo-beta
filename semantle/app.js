@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.37.2';
+  var VER = '1.37.3';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -75,7 +75,7 @@
   function hap(k) { try { window.JMB_FX && JMB_FX.haptic(k); } catch (e) {} }
   /* ---------- 엑셀 모드 (1.8.0): html.xl 클래스 + 시트 탭 이름 · 탭 제목 · 브라우저 색. 이모지는 엑셀 모드에서 뺌 ---------- */
   function noEmoji(s) { return String(s).replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+\s*/u, ''); }
-  function xe(s) { return S.xl ? noEmoji(s) : s; }
+  function xe(s) { return noEmoji(s); }   // 단추 글자에는 그림 글자를 쓰지 않음 (규정 I3)
   var TAB_PLAIN = { prac: 1, rank: 1, hist: 1 };   // (1.30.2) 연습 · 순위 · 내 기록 탭은 엑셀 모드가 아니어도 이모지 없이 글자만
   function applyXl() {
     document.documentElement.classList.toggle('xl', !!S.xl);
@@ -185,7 +185,7 @@
     if (!s) return startLogin();
     if (!myNick()) { ask('닉네임 연결이 필요해요', '잠만보에서 카카오 계정에 모임 닉네임을 먼저 연결해 주세요.<br>잠만보로 갈까요?', '잠만보로 가기').then(function (ok) { if (ok) location.href = ROOT; }); return; }
     openModal('<div class="me-top">' + av(myNick(), 48) + '<div class="t"><b>' + esc(myNick()) + '</b><small>카카오로 로그인돼 있어요</small></div></div>' +
-      '<div class="btns"><button type="button" class="btn pri" id="goHome">🏠 잠만보로 가기</button><button type="button" class="btn" id="logoutBtn">로그아웃 (잠만보 앱도 함께)</button><button type="button" class="btn" data-x>닫기</button></div>');
+      '<div class="btns"><button type="button" class="btn pri" id="goHome">잠만보로 가기</button><button type="button" class="btn" id="logoutBtn">로그아웃 (잠만보 앱도 함께)</button><button type="button" class="btn" data-x>닫기</button></div>');
   };
 
   /* ================= 서버 ================= */
@@ -790,8 +790,8 @@
     $('ttl').textContent = S.xl ? '업무현황.xlsx' : '꼬맨틀'; $('sub').textContent = S.xl ? '로그인 필요' : '로그인하고 시작하세요';
     $('view').innerHTML = '<div class="card gate"><div class="em">🔒</div><h2>로그인하고 시작하세요</h2>' +
       '<p>꼬맨틀은 <b>잠만보 회원</b>만 할 수 있어요.<br>카카오로 로그인하면 기록 · 순위 · 레이팅이 남아요.</p>' +
-      (hasSession ? '<div class="note warn" style="margin:12px 0 0">카카오 로그인은 됐는데 <b>모임 닉네임이 아직 연결되지 않았어요.</b><br>잠만보 앱 오른쪽 위 계정 버튼에서 닉네임을 먼저 연결해 주세요.</div><div class="btns"><button type="button" class="btn pri" id="goHome">🏠 잠만보로 가서 연결하기</button></div>'
-                  : '<div class="btns"><button type="button" class="btn pri" id="login">카카오로 로그인</button></div>') + '</div>';
+      (hasSession ? '<div class="note warn" style="margin:12px 0 0">카카오 로그인은 됐는데 <b>모임 닉네임이 아직 연결되지 않았어요.</b><br>잠만보 앱 오른쪽 위 계정 버튼에서 닉네임을 먼저 연결해 주세요.</div><div class="btns"><button type="button" class="btn pri" id="goHome">잠만보로 가서 연결하기</button></div>'
+                  : '<div class="btns"><button type="button" class="btn pri kakao" id="login">카카오로 로그인</button></div>') + '</div>';
   }
   /** (1.33.3) 아르케온 '곧 출시예정' 홍보(../promo.js) — 결과 화면 아래에서만. 추측 입력 중 · 연습 · 꼬들 · 순위 · 기록에서는 안 뜸. 엑셀 모드는 위장 화면이라 셀 메모 한 줄로만 */
   function promoSync() {
@@ -816,7 +816,7 @@
   var kodleP = null;
   function loadKodle() {
     if (window.JMB_KODLE) return Promise.resolve();
-    if (!kodleP) kodleP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../kodle/app.js?v=1.21.2'; s.onload = res; s.onerror = function () { kodleP = null; rej(new Error('꼬들 파일을 못 받았어요')); }; document.head.appendChild(s); });
+    if (!kodleP) kodleP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../kodle/app.js?v=1.21.3'; s.onload = res; s.onerror = function () { kodleP = null; rej(new Error('꼬들 파일을 못 받았어요')); }; document.head.appendChild(s); });
     return kodleP;
   }
   /** 꼬들이 보이는 화면인가: 🟩 꼬들 탭, 또는 연습 · 내 기록 탭에서 '꼬들' 을 고른 경우 */
@@ -831,7 +831,7 @@
   var bbP = null;
   function loadBB() {
     if (window.JMB_BB) return Promise.resolve();
-    if (!bbP) bbP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../baseball/app.js?v=1.0.1'; s.onload = res; s.onerror = function () { bbP = null; rej(new Error('숫자야구 파일을 못 받았어요')); }; document.head.appendChild(s); });
+    if (!bbP) bbP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../baseball/app.js?v=1.0.2'; s.onload = res; s.onerror = function () { bbP = null; rej(new Error('숫자야구 파일을 못 받았어요')); }; document.head.appendChild(s); });
     return bbP;
   }
   function bbSub() { return BB_ON && (S.view === 'bb' || ((S.view === 'prac' || S.view === 'hist') && S.kSub[S.view] === 'bb')); }
@@ -869,7 +869,7 @@
   }
   function statusNote() {
     var L = S.L, my = S.srv.my;
-    if (!S.nick) return '<div class="note warn">🔒 <b>로그인하고 풀면</b> 정답 기록 · 순위 · 연속 기록이 남아요. 지금은 연습 모드예요.<br><button type="button" class="btn sm" id="login">카카오 로그인</button></div>';
+    if (!S.nick) return '<div class="note warn">🔒 <b>로그인하고 풀면</b> 정답 기록 · 순위 · 연속 기록이 남아요. 지금은 연습 모드예요.<br><button type="button" class="btn sm kakao" id="login">카카오 로그인</button></div>';
     if (L.rec) return !L.done && !L.prac && lateNow() ? '<div class="note warn">🌙 <b>밤 ' + LATE_AT + ' 이 지났어요</b> — 톡방에 오늘 정답이 공개되는 시간이라, 지금 맞히면 <b>' + LATE_PTS + '점</b>으로 기록돼요.</div>' : '';
     if (!L.prac && !L.done && S.ctx === 'td' && !(my && my.state === '완료')) return '<div class="note warn">⚠️ <b>이번 판은 아직 기록이 안 돼요</b> — 서버 확인이 끝나지 않았어요. <button type="button" class="btn sm" id="recheck">기록 다시 확인</button></div>';   // (1.28.2)
     if (!my) return '';
@@ -1009,7 +1009,7 @@
     $('view').innerHTML = '<div class="card gate"><div class="em">🌱</div><h2>연습해 볼까요?</h2>' +
       '<p>난이도별로 골라 둔 문제(또는 지난 문제)로 <b>기록 없이</b> 연습해요. 문제는 <b>무작위</b>로 나와요.<br>힌트는 <b>처음부터 마음껏</b> 쓸 수 있고, 막히면 정답도 볼 수 있어요.</p>' +
       '<ul class="how"><li>아무 단어나 입력하면 비밀 단어와 <b>뜻이 얼마나 가까운지</b> 숫자로 알려 줘요</li><li><b>숫자가 높은 쪽</b>으로 따라가세요. 1000위 안에 들면 순위도 보여요</li><li>도우미 글이 다음에 해 볼 일을 알려 줘요</li></ul>' +
-      lvChips() + '<div class="btns"><button type="button" class="btn pri" id="pracStart">🌱 연습 시작</button></div></div>';
+      lvChips() + '<div class="btns"><button type="button" class="btn pri" id="pracStart">연습 시작</button></div></div>';
   }
   function startPrac() {
     if (S.busy || S.startP) return toast('기록 중이에요. 잠시 뒤에 다시 눌러 주세요', true);
@@ -1122,7 +1122,7 @@
         '<div class="stats"><div><b>' + tierOf(me.rating || 1500).e + ' ' + (me.rating || 1500) + '</b><small>' + ((me.rGames || 0) < 3 ? '레이팅(배치 중)' : '레이팅') + '</small></div><div><b>' + me.week + '</b><small>이번 주</small></div><div><b>' + me.season + '</b><small>시즌</small></div><div><b>' + me.solves + '</b><small>정답</small></div></div>' +
         '<div class="hint" style="margin-top:6px">평균 추측 ' + (me.avg || '-') + '번 · 누적 ' + me.points + '점 · 최고 연속 ' + me.bestStreak + '일 · 최소 ' + (me.best || '-') + '번' + (me.firsts ? ' · 선두 ' + me.firsts + '번' : '') + '</div>' +
         '<div class="badges">' + BADGES.map(function (b) { return '<div class="badge' + (have[b.id] ? '' : ' off') + '" title="' + esc(b.d) + '"><div class="e">' + b.e + '</div><b>' + esc(b.n) + '</b><small>' + esc(b.d) + '</small></div>'; }).join('') + '</div></div>';
-    } else h += '<div class="note warn">🔒 로그인하면 내 순위와 배지를 볼 수 있어요.<br><button type="button" class="btn sm" id="login">카카오 로그인</button></div>';
+    } else h += '<div class="note warn">🔒 로그인하면 내 순위와 배지를 볼 수 있어요.<br><button type="button" class="btn sm kakao" id="login">카카오 로그인</button></div>';
     return h;
   }
   function renderRank() {
@@ -1151,7 +1151,7 @@
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   function dayLabel(d) { var p = String(d).split('-'); return p.length === 3 ? (+p[1]) + '/' + (+p[2]) + '(' + WD[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + ')' : d; }
   function renderHist() {
-    if (!S.nick) { $('view').innerHTML = '<div class="note warn">🔒 로그인하면 지난 기록과 내가 입력한 단어를 다시 볼 수 있어요.<br><button type="button" class="btn sm" id="login">카카오 로그인</button></div>'; return; }
+    if (!S.nick) { $('view').innerHTML = '<div class="note warn">🔒 로그인하면 지난 기록과 내가 입력한 단어를 다시 볼 수 있어요.<br><button type="button" class="btn sm kakao" id="login">카카오 로그인</button></div>'; return; }
     if (!S.hist) { var hc = lsJSON(LS.hsc); if (hc && hc.r && hc.nick === S.nick) { S.hist = hc.r; S.histAt = 0; refreshHist(); } }   // 저장해 둔 기록을 먼저 보여 줌
     if (!S.hist) {
       $('view').innerHTML = '<div class="empty">⏳ 내 기록을 불러오는 중…</div>';
@@ -1249,7 +1249,7 @@
   });
   /* (1.16.0) 꼬들: 위 탭 = 꼬맨틀 · 꼬들 · 연습 · 순위 · 내 기록. 연습 · 내 기록은 안에서 '꼬맨틀 | 꼬들' 을 고름 (꼬들은 한 화면에 다 들어오게) */
   if (KODLE_ON) {
-    $('tabKodle').hidden = false; $('tabs').querySelector('[data-v="play"]').textContent = '🔤 꼬맨틀';
+    $('tabKodle').hidden = false; $('tabs').querySelector('[data-v="play"]').textContent = '꼬맨틀';
     setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { loadKodle().catch(function () {}); }); }, 3000);   // 한가할 때 꼬들 코드를 미리 받아 둠 → 탭을 누르면 바로 열림
     var _rp = renderPrac, _rh = renderHist;
     // (1.26.1) 연습 판은 입력할 때마다 일부만 다시 그려서 선택 줄(꼬맨틀 연습 | 꼬들 연습)이 계속 하나씩 늘던 것 — 붙이기 전에 있던 것을 지움

@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var VER = '2.3.3';
+  var VER = '2.3.4';
   if (window.JMB_GVER) JMB_GVER(VER, '#sbody');
   var C = window.MAPCORE;
   var CFG = window.JMB_CONFIG || {};
@@ -98,7 +98,7 @@
 
   function startLogin() {
     if (CFG.dev) {   // 내 PC 개발 서버: 카카오 대신 닉네임만 (dev/server.mjs 가 dev. 토큰을 받아 줌)
-      var n = prompt('개발용 로그인 — 회원 닉네임', myNick() || '테스터');
+      var n = window.prompt('개발용 로그인 — 회원 닉네임', myNick() || '테스터');   // 개발 중에만 (localhost)
       if (!n) return;
       lsSet(LS.auth, JSON.stringify({ token: 'dev.' + n.trim(), user: { nickname: n.trim(), admin: /운영/.test(n) } }));
       afterLoginChange();
@@ -120,8 +120,8 @@
   function onAcct() {
     var s = session();
     if (!s) return startLogin();
-    if (!myNick()) { if (confirm('잠만보에서 카카오 계정에 모임 닉네임을 먼저 연결해 주세요. 잠만보로 갈까요?')) location.href = ROOT; return; }
-    if (confirm(myNick() + ' 님으로 로그인돼 있어요.\n로그아웃할까요? (잠만보 앱도 함께 로그아웃돼요)')) { lsSet(LS.auth, null); afterLoginChange(); }
+    if (!myNick()) { JMB_ASK('잠만보로 갈까요?\n카카오 계정에 모임 닉네임을 먼저 연결해야 해요.', '잠만보로 가기', function () { location.href = ROOT; }); return; }
+    JMB_ASK('로그아웃할까요?\n지금 ' + myNick() + ' 님이에요. 잠만보 앱도 함께 로그아웃돼요.', '로그아웃', function () { lsSet(LS.auth, null); afterLoginChange(); });
   }
   function afterLoginChange() { renderAcct(); S.ver = ''; refresh(); renderDetail(); }
 
@@ -362,16 +362,16 @@
 
   function copyText(t, done) {
     var ok = function () { toast(done || '복사했어요'); };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, function () { prompt('복사하세요', t); });
-    else prompt('복사하세요', t);
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, function () { JMB_ASK('아래 글을 복사해 주세요', '', null, 0, t); });
+    else JMB_ASK('아래 글을 복사해 주세요', '', null, 0, t);
   }
   function share(p) {
     var url = location.origin + location.pathname + '#/p/' + encodeURIComponent(p.id);
     if (navigator.share) navigator.share({ title: p.name, text: p.name + (p.addr ? ' · ' + p.addr : ''), url: url }).catch(function () {});
     else copyText(url, '링크를 복사했어요');
   }
-  function hidePlace(p) {
-    if (!confirm('"' + p.name + '" 을(를) 지도에서 숨길까요?\n(운영진이 시트에서 되살릴 수 있어요)')) return;
+  function hidePlace(p, yes) {
+    if (yes !== true) return JMB_ASK('‘' + p.name + '’ 장소를 지도에서 숨길까요?\n모두에게 안 보여요. 운영진이 시트에서 되살릴 수 있어요.', '숨기기', function () { hidePlace(p, true); }, 1);
     api('mapHide', [p.id, token()]).then(function () {
       S.places = S.places.filter(function (x) { return x.id !== p.id; });
       delete S.byId[p.id];
@@ -840,7 +840,7 @@
     if (myNick()) return false;
     modal('<div class="mh"><h3>로그인이 필요해요</h3><button type="button" class="ibtn" data-act="mclose" aria-label="닫기">' + ico(I.close) + '</button></div>' +
       '<div class="mb"><p style="margin:0 0 14px">' + esc(what) + '은(는) 카카오로 로그인하고 모임 닉네임을 연결한 회원만 할 수 있어요.</p>' +
-      (s ? '<a class="go full" href="' + esc(ROOT) + '">잠만보에서 닉네임 연결하기</a>' : '<button type="button" class="go full" data-act="login">카카오로 로그인</button>') + '</div>');
+      (s ? '<a class="go full" href="' + esc(ROOT) + '">잠만보에서 닉네임 연결하기</a>' : '<button type="button" class="go full kakao" data-act="login">카카오로 로그인</button>') + '</div>');
     return true;
   }
 
@@ -1039,7 +1039,7 @@
 
   function onModalClick(e) {
     var t = e.target;
-    if (t.id === 'mbg') { if (!E || E.step === 'find' || confirm('입력한 내용을 버리고 닫을까요?')) { closeModal(); E = null; } return; }
+    if (t.id === 'mbg') { if (!E || E.step === 'find') { closeModal(); E = null; } else JMB_ASK('입력한 내용을 버리고 닫을까요?', '버리고 닫기', function () { closeModal(); E = null; }, 1); return; }
     var b = t.closest('[data-act],[data-tab],[data-res],[data-fcat],[data-alias],[data-vis],[data-look],[data-view],[data-poi]');
     if (!b) return;
     var act = b.getAttribute('data-act');

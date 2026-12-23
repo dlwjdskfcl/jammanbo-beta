@@ -4,7 +4,7 @@
  * 오늘 문제는 카카오 로그인한 회원이면 서버(Kodle.js)에 기록돼 점수가 꼬맨틀 주간 · 시즌 · 누적 점수에 더해짐 (정답은 서버가 확인). 연습 판 · 로그인 안 한 판은 이 기기에만 저장. */
 (function () {
   'use strict';
-  var VER = '1.21.2', TRIES = 6, LEN = 6, START = Date.UTC(2026, 10, 12), LOGMAX = 400;
+  var VER = '1.21.3', TRIES = 6, LEN = 6, START = Date.UTC(2026, 10, 12), LOGMAX = 400;
   if (window.JMB_GVER && document.documentElement.getAttribute('data-game') === 'kodle') JMB_GVER(VER);   // 꼬맨틀 안에서는 꼬맨틀 버전을 보여 줌
   var CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
   var KEY = 'jmb_kodle_v1' + SFX, KLOG = 'jmb_kodle_log' + SFX, KST = 'jmb_kodle_st' + SFX, KHELP = 'jmb_kodle_help', KAUTH = 'jmb_kakao_v2' + SFX;
@@ -273,7 +273,7 @@
     return m.win ? '<div class="pts">+' + base + '점 <small>(잠정)</small></div><div class="parts"><span class="chip">기록 확인 중…</span></div>' : '<p class="hint">기록 확인 중…</p>';
   }
   function bannerHTML() {
-    if (!token()) return '<div class="note">🔑 로그인하면 꼬들 점수가 <b>꼬맨틀 순위</b>에 합산돼요. <button type="button" class="btn sm pri" id="kdBnLogin">카카오 로그인</button></div>';
+    if (!token()) return '<div class="note">🔑 로그인하면 꼬들 점수가 <b>꼬맨틀 순위</b>에 합산돼요. <button type="button" class="btn sm pri kakao" id="kdBnLogin">카카오 로그인</button></div>';
     if (SV.clockOff && GM.play && !GM.play.done) return '<div class="note warn">⚠️ 이 기기의 날짜가 서버와 달라요 (서버 ' + esc(String(SV.today && SV.today.day || '').slice(5)) + '). 기기 날짜 · 시간을 \'자동\'으로 맞춘 뒤 다시 열어 주세요 — 지금은 다른 날 단어라 기록이 안 될 수 있어요.</div>';   // (1.19.2)
     if (SV.startErr && GM.play && !GM.play.done && !/먼저 끝내/.test(SV.startErr)) return '<div class="note warn">⚠️ 서버 연결이 불안정해요. 자동으로 다시 시도 중이에요 — 계속 안 되면 이 판은 이 기기에만 기록될 수 있어요.</div>';
     if (SV.err && SV.err !== 'list' && !SV.today && !SV.startErr && GM.play && !GM.play.done) return '<div class="note warn">⚠️ 서버 확인이 아직 안 됐어요 — 풀 수는 있고, 연결되면 이 판이 기록돼요. <button type="button" class="btn sm" id="kdSrvRetry">다시 확인</button></div>';   // (1.19.0)
@@ -292,18 +292,18 @@
   function resultHTML(m) {
     if (!m.done) return '';
     var emb = !!opt.embedded;
-    var more = m.prac ? '<button type="button" class="btn" id="kdNext">🔁 다른 문제</button>'
-      : emb ? '<button type="button" class="btn" data-go="rank">🏆 순위</button><button type="button" class="btn" data-go="prac" data-ks="kodle">🌱 연습</button>'
-      : '<button type="button" class="btn" id="kdGoPrac">🌱 연습</button><a class="btn" href="../semantle/">🔤 꼬맨틀</a>';
+    var more = m.prac ? '<button type="button" class="btn" id="kdNext">다른 문제</button>'
+      : emb ? '<button type="button" class="btn" data-go="rank">순위</button><button type="button" class="btn" data-go="prac" data-ks="kodle">연습</button>'
+      : '<button type="button" class="btn" id="kdGoPrac">연습</button><a class="btn" href="../semantle/">🔤 꼬맨틀</a>';
     return '<div class="kres"><div class="khead"><span class="em">' + (m.win ? '🎉' : '😵') + '</span><b>' + (m.win ? '정답이에요!' : '아쉬워요') + '</b></div>' +
       '<p class="ans">' + (m.win ? '<b>' + esc(m.aw) + '</b> — ' + m.guesses.length + '번 만에 맞혔어요' : '정답은 <b>' + esc(m.aw) + '</b> 였어요') + ' <small>(' + m.ans.split('').join(' ') + ')</small>' + (m.prac ? ' <small>· 연습(기록 없음)</small>' : '') + '</p>' +
-      (m.prac ? '' : scoreHTML(m) + tagsHTML(m) + courseHTML(m)) + '<div class="btns"><button type="button" class="btn pri" id="kdShare">📤 카톡으로 공유</button>' + (m.win ? '<button type="button" class="btn" id="kdBrag" title="몇 번 만에 풀었는지도 함께 공개돼요">🏅 자랑하기</button>' : '') + '' + more + '</div>' +
+      (m.prac ? '' : scoreHTML(m) + tagsHTML(m) + courseHTML(m)) + '<div class="btns"><button type="button" class="btn pri" id="kdShare">카톡으로 공유</button>' + (m.win ? '<button type="button" class="btn" id="kdBrag" title="몇 번 만에 풀었는지도 함께 공개돼요">자랑하기</button>' : '') + '' + more + '</div>' +
       (m.prac ? '' : '<p class="hint" style="text-align:center;margin:4px 0 0">다음 문제는 내일 00:00에 열려요</p>') + '</div>';
   }
   /** (1.12.0) 순서 잠금: 서버가 locked 라고 하면(2026-11-13~, 오늘 꼬맨틀을 아직 안 끝냄) 게임 대신 안내 */
   function lockHTML() {
     return '<div class="card next"><h3>🔒 꼬들은 꼬맨틀을 마친 뒤에 열려요</h3><p>오늘 코스는 <b>꼬맨틀 → 꼬들</b> 순서예요. 꼬맨틀을 끝내면(맞히든 포기하든) 꼬들이 열려요. 연습은 언제든 할 수 있어요.</p><div class="btns">' +
-      (opt.embedded ? '<button type="button" class="btn pri" data-go="play">🔤 꼬맨틀 하러 가기</button><button type="button" class="btn" data-go="prac" data-ks="kodle">🌱 꼬들 연습</button>' : '<a class="btn pri" href="../semantle/">🔤 꼬맨틀 하러 가기</a>') + '</div></div>';
+      (opt.embedded ? '<button type="button" class="btn pri" data-go="play">꼬맨틀 하러 가기</button><button type="button" class="btn" data-go="prac" data-ks="kodle">꼬들 연습</button>' : '<a class="btn pri" href="../semantle/">🔤 꼬맨틀 하러 가기</a>') + '</div></div>';
   }
   function gameHTML(which) {
     var m = GM[which];
@@ -340,7 +340,7 @@
   function histHTML() {
     var sv = SV.today && SV.today.stats, st = sv ? { played: sv.plays, wins: sv.wins, streak: sv.streak, best: sv.best, dist: sv.dist } : stats(), mx = Math.max.apply(null, st.dist.concat(1)), RA = rowsAll(), h = '';
     if (sv) h += '<div class="card"><h3>🏆 꼬들 점수 <small>꼬맨틀 순위에 합산</small></h3><div class="stats4"><div><b>' + sv.points + '</b><span>누적</span></div><div><b>' + sv.week + '</b><span>이번 주</span></div><div><b>' + sv.season + '</b><span>이번 시즌</span></div><div><b>' + sv.avg + '</b><span>평균 추측</span></div></div></div>';
-    else if (!token()) h += '<div class="note">🔑 로그인하면 점수 · 기록이 서버에 저장돼 기기를 바꿔도 이어져요. <button type="button" class="btn sm pri" id="kdBnLogin">카카오 로그인</button></div>';
+    else if (!token()) h += '<div class="note">🔑 로그인하면 점수 · 기록이 서버에 저장돼 기기를 바꿔도 이어져요. <button type="button" class="btn sm pri kakao" id="kdBnLogin">카카오 로그인</button></div>';
     h += '<div class="card"><h3>📊 내 꼬들 기록 <small>' + (sv ? '서버 기준' : '이 기기 기준') + '</small></h3><div class="stats4"><div><b>' + st.played + '</b><span>플레이</span></div><div><b>' + (st.played ? Math.round(st.wins / st.played * 100) : 0) + '%</b><span>정답률</span></div><div><b>' + st.streak + '</b><span>연속</span></div><div><b>' + st.best + '</b><span>최고 연속</span></div></div>' +
       '<div class="dist">' + st.dist.map(function (n, i) { return '<div><span style="width:14px">' + (i + 1) + '</span><i style="width:' + Math.max(8, n / mx * 100) + '%">' + n + '</i></div>'; }).join('') + '</div></div>';
     h += '<div class="card"><h3>📜 지난 판 <small>최근 ' + Math.min(RA.length, 50) + '개</small></h3>' + (RA.length ? RA.slice(0, 50).map(function (x) {
@@ -353,7 +353,7 @@
   function render(pop) {
     if (!host) return;
     if (opt.onHead) opt.onHead(nick(), ready ? subText() : '');
-    var tabs = opt.embedded ? '' : '<nav class="seg kdtabs" id="kdtabs">' + [['play', '🎯 오늘 꼬들'], ['prac', '🌱 연습'], ['hist', '📜 꼬들 기록']].map(function (t) { return '<button type="button" data-kv="' + t[0] + '"' + (t[0] === view ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>';
+    var tabs = opt.embedded ? '' : '<nav class="seg kdtabs" id="kdtabs">' + [['play', '오늘 꼬들'], ['prac', '연습'], ['hist', '꼬들 기록']].map(function (t) { return '<button type="button" data-kv="' + t[0] + '"' + (t[0] === view ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>';
     if (!ready) { host.innerHTML = tabs + '<div class="card"><div class="empty">' + (loadErr ? '단어 목록을 불러오지 못했어요. 새로고침해 주세요' : '⏳ 단어를 불러오는 중…') + '</div></div>'; return; }
     KX = !!opt.embedded && document.documentElement.classList.contains('xl');
     host.innerHTML = tabs + (view === 'hist' ? histHTML() : gameHTML(view));

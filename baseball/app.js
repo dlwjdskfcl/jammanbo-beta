@@ -4,7 +4,7 @@
  * 연습 판은 이 기기에서 무작위 숫자로(기록 없음). */
 (function () {
   'use strict';
-  var VER = '1.0.1', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
+  var VER = '1.0.2', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
   var CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
   var KEY = 'jmb_bb_v1' + SFX, KMEMO = 'jmb_bb_memo' + SFX, KPLOG = 'jmb_bb_plog' + SFX, KHELP = 'jmb_bb_help', KAUTH = 'jmb_kakao_v2' + SFX;
   var API = CFG.api || '', ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -128,17 +128,17 @@
   function resultHTML(m) {
     if (!m.done) return '';
     var emb = !!opt.embedded;
-    var more = m.prac ? '<button type="button" class="btn" id="bbNext">🔁 다른 문제</button>'
-      : emb ? '<button type="button" class="btn" data-go="rank">🏆 순위</button><button type="button" class="btn" data-go="prac" data-ks="bb">🌱 연습</button>'
-      : '<button type="button" class="btn" data-kv="prac">🌱 연습</button><a class="btn" href="../semantle/">🔤 꼬맨틀</a>';
+    var more = m.prac ? '<button type="button" class="btn" id="bbNext">다른 문제</button>'
+      : emb ? '<button type="button" class="btn" data-go="rank">순위</button><button type="button" class="btn" data-go="prac" data-ks="bb">연습</button>'
+      : '<button type="button" class="btn" data-kv="prac">연습</button><a class="btn" href="../semantle/">🔤 꼬맨틀</a>';
     return '<div class="kres"><div class="khead"><span class="em">' + (m.win ? '🎉' : '😵') + '</span><b>' + (m.win ? '정답이에요!' : '아쉬워요') + '</b></div>' +
       '<p class="ans">' + (m.win ? '<b>' + esc(m.ans) + '</b> — ' + m.g.length + '번 만에 맞혔어요' : '정답은 <b>' + esc(m.ans) + '</b> 였어요') + (m.prac ? ' <small>· 연습(기록 없음)</small>' : '') + '</p>' +
-      (m.prac ? '' : scoreHTML(m)) + '<div class="btns">' + (m.prac ? '' : '<button type="button" class="btn pri" id="bbShare">📤 카톡으로 공유</button>') + more + '</div>' +
+      (m.prac ? '' : scoreHTML(m)) + '<div class="btns">' + (m.prac ? '' : '<button type="button" class="btn pri" id="bbShare">카톡으로 공유</button>') + more + '</div>' +
       (m.prac ? '' : '<p class="hint" style="text-align:center;margin:4px 0 0">다음 문제는 내일 00:00에 열려요</p>') + '</div>';
   }
   function noteHTML() {
     var t = SV.today;
-    if (!token() || (t && t.loginRequired)) return '<div class="note">🔑 오늘 문제는 <b>로그인한 회원</b>만 풀 수 있어요 — 점수가 꼬맨틀 순위에 합산돼요. <button type="button" class="btn sm pri" id="bbLogin">카카오 로그인</button> <button type="button" class="btn sm" data-kv="prac">🌱 연습하기</button></div>';
+    if (!token() || (t && t.loginRequired)) return '<div class="note">🔑 오늘 문제는 <b>로그인한 회원</b>만 풀 수 있어요 — 점수가 꼬맨틀 순위에 합산돼요. <button type="button" class="btn sm pri kakao" id="bbLogin">카카오 로그인</button> <button type="button" class="btn sm" data-kv="prac">연습하기</button></div>';
     if (SV.err && !t) return '<div class="note warn">⚠️ 서버 확인이 안 됐어요 (' + esc(SV.err) + '). <button type="button" class="btn sm" id="bbRetry">다시 확인</button></div>';
     if (!t) return '<div class="note">⏳ 오늘 문제를 확인하는 중…</div>';
     if (t.day && t.day !== kstDay()) return '<div class="note warn">⚠️ 이 기기의 날짜가 서버와 달라요 (서버 ' + esc(String(t.day).slice(5)) + '). 날짜 · 시간을 \'자동\'으로 맞춰 주세요.</div>';
@@ -154,7 +154,7 @@
   }
   function histHTML() {
     var t = SV.today, st = t && t.stats, h = '';
-    if (!token() || !t || t.loginRequired) h += '<div class="note">🔑 로그인하면 숫자야구 기록 · 점수가 서버에 저장돼요. <button type="button" class="btn sm pri" id="bbLogin">카카오 로그인</button></div>';
+    if (!token() || !t || t.loginRequired) h += '<div class="note">🔑 로그인하면 숫자야구 기록 · 점수가 서버에 저장돼요. <button type="button" class="btn sm pri kakao" id="bbLogin">카카오 로그인</button></div>';
     if (st) {
       var mx = Math.max.apply(null, st.dist.concat(1));
       h += '<div class="card"><h3>🏆 숫자야구 점수 <small>꼬맨틀 순위에 합산</small></h3><div class="stats4"><div><b>' + st.points + '</b><span>누적</span></div><div><b>' + st.week + '</b><span>이번 주</span></div><div><b>' + st.season + '</b><span>이번 시즌</span></div><div><b>' + st.avg + '</b><span>평균 추측</span></div></div></div>';
@@ -171,7 +171,7 @@
   function render(pop) {
     if (!host) return;
     if (opt.onHead) opt.onHead(nick(), view === 'play' ? '오늘의 숫자야구' : view === 'prac' ? '기록 없는 연습 판' : '지난 판 · 점수');
-    var tabs = opt.embedded ? '' : '<nav class="seg kdtabs">' + [['play', '🎯 오늘 문제'], ['prac', '🌱 연습'], ['hist', '📜 내 기록']].map(function (t) { return '<button type="button" data-kv="' + t[0] + '"' + (t[0] === view ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>';
+    var tabs = opt.embedded ? '' : '<nav class="seg kdtabs">' + [['play', '오늘 문제'], ['prac', '연습'], ['hist', '내 기록']].map(function (t) { return '<button type="button" data-kv="' + t[0] + '"' + (t[0] === view ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>';
     if (view === 'prac' && !GM.prac) GM.prac = newPrac();
     host.innerHTML = tabs + (view === 'hist' ? histHTML() : gameHTML(view));
     if (pop) { var r = host.querySelector('tr.pop'); if (r && r.scrollIntoView) try { r.scrollIntoView({ block: 'nearest' }); } catch (e) {} }

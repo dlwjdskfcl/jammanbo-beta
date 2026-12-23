@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -82,18 +82,18 @@
   function rosterCard(title, min) {
     var on = selNames().length;
     return '<div class="card"><h3>' + esc(title) + ' <small>' + on + '명 선택 / 명단 ' + ROSTER.length + '명</small></h3>' +
-      '<div class="addrow"><input class="in" id="nameIn" maxlength="12" autocomplete="off" placeholder="이름 입력 후 추가" enterkeyhint="done"><button type="button" class="btn pri" data-act="addName">추가</button></div>' +
+      '<div class="addrow"><input class="in" id="nameIn" aria-label="이름" maxlength="12" autocomplete="off" placeholder="이름 입력 후 추가" enterkeyhint="done"><button type="button" class="btn pri" data-act="addName">추가</button></div>' +
       (ROSTER.length ? '<div class="chips">' + ROSTER.map(function (n) {
         return '<span class="chip' + (OPT.sel[n] === false ? '' : ' on') + '" data-act="tog" data-n="' + esc(n) + '" role="button" tabindex="0">' + av(n, 26) + '<span class="nm">' + esc(n) + '</span><button type="button" class="x" data-act="rm" data-n="' + esc(n) + '" aria-label="' + esc(n) + ' 빼기">✕</button></span>';
       }).join('') + '</div><p class="hint">이름을 누르면 이번에 하는 사람으로 켜고 꺼요 · ✕ 는 명단에서 빼기' + (min ? ' · 최소 ' + min + '명' : '') + '</p>'
         : '<div class="empty">아직 명단이 없어요. 이름을 추가하거나 아래에서 불러오세요.</div>') +
-      '<div class="row" style="margin-top:8px">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">📅 최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
-      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">👥 회원에서 고르기</button>' : '') +
+      '<div class="row" style="margin-top:8px">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
+      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">회원에서 고르기</button>' : '') +
       (ROSTER.length ? '<button type="button" class="btn sm" data-act="selAll">전체 켜기</button>' : '') + '</div></div>';
   }
   function memSheet() {
     var q = UI.memQ, list = CLUB.members.filter(function (m) { return koMatch(m, q); }).slice(0, 80);
-    sheet('<h2>회원에서 고르기</h2><input class="in" id="memQ" placeholder="이름 · 초성 검색 (예: ㅎㅈ)" value="' + esc(q) + '" autocomplete="off">' +
+    sheet('<h2>회원에서 고르기</h2><input class="in" id="memQ" aria-label="회원 검색" placeholder="이름 · 초성 검색 (예: ㅎㅈ)" value="' + esc(q) + '" autocomplete="off">' +
       '<div style="margin-top:8px">' + (list.map(function (m) { var has = ROSTER.indexOf(m) >= 0; return '<button type="button" class="mem' + (has ? ' on' : '') + '" data-act="memTog" data-n="' + esc(m) + '">' + av(m, 26) + '<span>' + esc(m) + '</span>' + (has ? '<span class="ck">✓</span>' : '') + '</button>'; }).join('') || '<div class="empty">검색 결과가 없어요</div>') + '</div>' +
       '<div class="btns"><button type="button" class="btn pri" data-act="close">닫기</button></div>');
     var inp = $('memQ'); if (inp) { inp.addEventListener('input', function () { UI.memQ = inp.value; var pos = inp.selectionStart; memSheet(); var n = $('memQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }); }
@@ -119,9 +119,9 @@
     var n = selNames().length;
     return rosterCard('같이 하는 사람', 2) +
       '<div class="card"><h3>점수판 만들기</h3>' +
-      '<div class="lab">게임 이름 <span style="font-weight:500;color:var(--muted)">(선택)</span></div><input class="in" id="gameIn" maxlength="24" autocomplete="off" placeholder="예: 카탄, 스플렌더" value="' + esc(OPT.game) + '">' +
+      '<div class="lab">게임 이름 <span style="font-weight:500;color:var(--muted)">(선택)</span></div><input class="in" id="gameIn" aria-label="게임 이름" maxlength="24" autocomplete="off" placeholder="예: 카탄, 스플렌더" value="' + esc(OPT.game) + '">' +
       '<div class="lab">이기는 방식</div><div class="seg"><button type="button" data-act="dir" data-v="high" class="' + (OPT.dir === 'low' ? '' : 'on') + '">점수가 높을수록 승리</button><button type="button" data-act="dir" data-v="low" class="' + (OPT.dir === 'low' ? 'on' : '') + '">낮을수록 승리</button></div>' +
-      '<div class="lab">목표 점수 <span style="font-weight:500;color:var(--muted)">(선택 — 넘으면 표시해 줘요)</span></div><input class="in" id="tgtIn" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="예: 10, 100" value="' + esc(OPT.target) + '">' +
+      '<div class="lab">목표 점수 <span style="font-weight:500;color:var(--muted)">(선택 — 넘으면 표시해 줘요)</span></div><input class="in" id="tgtIn" aria-label="목표 점수" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="예: 10, 100" value="' + esc(OPT.target) + '">' +
       '<div class="btns"><button type="button" class="btn pri xl" data-act="sbStart"' + (n >= 2 && n <= MAXSB ? '' : ' disabled') + '>' + (n < 2 ? '두 명 이상 켜 주세요' : n > MAXSB ? '최대 ' + MAXSB + '명까지예요' : '점수판 시작 (' + n + '명)') + '</button></div></div>' + recentHist();
   }
   function entRows() {
@@ -142,14 +142,14 @@
         return '<div class="rk' + (lead ? ' lead' : '') + '">' + (has && rk[i] <= 3 ? '<span class="m">' + medal[rk[i] - 1] + '</span>' : '') + av(SB.players[i], 34) + '<div class="nm">' + esc(SB.players[i]) + '</div><div class="tot">' + fmt(tot[i]) + '</div>' + (tg && tot[i] >= SB.target ? '<div class="tg">🎯 목표 도달</div>' : '') + '</div>';
       }).join('') + '</div></div>';
     h += '<div class="card"><h3>라운드 ' + (SB.rows.length + 1) + ' 점수 <small>비워 두면 0점</small></h3>' + entRows() +
-      '<div class="btns"><button type="button" class="btn pri xl" data-act="commit">✔ 라운드 저장</button></div></div>';
+      '<div class="btns"><button type="button" class="btn pri xl" data-act="commit">라운드 저장</button></div></div>';
     if (has) {
       h += '<div class="card"><h3>라운드별 점수 <span class="sp"></span><button type="button" class="btn sm" data-act="undo">↩ 마지막 라운드 지우기</button></h3><div class="tblwrap"><table class="tbl"><thead><tr><th></th>' +
         SB.players.map(function (n) { return '<th>' + esc(n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         SB.rows.map(function (r, ri) { return '<tr><td class="r">' + (ri + 1) + '</td>' + SB.players.map(function (n, c) { var v = num(r[c]); return '<td class="' + (v < 0 ? 'neg' : '') + '"><button type="button" data-act="edit" data-r="' + ri + '" data-c="' + c + '" aria-label="' + (ri + 1) + '라운드 ' + esc(n) + ' ' + fmt(v) + '점 고치기">' + fmt(v) + '</button></td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody><tfoot><tr><td class="r">합</td>' + tot.map(function (v) { return '<td>' + fmt(v) + '</td>'; }).join('') + '</tr></tfoot></table></div><p class="hint">점수를 누르면 고치거나 그 라운드를 지울 수 있어요</p></div>';
     }
-    h += '<div class="btns"><button type="button" class="btn" data-act="finish"' + (has ? '' : ' disabled') + '>🏁 점수판 끝내기</button><button type="button" class="btn bad" data-act="sbReset">새로 시작 (지우기)</button></div>';
+    h += '<div class="btns"><button type="button" class="btn" data-act="finish"' + (has ? '' : ' disabled') + '>점수판 끝내기</button><button type="button" class="btn bad" data-act="sbReset">새로 시작 (지우기)</button></div>';
     return h;
   }
   function sbStart() {
@@ -179,7 +179,7 @@
     sheet('<h2>🏁 ' + esc(SB.game || '보드게임') + ' 결과</h2>' +
       '<p style="margin:0 0 8px">🎉 <b>' + win.map(function (x) { return esc(x.n); }).join(' · ') + '</b> 님 승리! (' + SB.rows.length + '라운드)</p>' +
       '<div class="hist">' + res.map(function (x) { return '<div class="h">' + av(x.n, 24) + '<b>' + (x.r <= 3 ? medal[x.r - 1] : x.r + '위') + ' ' + esc(x.n) + '</b><small style="font-size:15px;color:var(--ink);font-weight:800">' + fmt(x.s) + '점</small></div>'; }).join('') + '</div>' +
-      '<div class="btns"><button type="button" class="btn" data-act="copyRes">📋 결과 복사</button><button type="button" class="btn pri" data-act="saveEnd">저장하고 끝내기</button></div>' +
+      '<div class="btns"><button type="button" class="btn" data-act="copyRes">결과 복사</button><button type="button" class="btn pri" data-act="saveEnd">저장하고 끝내기</button></div>' +
       '<div class="btns"><button type="button" class="btn" data-act="close">계속 하기</button></div>');
     FX.confetti({ count: 90, duration: 1800 });
   }
@@ -210,10 +210,10 @@
       '<div class="lab">종류</div><div class="seg">' + [4, 6, 8, 10, 12, 20].map(function (s) { return '<button type="button" data-act="ds" data-v="' + s + '" class="' + (OPT.s === s ? 'on' : '') + '">d' + s + '</button>'; }).join('') + '</div>' +
       '<div class="dice" id="diceBox">' + (d ? d.map(function (v) { return dieHtml(v, UI.dsides || OPT.s, UI.rolling); }).join('') : '<div class="empty">아래 버튼을 눌러 굴려 보세요</div>') + '</div>' +
       (d && OPT.n > 1 && !UI.rolling ? '<div class="sum">합계 <b>' + sum + '</b></div>' : '') +
-      '<div class="btns"><button type="button" class="btn pri xl" data-act="roll"' + (UI.rolling ? ' disabled' : '') + '>🎲 굴리기</button></div></div>' +
+      '<div class="btns"><button type="button" class="btn pri xl" data-act="roll"' + (UI.rolling ? ' disabled' : '') + '>굴리기</button></div></div>' +
       '<div class="card"><h3>🪙 동전 던지기 <small>앞 ' + cn.h + ' · 뒤 ' + cn.t + '</small></h3>' +
       '<div class="coin' + (UI.coin && UI.coin.anim ? ' flip' : '') + '" id="coin">' + (UI.coin ? (UI.coin.anim ? '?' : UI.coin.v) : '🪙') + '</div>' +
-      '<div class="btns"><button type="button" class="btn pri xl" data-act="flip"' + (UI.coin && UI.coin.anim ? ' disabled' : '') + '>🪙 던지기</button></div>' +
+      '<div class="btns"><button type="button" class="btn pri xl" data-act="flip"' + (UI.coin && UI.coin.anim ? ' disabled' : '') + '>던지기</button></div>' +
       '<div class="btns"><button type="button" class="btn sm" data-act="coinReset">횟수 지우기</button></div></div>';
   }
   function roll() {
@@ -237,7 +237,7 @@
   var TC = ['var(--t0)', 'var(--t1)', 'var(--t2)', 'var(--t3)'], TN = ['🔵 파랑팀', '🔴 빨강팀', '🟢 초록팀', '🟡 노랑팀'];
   function viewTeam() {
     var n = selNames().length, m = OPT.tmode, need = m === 'team' ? OPT.teams : 2;
-    var h = '<div class="card"><h3>무엇을 할까요?</h3><div class="seg">' + [['team', '👥 팀 나누기'], ['order', '🔢 순서 정하기'], ['pick', '👆 한 명 뽑기']].map(function (x) { return '<button type="button" data-act="tmode" data-v="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    var h = '<div class="card"><h3>무엇을 할까요?</h3><div class="seg">' + [['team', '팀 나누기'], ['order', '순서 정하기'], ['pick', '한 명 뽑기']].map(function (x) { return '<button type="button" data-act="tmode" data-v="' + x[0] + '" class="' + (m === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       (m === 'team' ? '<div class="lab">팀 수</div><div class="seg">' + [2, 3, 4].map(function (k) { return '<button type="button" data-act="tn" data-v="' + k + '" class="' + (OPT.teams === k ? 'on' : '') + '">' + k + '팀</button>'; }).join('') + '</div>' : '') +
       '<div class="btns"><button type="button" class="btn pri xl" data-act="go"' + (n >= need && !UI.spin ? '' : ' disabled') + '>' + (n < need ? need + '명 이상 켜 주세요' : m === 'team' ? '팀 나누기' : m === 'order' ? '순서 섞기' : '뽑기!') + '</button></div></div>';
     h += resultHtml();
@@ -245,8 +245,8 @@
   }
   function resultHtml() {
     var R = UI.res; if (!R) return '';
-    if (R.kind === 'team') return '<div class="card"><h3>👥 팀 결과 <span class="sp"></span><button type="button" class="btn sm" data-act="go">🔀 다시 섞기</button></h3><div class="teams">' + R.teams.map(function (t, i) { return '<div class="tm" style="--c:' + TC[i] + '"><h4>' + TN[i] + ' · ' + t.length + '명</h4>' + t.map(function (n) { return '<div class="p">' + av(n, 26) + '<span>' + esc(n) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div><div class="btns"><button type="button" class="btn" data-act="copyTeam">📋 결과 복사</button></div></div>';
-    if (R.kind === 'order') return '<div class="card"><h3>🔢 순서 <span class="sp"></span><button type="button" class="btn sm" data-act="go">🔀 다시 섞기</button></h3><ol class="ord">' + R.list.map(function (n, i) { return '<li><i>' + (i + 1) + '</i>' + av(n, 26) + '<span>' + esc(n) + '</span></li>'; }).join('') + '</ol><div class="btns"><button type="button" class="btn" data-act="copyTeam">📋 결과 복사</button></div></div>';
+    if (R.kind === 'team') return '<div class="card"><h3>👥 팀 결과 <span class="sp"></span><button type="button" class="btn sm" data-act="go">다시 섞기</button></h3><div class="teams">' + R.teams.map(function (t, i) { return '<div class="tm" style="--c:' + TC[i] + '"><h4>' + TN[i] + ' · ' + t.length + '명</h4>' + t.map(function (n) { return '<div class="p">' + av(n, 26) + '<span>' + esc(n) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div><div class="btns"><button type="button" class="btn" data-act="copyTeam">결과 복사</button></div></div>';
+    if (R.kind === 'order') return '<div class="card"><h3>🔢 순서 <span class="sp"></span><button type="button" class="btn sm" data-act="go">다시 섞기</button></h3><ol class="ord">' + R.list.map(function (n, i) { return '<li><i>' + (i + 1) + '</i>' + av(n, 26) + '<span>' + esc(n) + '</span></li>'; }).join('') + '</ol><div class="btns"><button type="button" class="btn" data-act="copyTeam">결과 복사</button></div></div>';
     return '<div class="card pick' + (R.spin ? ' spin' : '') + '">' + av(R.name, 64) + '<div class="big">' + esc(R.name) + (R.spin ? '' : ' 님!') + '</div>' + (R.spin ? '<p class="hint">누구일까요…</p>' : '<div class="btns"><button type="button" class="btn" data-act="go">다시 뽑기</button></div>') + '</div>';
   }
   function runTeam() {
@@ -319,7 +319,7 @@
     if (a === 'finish') return finishSheet();
     if (a === 'copyRes') { var tot = totals(), rk = ranks(tot); return copyText(resultText(SB.players.map(function (nm, i) { return { n: nm, s: tot[i], r: rk[i] }; }).sort(function (x, y) { return x.r - y.r; })), '결과를 복사했어요 — 단톡방에 붙여넣어 주세요'); }
     if (a === 'saveEnd') return saveEnd();
-    if (a === 'sbReset') { if (!confirm('점수를 모두 지우고 처음부터 할까요?')) return; SB = null; saveSB(); UI.draft = []; render(); return; }
+    if (a === 'sbReset') { JMB_ASK('처음부터 다시 할까요?\n적어 둔 점수가 모두 지워져요.', '점수 지우기', function () { SB = null; saveSB(); UI.draft = []; render(); }, 1); return; }
     if (a === 'dn') { if (UI.rolling) return; OPT.n = +v; saveOpt(); UI.dice = null; render(); return; }
     if (a === 'ds') { if (UI.rolling) return; OPT.s = +v; saveOpt(); UI.dice = null; render(); return; }
     if (a === 'roll') return roll();

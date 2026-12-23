@@ -21,8 +21,8 @@
 })();
 </script>
 <title>잠만보 보드게임 모임</title>
-<meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F4F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1318" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -30,12 +30,13 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://kauth.kakao.com">
 <style>
- html,body{margin:0;height:100%;background:#f2f4f6;color:#191f28;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
- @media (prefers-color-scheme: dark){html,body{background:#101217;color:#f2f4f6}}
- #boot{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;padding:0 16px;text-align:center}
+ html,body{margin:0;height:100%;background:#F3F4F7;color:#151A21;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+ @media (prefers-color-scheme: dark){html,body{background:#0F1318;color:#EAEDF1}}
+ #boot{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;padding:0 16px;text-align:center}
  #boot img{width:64px;height:64px;border-radius:16px}
- #boot .msg{font-size:14px;color:#5f6b7a;letter-spacing:-.01em}
- #boot button{font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:0;background:#3b5bdb;color:#fff;cursor:pointer}
+ #boot .msg{font-size:.875rem;line-height:1.5715;color:#515761}
+ @media (prefers-color-scheme: dark){#boot .msg{color:#ADB3BC}}
+ #boot button{font:600 1rem/1.375 inherit;font-family:inherit;min-height:48px;padding:8px 24px;border-radius:8px;border:1px solid #787F8A;background:none;color:inherit;cursor:pointer}
 </style>
 <script src="config.js"></script>
 <script>
@@ -200,8 +201,8 @@ function boot(shell) {
       '<script src="auth.js?v=' + v + '" defer><\/script>'
     : '';
   var head =
-    '<meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">' +
-    '<meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)">' +
+    '<meta name="theme-color" content="#F3F4F7" media="(prefers-color-scheme: light)">' +
+    '<meta name="theme-color" content="#0F1318" media="(prefers-color-scheme: dark)">' +
     '<link rel="manifest" href="manifest.webmanifest">' +
     '<link rel="icon" type="image/png" href="icon-192.png">' +
     '<link rel="apple-touch-icon" href="apple-touch-icon.png">' +

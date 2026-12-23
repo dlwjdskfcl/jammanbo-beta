@@ -7,7 +7,7 @@
   var S = window.JMB_SND;
   if (!S) return;
   var $ = function (id) { return document.getElementById(id); };
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || null;
   var KEYS = '1234567890QWERTYUIOPASDFGHJKLZXCVBNM';
@@ -290,8 +290,9 @@
     editing.name = ($('eName').value.trim() || editing.name).slice(0, 20); editing.loop = $('eLoop').checked; if (on) editing.emoji = on.getAttribute('data-e');
     DB.put(editing).then(function () { closeSheet('editBg'); loadMine(); });
   };
-  $('eDel').onclick = function () {
-    if (!editing || !confirm('"' + editing.name + '" 을(를) 지울까요?')) return;
+  $('eDel').onclick = function del(e, yes) {
+    if (!editing) return;
+    if (!yes) return JMB_ASK('‘' + editing.name + '’ 소리를 지울까요?\n이 기기에서 지워지고 되살릴 수 없어요.', '지우기', function () { del(null, true); }, 1);
     if (curFile && curFile.id === editing.id) { S.bgm.stop(0.5); curFile = null; updDock(); }
     delete BUF[editing.id];
     DB.del(editing.id).then(function () { closeSheet('editBg'); loadMine(); toast('지웠어요'); });

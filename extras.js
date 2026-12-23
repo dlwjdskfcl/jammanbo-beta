@@ -64,41 +64,23 @@ function run(ROOT) {
   st.textContent =
     '.card:has(#openA2hs){display:none!important}' +
     '.jmb-tichu-btn{white-space:nowrap}' +
-    /* 홈 미니게임 */
-    '.card.gbox{padding:6px 8px 18px}' +
-    '.gday{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:14px;text-decoration:none;color:inherit}' +
-    '.gday:hover{background:var(--fill)}' +
+    /* 홈 미니게임 · 메뉴의 뼈대만 — 색 · 글자 · 간격은 theme.css 9번 */
+    '.gday{display:flex;align-items:center;text-decoration:none;color:inherit}' +
     '.gday .tx{flex:1;min-width:0}' +
-    '.gday b{display:block;font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.4}' +
-    '.gday small{display:block;font-size:13.5px;line-height:1.45;color:var(--muted)}' +
-    '.gday .go{font-size:22px;line-height:1;color:var(--muted)}' +
-    '.gbox .ic{width:48px;height:48px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;flex:none;transition:transform .12s}' +
-    '.gapps{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:16px 2px;margin:0 4px}' +
-    '.gday+.gapps{margin:4px 12px 0;padding-top:18px;border-top:1px solid var(--line)}' +
-    '.gapp{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit}' +
-    '.gapp:active .ic,.gday:active .ic{transform:scale(.94)}' +
-    '.gapp b{margin-top:8px;font-size:12.5px;font-weight:500;line-height:1.35;color:var(--ink2);letter-spacing:-.02em}' +
-    '@media(max-width:350px){.gapp .ic{width:42px;height:42px;border-radius:13px}.gapp .dot{margin-left:14px!important}}' +
-    '.gapp small{font-size:11px;line-height:1.35;color:var(--muted)}' +
-    '.gapp .dot{position:absolute;top:-3px;left:50%;margin-left:17px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--surface)}' +
-    /* 미니게임 메뉴 */
-    '.jmb-mini-menu{position:fixed;z-index:60;min-width:250px;max-width:calc(100vw - 24px);background:var(--surface,#fff);color:var(--ink,#191f28);border:1px solid var(--line,#e5e8ee);border-radius:16px;' +
-      'box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px;transform-origin:top right;animation:jmbMenuIn .16s cubic-bezier(.2,1,.3,1) both;' +
-      'overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
-    '@keyframes jmbMenuIn{from{opacity:0;transform:scale(.92) translateY(-6px)}}' +
-    '.jmb-mini-menu .hd{font-size:12px;font-weight:700;color:var(--muted,#8b95a1);padding:6px 10px 4px}' +
-    '.jmb-mini-menu a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;text-decoration:none;color:inherit}' +
-    '.jmb-mini-menu a:hover,.jmb-mini-menu a:focus-visible{background:var(--surface2,#f2f4f7);outline:0}' +
-    '.jmb-mini-menu .ic{width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;flex:none}' +
-    '.jmb-mini-menu b{display:block;font-size:15px;letter-spacing:-.02em}' +
-    '.jmb-mini-menu small{display:block;font-size:12.5px;color:var(--muted,#8b95a1);font-weight:500;margin-top:1px}' +
-    '.jmb-mini-btn[aria-expanded="true"]{background:var(--surface2,#f2f4f7)!important}' +
-    'html.xl .jmb-mini-btn[aria-expanded="true"],html.xl .jmb-mini-btn[aria-expanded="true"] *{color:var(--ink,#191f28)!important}' +   // 오피스 모드는 머리글 단추 글자가 흰색 → 열렸을 때(밝은 바탕)만 진하게
-    '.jmb-ext{font-size:.8em;opacity:.55;font-weight:600}' +
-    '.jmb-soon{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:#e9b44c;color:#2c1d06;vertical-align:2px;letter-spacing:0;white-space:nowrap}' +
-    '.jmb-new{display:inline-block;font-size:10px;font-weight:800;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;vertical-align:2px;letter-spacing:0}' +
-    '.jmb-adm{display:inline-block;font-size:10.5px;font-weight:800;padding:0 6px;border-radius:999px;background:var(--surface2,#f2f4f7);color:var(--muted,#8b95a1);vertical-align:2px;letter-spacing:0}' +
-    '@media (prefers-color-scheme: dark){.jmb-mini-menu{box-shadow:0 12px 32px rgba(0,0,0,.55)}}' +
+    '.gday b,.gday small,.jmb-mini-menu b,.jmb-mini-menu small{display:block}' +
+    '.gday small,.gapp small,.jmb-mini-menu small,.jmb-mini-menu .hd{color:var(--muted)}' +
+    '.gbox .ic{width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;flex:none}' +
+    '.gapps{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}' +
+    '.gday+.gapps{border-top:1px solid var(--line)}' +
+    '.gapp{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit}' +
+    '.jmb-mini-menu{position:fixed;z-index:60;min-width:280px;max-width:calc(100vw - 24px);background:var(--surface,#fff);color:var(--ink,#151a21);border:1px solid var(--line,#d9dde2);' +
+      'animation:jmbMenuIn .2s cubic-bezier(.2,0,0,1) both;overflow-y:auto;overscroll-behavior:contain}' +
+    '@keyframes jmbMenuIn{from{opacity:0;transform:translateY(-8px)}}' +
+    '.jmb-mini-menu a{display:flex;align-items:center;text-decoration:none;color:inherit}' +
+    '.jmb-mini-menu a:hover{background:var(--surface2)}.jmb-mini-menu a:active{background:var(--line)}.jmb-mini-menu a:focus-visible{outline-offset:-2px}' +
+    '.jmb-mini-menu .ic{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex:none}' +
+    'html.xl .jmb-mini-btn[aria-expanded="true"],html.xl .jmb-mini-btn[aria-expanded="true"] *{color:#fff!important}' +
+    '.jmb-ext{font-weight:400}.jmb-new,.jmb-soon,.jmb-adm{display:inline-block;white-space:nowrap}' +
     '@media (prefers-reduced-motion: reduce){.jmb-mini-menu{animation:none}}';
   function isDark() { return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches; }
   document.head.appendChild(st);
@@ -246,9 +228,9 @@ function run(ROOT) {
     box.innerHTML = '<h2>미니게임</h2><div class="card gbox">' +
       (day ? '<a class="gday" ' + attrs(day) + '>' + ic(day) + '<span class="tx"><b>오늘의 ' + esc_(day.name) + '</b><small>' + esc_(day.desc) + '</small></span><span class="go" aria-hidden="true">›</span></a>' : '') +
       (n ? '<div class="gapps" style="--cols:' + (n <= 5 ? n : n === 6 ? 3 : 4) + '">' + apps.map(function (g) {
-        var who = g.soon || (g.dev ? '개발자' : g.admin ? '운영진' : '');
-        return '<a class="gapp" ' + attrs(g) + ' title="' + esc_(g.desc) + '">' + ic(g) + (!g.soon && g.isNew && g.isNew >= TODAY_ ? '<i class="dot" role="img" aria-label="새 게임"></i>' : '') +
-          '<b>' + esc_(g.name) + (g.ext ? ' ↗' : '') + '</b>' + (who ? '<small>' + esc_(who) + '</small>' : '') + '</a>';
+        var isNew = !g.soon && g.isNew && g.isNew >= TODAY_, who = g.soon || (g.dev ? '개발자' : g.admin ? '운영진' : '');
+        return '<a class="gapp" ' + attrs(g) + ' title="' + esc_(g.desc) + '">' + ic(g) + 
+          '<b>' + esc_(g.name) + (g.ext ? ' ↗' : '') + '</b>' + (isNew ? '<small class="jmb-new">NEW</small>' : who ? '<small>' + esc_(who) + '</small>' : '') + '</a>';
       }).join('') + '</div>' : '') + '</div>';
     var spot = document.getElementById('homeGames'), tiles = view.querySelector('.tiles');   // 자리는 화면 코드(vHome)가 정해 둠, 예전 화면 코드면 숫자 타일 뒤
     if (spot) spot.appendChild(box);

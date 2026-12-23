@@ -9,7 +9,7 @@
   var C = window.BingoCore;
   if (!C) return;
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {}, capture: function () { return Promise.reject(new Error('이미지 도구를 불러오지 못했어요')); } };
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -167,7 +167,7 @@
       '<button type="button" class="mode" data-act="go" data-v="duelSetup"><span class="ic">🔢</span><span><b>직접 고르는 빙고</b><small>1~25 를 내 마음대로 놓고 번갈아 부르기 · AI 대결</small></span></button>' +
       '<button type="button" class="mode" data-act="go" data-v="topicSetup"><span class="ic">💬</span><span><b>주제 빙고</b><small>보드게임 제목 · 사람 찾기 · 직접 만든 낱말</small></span></button>' +
       '</div>' + statsHtml() +
-      (window.JMB_ARCADE ? '<div class="btns"><button type="button" class="btn" id="arcRank">🏆 모임 랭킹 <small style="font-weight:500;opacity:.7">어려움 AI 연승 · 빠른 빙고</small></button></div>' : '') +
+      (window.JMB_ARCADE ? '<div class="btns"><button type="button" class="btn" id="arcRank">모임 랭킹 <small style="font-weight:500;opacity:.7">어려움 AI 연승 · 빠른 빙고</small></button></div>' : '') +
       '<p class="hint ct">서버 없이 이 기기에서만 동작해요 · v' + VER + '</p>';
   }
 
@@ -240,7 +240,7 @@
     return '<div class="host"><div class="hl">' +
       '<section class="card codec"><small>방 코드</small><div class="code" aria-label="방 코드 ' + H.code + '">' + H.code.split('').map(function (d) { return '<i>' + d + '</i>'; }).join('') + '</div>' +
       '<div class="meta">1~' + p.range + ' · 목표 ' + C.goalName(p.goal) + (p.range === 75 ? ' · 가운데 무료' : '') + '</div>' +
-      '<div class="row"><button type="button" class="btn sm" data-act="shareRoom">🔗 초대 링크</button><button type="button" class="btn sm" data-act="copyCode">코드 복사</button></div></section>' +
+      '<div class="row"><button type="button" class="btn sm" data-act="shareRoom">초대 링크</button><button type="button" class="btn sm" data-act="copyCode">코드 복사</button></div></section>' +
       '<section class="card drawc">' +
       (S.hostNew.length ? '<div class="bingoflag pop">🎉 ' + S.hostNew.map(esc).join(' · ') + ' 빙고!</div>' : '') +
       '<div class="now">' + (cur ? ball(cur, p.range, 'big' + (S.pop === -2 ? ' pop' : '')) : '<span class="ball big idle"><b>?</b></span>') + '</div>' +
@@ -248,16 +248,16 @@
       '<div class="prev">' + (prev || '<small>‘번호 뽑기’를 누르면 시작해요</small>') + '</div>' +
       '<button type="button" class="btn pri xl" data-act="draw"' + (done ? ' disabled' : '') + '>' + (done ? '모두 뽑았어요' : '번호 뽑기') + '</button>' +
       '<div class="lab">자동으로 뽑기</div>' + seg('auto', [[0, '끔'], [5, '5초'], [8, '8초'], [12, '12초']], autoSec) +
-      '<div class="row"><button type="button" class="btn sm' + (OPT.voice ? ' act' : '') + '" data-act="voice" aria-pressed="' + OPT.voice + '">🗣️ 번호 읽기 ' + (OPT.voice ? '켬' : '끔') + '</button>' +
+      '<div class="row"><button type="button" class="btn sm' + (OPT.voice ? ' act' : '') + '" data-act="voice" aria-pressed="' + OPT.voice + '">번호 읽기 ' + (OPT.voice ? '켬' : '끔') + '</button>' +
       '<button type="button" class="btn sm" data-act="undo"' + (H.n ? '' : ' disabled') + '>↩︎ 되돌리기</button></div>' +
       '</section></div><div class="hr">' +
       '<section class="card"><h3>번호판 <small>불린 번호</small></h3>' + numBoard(p, H, order) + '</section>' +
       '<section class="card"><h3>참가자 · 검증 <small>' + (rs.length ? rs.length + '명' + (winners.length ? ' · 빙고 ' + winners.length + '명' : '') : '') + '</small></h3>' +
       '<div class="addrow"><input id="fWho" maxlength="20" autocomplete="off" list="memList" placeholder="이름 (넣으면 그 사람 판을 재현)"><button type="button" class="btn sm pri" data-act="addWho">확인</button></div>' +
       '<datalist id="memList">' + CLUB.members.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-      '<div class="row wrap">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">📅 최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
-      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">👥 회원에서 고르기</button>' : '') +
-      (rs.length ? '<button type="button" class="btn sm' + (S.tv ? ' act' : '') + '" data-act="tv" aria-pressed="' + S.tv + '">🖥️ 판 모두 보기</button>' : '') + '</div>' +
+      '<div class="row wrap">' + (CLUB.meet ? '<button type="button" class="btn sm" data-act="addMeet">최근 모임 참가자 ' + CLUB.meet.names.length + '명</button>' : '') +
+      (CLUB.members.length ? '<button type="button" class="btn sm" data-act="pickMem">회원에서 고르기</button>' : '') +
+      (rs.length ? '<button type="button" class="btn sm' + (S.tv ? ' act' : '') + '" data-act="tv" aria-pressed="' + S.tv + '">판 모두 보기</button>' : '') + '</div>' +
       (chips ? '<div class="pchips">' + chips + '</div>' : '<p class="hint">누가 “빙고!”를 외치면 이름을 넣어 보세요. 그 사람의 판과 지금까지 뽑은 번호로 진짜인지 바로 알려 줘요. 명단을 미리 넣어 두면 빙고가 된 순간 알려 주고, 폰 없이 이 화면만으로도 진행할 수 있어요.</p>') +
       '</section></div>' +
       (S.tv && rs.length ? '<section class="card tv"><h3>모두의 판</h3><div class="minis">' + rs.map(function (r) {
@@ -307,7 +307,7 @@
     if (!ai) for (var i = 0; i < OPT.humans; i++) names += '<label class="fld"><span>' + (i + 1) + '번</span><input data-f="p' + i + '" maxlength="12" autocomplete="off" placeholder="이름 ' + (i + 1) + '" value="' + esc(S.form['p' + i] == null ? OPT.pnames[i] || '' : S.form['p' + i]) + '"></label>';
     return '<section class="card"><h3>🔢 직접 고르는 빙고</h3>' +
       '<p class="hint top">1~25 를 내 마음대로 놓고, 돌아가며 숫자를 하나씩 불러요. 불린 숫자는 모두의 판에서 지워지고, 먼저 목표 줄 수를 만들면 승리!</p>' +
-      '<div class="lab">상대</div>' + seg('dmode', [['ai', '🤖 AI 대결'], ['pass', '👥 한 기기로 돌려 하기']], OPT.dmode) +
+      '<div class="lab">상대</div>' + seg('dmode', [['ai', 'AI 대결'], ['pass', '한 기기로 돌려 하기']], OPT.dmode) +
       (ai ? '<div class="lab">AI 상대 수</div>' + seg('ais', [[1, '1명'], [2, '2명'], [3, '3명']], OPT.ais) + '<div class="lab">난이도</div>' + seg('level', LEVELS, OPT.level)
         : '<div class="lab">인원</div>' + seg('humans', [[2, '2명'], [3, '3명'], [4, '4명']], OPT.humans) + '<div class="names">' + names + '</div>') +
       '<div class="lab">빙고 목표</div>' + seg('dgoal', [[3, '3줄'], [5, '5줄']], OPT.dgoal) +
@@ -333,7 +333,7 @@
       return '<div class="turnbar">' + FX.avatar(pl.name, 30) + '<b>' + esc(pl.name) + '</b><span>' + (nx ? '빈칸을 눌러 <em>' + nx + '</em> 놓기' : '다 놓았어요!') + '</span></div>' +
         boardHtml(pl.board.map(function (v) { return { t: v || '', empty: !v }; }), { act: 'place' }) +
         '<p class="hint ct">놓은 숫자를 다시 누르면 빠져요. 귀찮으면 ‘자동 채우기’.</p>' +
-        '<div class="btns"><button type="button" class="btn sm" data-act="autoFill">🎲 ' + (nx > 1 || !nx ? '남은 칸 자동 채우기' : '자동 채우기') + '</button><button type="button" class="btn sm" data-act="clearBoard">모두 지우기</button></div>' +
+        '<div class="btns"><button type="button" class="btn sm" data-act="autoFill">' + (nx > 1 || !nx ? '남은 칸 자동 채우기' : '자동 채우기') + '</button><button type="button" class="btn sm" data-act="clearBoard">모두 지우기</button></div>' +
         '<div class="btns"><button type="button" class="btn pri xl" data-act="placeDone"' + (nx ? ' disabled' : '') + '>' + (nx ? (26 - nx) + '칸 남았어요' : '이 판으로 시작') + '</button></div>';
     }
     if (D.phase === 'end') return viewDuelEnd();
@@ -367,7 +367,7 @@
           boardHtml(x.board.map(function (v, k) { return { t: v, on: m[k], ln: l.cells[k] }; }), { cls: 'mini' }) + '</div>';
       }).join('') + '</div>' +
       '<div class="btns"><button type="button" class="btn pri" data-act="duelAgain">한 판 더</button><button type="button" class="btn" data-act="go" data-v="duelSetup">설정 바꾸기</button></div>' +
-      (window.JMB_ARCADE && D.mode === 'ai' && D.level === 'hard' ? '<button type="button" class="link" id="arcRank">🏆 모임 랭킹 보기</button>' : '');
+      (window.JMB_ARCADE && D.mode === 'ai' && D.level === 'hard' ? '<button type="button" class="link" id="arcRank">모임 랭킹 보기</button>' : '');
   }
   function recordLine(level) {
     var x = (lsGet(KEY.stats, {})[level]) || { w: 0, l: 0, best: 0 }, nm = LEVELS.filter(function (l) { return l[0] === level; })[0][1];
@@ -469,8 +469,8 @@
       boardHtml(T.cells.map(function (c, i) { return { t: esc(c.t), sub: c.who ? esc(c.who) : '', on: c.on, ln: l.cells[i], free: c.free }; }), { act: 'tmark', cls: 'words' }) +
       '<div class="tfoot"><span>잠만보 빙고</span><span>' + on + ' / ' + (T.cells.length - (T.cells.some(function (c) { return c.free; }) ? 1 : 0)) + ' 칸</span></div></div>' +
       '<p class="hint ct">' + (T.who ? '칸을 누르고 찾은 사람의 이름을 적어요. 한 사람은 한 칸에만!' : '해당하는 칸을 누르세요. 다시 누르면 지워져요.') + '</p>' +
-      '<div class="btns"><button type="button" class="btn sm" data-act="topicShot">🖼️ 이미지 저장</button><button type="button" class="btn sm" data-act="topicShuffle">🔀 새로 섞기</button><button type="button" class="btn sm" data-act="topicClear">표시 지우기</button>' +
-      (T.words ? '<button type="button" class="btn sm" data-act="topicShare">🔗 낱말 목록 공유</button>' : '') + '</div>';
+      '<div class="btns"><button type="button" class="btn sm" data-act="topicShot">이미지 저장</button><button type="button" class="btn sm" data-act="topicShuffle">새로 섞기</button><button type="button" class="btn sm" data-act="topicClear">표시 지우기</button>' +
+      (T.words ? '<button type="button" class="btn sm" data-act="topicShare">낱말 목록 공유</button>' : '') + '</div>';
   }
   function topicAfter(before) {
     var T = S.topic, l = C.lines(T.cells.map(function (c) { return !!c.on; }), T.n).count;
@@ -551,14 +551,14 @@
       if (!same) S.play = { code: p.code, name: name, marks: new Array(25).fill(false), won: false };
       OPT.name = name; saveOpt(); savePlay(); S.form.name = null; go('play');
     },
-    makeRoom: function () {
-      if (S.host && S.host.n && !confirm('진행 중인 방 ' + S.host.code + ' 을(를) 닫고 새 방을 만들까요?')) return;
+    makeRoom: function (el, e, yes) {
+      if (S.host && S.host.n && yes !== true) return JMB_ASK('새 방을 만들까요?\n진행 중인 방 ' + S.host.code + ' 은 닫혀요.', '새 방 만들기', function () { ACT.makeRoom(null, null, true); }, 1);
       var keep = S.host ? S.host.roster : [];
       S.host = { code: C.makeCode(OPT.range, OPT.goal), n: 0, roster: keep };
       saveHost(); S.tv = false; go('host');
     },
     newRoom: function () { go('room'); },
-    closeRoom: function () { if (!confirm('이 방을 닫을까요? 뽑은 번호 기록이 지워져요.')) return; S.host = null; saveHost(); go('room', true); },
+    closeRoom: function () { JMB_ASK('이 방을 닫을까요?\n뽑은 번호 기록이 지워져요.', '방 닫기', function () { S.host = null; saveHost(); go('room', true); }, 1); },
     shareRoom: function () { shareLink('빙고 방 코드 ' + S.host.code + ' — 링크로 들어와 이름을 넣으면 내 빙고판이 나와요', pageUrl('?room=' + S.host.code)); },
     copyCode: function () { copyText(S.host.code, '방 코드를 복사했어요'); },
     voice: function () { OPT.voice = !OPT.voice; saveOpt(); if (!OPT.voice && window.speechSynthesis) speechSynthesis.cancel(); render(); },
@@ -623,11 +623,14 @@
       P.won = playClaim().count >= p.goal; savePlay(); closeSheet(); render();
       if (P.won && !was) celebrate(true); else toast(n + '번째까지 불린 번호를 표시했어요');
     },
-    clearMarks: function () { if (!confirm('표시를 모두 지울까요?')) return; S.play.marks = new Array(25).fill(false); S.play.won = false; savePlay(); render(); },
+    clearMarks: function () { JMB_ASK('표시를 모두 지울까요?', '지우기', function () { S.play.marks = new Array(25).fill(false); S.play.won = false; savePlay(); render(); }, 1); },
     leavePlay: function () { S.form.code = S.play.code; S.form.name = S.play.name; go('room'); },
     /* --- 직접 고르는 빙고 --- */
-    duelStart: function () {
-      if (S.duel && S.duel.phase === 'play' && S.duel.called.length) { if (!confirm('하던 게임을 그만두고 새로 시작할까요?')) return; dropStreak(); }
+    duelStart: function (el, e, yes) {
+      if (S.duel && S.duel.phase === 'play' && S.duel.called.length) {
+        if (yes !== true) return JMB_ASK('새로 시작할까요?\n하던 게임은 그만두게 돼요.', '새로 시작', function () { ACT.duelStart(null, null, true); }, 1);
+        dropStreak();
+      }
       var players = [], i;
       if (OPT.dmode === 'ai') {
         players.push({ name: OPT.name || '나', ai: false, board: new Array(25).fill(0) });
@@ -640,7 +643,7 @@
       saveDuel(); go('duel');
     },
     duelAgain: function () { var D = S.duel; OPT.dmode = D.mode; OPT.level = D.level; OPT.dgoal = D.goal; if (D.mode === 'ai') OPT.ais = D.players.length - 1; else OPT.humans = D.players.length; S.duel = null; ACT.duelStart(); },
-    duelQuit: function () { if (!confirm('이 게임을 그만둘까요?')) return; dropStreak(); S.duel = null; saveDuel(); go('duelSetup', true); },
+    duelQuit: function () { JMB_ASK('이 게임을 그만둘까요?', '그만두기', function () { dropStreak(); S.duel = null; saveDuel(); go('duelSetup', true); }, 1); },
     reveal: function () { S.duel.shown = true; saveDuel(); render(); },
     place: function (el) {
       var D = S.duel, b = D.players[D.turn].board, i = +el.getAttribute('data-i');
@@ -673,8 +676,8 @@
     callNum: function () { var D = S.duel; if (D.phase !== 'play' || D.players[D.turn].ai || !D.sel) return; FX.haptic('tap'); applyCall(D.sel); },
     /* --- 주제 빙고 --- */
     tfree: function () { OPT.tfree = $('fFree').checked; saveOpt(); render(); },
-    topicMake: function () {
-      if (S.topic && S.topic.cells.some(function (c) { return c.on && !c.free; }) && !confirm('만들어 둔 판을 지우고 새로 만들까요?')) return;
+    topicMake: function (el, e, yes) {
+      if (S.topic && S.topic.cells.some(function (c) { return c.on && !c.free; }) && yes !== true) return JMB_ASK('새 판을 만들까요?\n만들어 둔 판은 지워져요.', '새로 만들기', function () { ACT.topicMake(null, null, true); }, 1);
       if (makeTopic()) go('topic');
     },
     tmark: function (el) {
@@ -697,10 +700,10 @@
       var before = T.lines || 0; c.on = 1; c.who = name; S.pop = i; closeSheet(); topicAfter(before);
     },
     whoOff: function (el) { var T = S.topic, c = T.cells[+el.getAttribute('data-i')], before = T.lines || 0; c.on = 0; c.who = ''; closeSheet(); topicAfter(before); },
-    topicClear: function () { if (!confirm('표시를 모두 지울까요?')) return; S.topic.cells.forEach(function (c) { if (!c.free) { c.on = 0; c.who = ''; } }); S.topic.lines = 0; saveTopic(); render(); },
-    topicShuffle: function () {
+    topicClear: function () { JMB_ASK('표시를 모두 지울까요?', '지우기', function () { S.topic.cells.forEach(function (c) { if (!c.free) { c.on = 0; c.who = ''; } }); S.topic.lines = 0; saveTopic(); render(); }, 1); },
+    topicShuffle: function (el, e, yes) {
       var T = S.topic;
-      if (T.cells.some(function (c) { return c.on && !c.free; }) && !confirm('표시가 지워져요. 새로 섞을까요?')) return;
+      if (T.cells.some(function (c) { return c.on && !c.free; }) && yes !== true) return JMB_ASK('새로 섞을까요?\n표시가 지워져요.', '새로 섞기', function () { ACT.topicShuffle(null, null, true); }, 1);
       var th = themeOf(T.theme), pool = T.words || wordsOf(th.id), n = T.n, free = T.cells.some(function (c) { return c.free; }), need = n * n - (free ? 1 : 0);
       if (pool.length < need) pool = T.cells.filter(function (c) { return !c.free; }).map(function (c) { return c.t; });
       var pick = C.shuffle(pool.slice()).slice(0, need), k = 0;

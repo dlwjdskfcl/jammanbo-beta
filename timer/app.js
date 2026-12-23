@@ -8,7 +8,7 @@
   var C = window.TimerClock;
   if (!C) return;
   var $ = function (id) { return document.getElementById(id); };
-  var VER = '1.0.3';
+  var VER = '1.0.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || null;
   var now = function () { return Date.now(); };
@@ -424,7 +424,7 @@
         '<div class="plist" id="bList">' + G.ps.map(function (p, i) {
           return '<button type="button" class="pc" data-i="' + i + '" style="--c:' + col(p.color).c + '"><div class="r1"><b>' + esc(p.name) + '</b><span class="k"></span></div><div class="r2"></div><div class="r3"></div></button>';
         }).join('') + '</div>' +
-        '<div class="pbot"><button type="button" class="cbtn glass" id="bRev"></button><button type="button" class="cbtn glass" id="bEnd">🏁 끝내기</button></div>' +
+        '<div class="pbot"><button type="button" class="cbtn glass" id="bRev"></button><button type="button" class="cbtn glass" id="bEnd">끝내기</button></div>' +
         '<div class="pausebar">⏸ 일시정지</div>';
     }
     B = { bd: bd, info: $('bInfo'), undo: $('bUndo'), pause: $('bPause'), main: $('bMain'), list: $('bList') };
@@ -438,7 +438,7 @@
       B.list.addEventListener('click', function (e) { var b = e.target.closest('.pc'); if (b) onCard(+b.getAttribute('data-i')); });
       $('bRev').onclick = function () { doReverse(); };
       $('bEnd').onclick = function () {
-        if (G.cur >= 0 && !G.ended) { var was = G.run; pause(); if (!confirm('게임을 끝내고 결과를 볼까요?')) { if (was) resume(); return; } }
+        if (G.cur >= 0 && !G.ended) { var was = G.run; pause(); JMB_ASK('게임을 끝내고 결과를 볼까요?', '끝내기', finishGame, 0, null, function () { if (was) resume(); }); return; }
         finishGame();
       };
     }
@@ -689,8 +689,8 @@
   $('mSound').onclick = toggleSound;
   $('mHaptic').onclick = function () { if (!FX) return; FX.setHaptic(!FX.hapticOn()); sndIcons(); if (FX.hapticOn()) FX.haptic('tap'); };
   $('mEnd').onclick = function () { closeSheet('menuBg'); finishGame(); };
-  $('mQuit').onclick = function () {
-    if (G && G.turnNo > 1 && !confirm('기록 없이 나갈까요? 진행 중인 게임이 지워져요')) return;
+  $('mQuit').onclick = function quit(e, yes) {
+    if (G && G.turnNo > 1 && !yes) return JMB_ASK('기록 없이 나갈까요?\n진행 중인 게임이 지워져요.', '나가기', function () { quit(null, true); }, 1);
     closeSheet('menuBg'); G = null; lsDel(KEY.game); leavePlay();
   };
 
@@ -834,10 +834,10 @@
   /* =====================================================================
    * 공통: 시작 · 이어서 · 뒤로가기 · 키보드 · 화면 전환
    * ===================================================================== */
-  $('btnStart').onclick = function () {
+  $('btnStart').onclick = function start(e, yes) {
     if (OPT.mode === 'sand') { startSand(); return; }
     var g = lsGet(KEY.game, null);
-    if (g && !g.ended && g.turnNo > 1 && !confirm('진행 중인 게임이 있어요. 새로 시작할까요?')) return;
+    if (g && !g.ended && g.turnNo > 1 && !yes) return JMB_ASK('새로 시작할까요?\n진행 중이던 게임은 지워져요.', '새로 시작', function () { start(null, true); }, 1);
     startGame();
   };
   $('sndBtn').onclick = toggleSound;
@@ -858,7 +858,7 @@
     G = g; enterPlay();
     toast('멈춘 상태로 불러왔어요 — 누르면 계속');
   };
-  $('btnDrop').onclick = function () { if (!confirm('진행 중인 게임을 버릴까요?')) return; lsDel(KEY.game); checkResume(); };
+  $('btnDrop').onclick = function () { JMB_ASK('진행 중인 게임을 버릴까요?', '버리기', function () { lsDel(KEY.game); checkResume(); }, 1); };
 
   // 화면을 떠날 때 저장
   function saveNow() { if (G && !G.ended) persist(); }

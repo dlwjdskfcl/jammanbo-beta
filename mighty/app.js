@@ -2,7 +2,7 @@
  * 기기 저장: jmb_mighty_save(진행 중인 게임) · jmb_mighty_set(설정) · jmb_mighty_stats(전적) */
 (function () {
   'use strict';
-  var VER = '1.1.2';
+  var VER = '1.1.3';
   if (window.JMB_GVER) JMB_GVER(VER, '#app');
   var E = window.MightyEngine, AI = window.MightyAI, FX = window.JMB_FX, ARC = window.JMB_ARCADE;
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -515,7 +515,7 @@
     var st = G.st, mt = myTurn();
     $('view').innerHTML = '<div class="game"><div class="table">' + tableH(st) + '</div><div class="side"><div class="info">' + infoH(st) + '</div>' +
       '<div class="me">' + seatH(ME) + '<span class="st' + (mt ? ' my' : '') + '">' + statusH(st) + '</span>' +
-      '<button type="button" class="sbtn" data-a="hint"' + (mt ? '' : ' disabled') + '>💡 힌트</button><button type="button" class="sbtn" data-a="tricks"' + (st.history.length ? '' : ' disabled') + '>지난 트릭</button></div>' +
+      '<button type="button" class="sbtn" data-a="hint"' + (mt ? '' : ' disabled') + '>힌트</button><button type="button" class="sbtn" data-a="tricks"' + (st.history.length ? '' : ' disabled') + '>지난 트릭</button></div>' +
       '<div class="panel">' + panelH(st) + '</div></div><div class="hand">' + handH(st) + '</div></div>';
   }
 
@@ -536,7 +536,7 @@
   }
   var ACT = {
     resume: function () { G = load(); if (!G) return newGameStart(); enterGame(); resetUI(); render(); pump(); },
-    'new': function () { if (load() && !confirm('진행 중인 게임과 점수표를 지우고 새로 시작할까요?' + cutNote())) return; newGameStart(); },
+    'new': function () { if (load()) JMB_ASK('새로 시작할까요?\n진행 중인 게임과 점수표가 지워져요.' + cutNote(), '새로 시작', newGameStart, 1); else newGameStart(); },
     help: showHelp,
     level: function (el) {
       var lv = +el.getAttribute('data-v');
@@ -575,10 +575,10 @@
     bid: function () { if (myTurn() && E.canBid(G.st, UI.bn, UI.bs)) doAct(ME, { t: 'bid', n: UI.bn, s: UI.bs }); },
     pass: function () { if (myTurn() && G.st.phase === 'bid') doAct(ME, { t: 'pass' }); },
     kg: function (el) { UI.kg = +el.getAttribute('data-v'); render(); },
-    discard: function () {
+    discard: function (el, e, yes) {
       var st = G.st, m = E.mightyOf(UI.kg == null ? st.giruda : UI.kg);
       if (!myTurn() || st.phase !== 'kitty' || UI.sel.length !== 3) return;
-      if ((UI.sel.indexOf(m) >= 0 || UI.sel.indexOf(JOKER) >= 0) && !confirm('마이티나 조커를 버리려고 해요. 정말 버릴까요?')) return;
+      if ((UI.sel.indexOf(m) >= 0 || UI.sel.indexOf(JOKER) >= 0) && yes !== true) return JMB_ASK('마이티나 조커를 버릴까요?\n가장 센 카드라 보통은 남겨 둬요.', '버리기', function () { ACT.discard(null, null, true); }, 1);
       var a = { t: 'discard', cards: UI.sel.slice() };
       if (UI.kg != null && UI.kg !== st.giruda) a.giruda = UI.kg;
       doAct(ME, a);
@@ -595,19 +595,19 @@
     home: function () { goHome(); },
     board: function (el) { if (ARC) ARC.openBoard('mighty', el.getAttribute('data-v') || 'score'); },
     tour: function (el) { var v = el.getAttribute('data-v'); if (v === 'end') closeModal(); else showTour(+v); },
-    reset: function () { if (!confirm('점수표를 지우고 새 게임을 시작할까요?' + cutNote())) return; closeModal(); newGameStart(); },
+    reset: function () { JMB_ASK('새 게임을 시작할까요?\n점수표가 지워져요.' + cutNote(), '새 게임', function () { closeModal(); newGameStart(); }, 1); },
     end: function () { endGame(); },
     login: function () { save(); if (ARC) ARC.login(); },   // 카카오 로그인 뒤 잠만보 시작 페이지가 이 화면으로 돌려보냄 (하던 판은 저장돼 있음)
     result: function () { closeModal(); showResult(); }
   };
   function newGameStart() { abandon(); enterGame(); newGame(); }
   /* 게임 끝내기: 최종 순위를 보여 주고 저장한 게임(점수표)을 지움 → 첫 화면. 하던 판은 버림(새 게임처럼 연승이 끊김) */
-  function endGame() {
+  function endGame(yes) {
     var g = G || load();
     if (!g) return;
     if (G && UI.view === 'game' && G.st.phase === 'done' && !G.recorded) { clearTimeout(T); G.hold = null; closeModal(); finishRound(); return; }   // 마지막 트릭을 보여 주는 중 — 결과부터 (거기서 끝내기)
     var mid = g.st.phase !== 'done' || !g.recorded;
-    if (!confirm('게임을 끝낼까요?\n최종 순위를 보여 주고 점수표를 지워요.' + (mid ? '\n하던 판은 점수에 들어가지 않아요.' : '') + cutNote())) return;
+    if (yes !== true) return JMB_ASK('게임을 끝낼까요?\n최종 순위를 보여 주고 점수표를 지워요.' + (mid ? '\n하던 판은 점수에 들어가지 않아요.' : '') + cutNote(), '끝내기', function () { endGame(true); }, 1);
     abandon();
     G = null; lsDel(LS.save);
     if (UI.view === 'game') goHome(); else { closeModal(); render(); }   // 첫 화면의 설정에서 끝낸 경우 — 창만 닫음
@@ -760,7 +760,7 @@
       h += '<tr><td>' + r.no + ' <small>' + suitH(r.g) + r.bid + (r.win ? ' ○' : ' ✕') + '</small></td>' + r.delta.map(function (v, s) { return '<td>' + (s === r.d ? '<b>' : '') + sign(v) + (s === r.d ? '</b>' : s === r.f ? '<small>ᶠ</small>' : '') + '</td>'; }).join('') + '</tr>';
     }
     h += '</table>' + (G.rounds.length ? '<p class="hint">굵은 숫자 = 주공 · ᶠ = 프렌드 · ○ 공약 성공 ✕ 실패</p>' : '<p class="hint">아직 끝난 판이 없어요.</p>');
-    modal('점수표', h, '<button type="button" class="btn" data-a="reset">새 게임</button><button type="button" class="btn" data-a="end">끝내기</button>' + (ARC ? '<button type="button" class="btn" data-a="board">🏆 랭킹</button>' : '') + '<button type="button" class="btn pri" data-a="close">닫기</button>');
+    modal('점수표', h, '<button type="button" class="btn" data-a="reset">새 게임</button><button type="button" class="btn" data-a="end">끝내기</button>' + (ARC ? '<button type="button" class="btn" data-a="board">랭킹</button>' : '') + '<button type="button" class="btn pri" data-a="close">닫기</button>');
   }
 
   /* ---------- 이벤트 ---------- */
