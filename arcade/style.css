@@ -112,3 +112,5 @@ h2 small{font-weight:400;color:var(--muted);font-size:var(--text-caption)}
 }
 @media (max-width:340px){.recent{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){.game{transition:none}}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){.ibtn,.game .rank{width:48px;height:48px}.acct,.btn{min-height:48px}}

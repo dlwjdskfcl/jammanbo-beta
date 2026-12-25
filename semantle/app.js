@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.37.3';
+  var VER = '1.37.4';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -816,7 +816,7 @@
   var kodleP = null;
   function loadKodle() {
     if (window.JMB_KODLE) return Promise.resolve();
-    if (!kodleP) kodleP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../kodle/app.js?v=1.21.3'; s.onload = res; s.onerror = function () { kodleP = null; rej(new Error('꼬들 파일을 못 받았어요')); }; document.head.appendChild(s); });
+    if (!kodleP) kodleP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../kodle/app.js?v=1.21.4'; s.onload = res; s.onerror = function () { kodleP = null; rej(new Error('꼬들 파일을 못 받았어요')); }; document.head.appendChild(s); });
     return kodleP;
   }
   /** 꼬들이 보이는 화면인가: 🟩 꼬들 탭, 또는 연습 · 내 기록 탭에서 '꼬들' 을 고른 경우 */
@@ -831,7 +831,7 @@
   var bbP = null;
   function loadBB() {
     if (window.JMB_BB) return Promise.resolve();
-    if (!bbP) bbP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../baseball/app.js?v=1.0.2'; s.onload = res; s.onerror = function () { bbP = null; rej(new Error('숫자야구 파일을 못 받았어요')); }; document.head.appendChild(s); });
+    if (!bbP) bbP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../baseball/app.js?v=1.0.3'; s.onload = res; s.onerror = function () { bbP = null; rej(new Error('숫자야구 파일을 못 받았어요')); }; document.head.appendChild(s); });
     return bbP;
   }
   function bbSub() { return BB_ON && (S.view === 'bb' || ((S.view === 'prac' || S.view === 'hist') && S.kSub[S.view] === 'bb')); }

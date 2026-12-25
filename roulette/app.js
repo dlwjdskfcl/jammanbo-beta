@@ -10,7 +10,7 @@
   if (!E) return;
   var W = E.W, R = E.R;
   var $ = function (id) { return document.getElementById(id); };
-  var VER = '3.2.2';
+  var VER = '3.2.3';
   if (window.JMB_GVER) JMB_GVER(VER);
 
   /* ---------- 저장 ---------- */

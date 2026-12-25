@@ -143,3 +143,5 @@ svg.jmb-av{width:auto;height:auto;stroke:none;flex:none;border-radius:50%}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:var(--text-caption)}
 @media (prefers-reduced-motion: reduce){.die.rolling,.coin.flip{animation:none}.mbg,.sheet{animation:none}}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){.ibtn,.chip .x,.stp{width:48px;height:48px}.tabs button,.btn,.btn.sm,.seg button,.in,.chip,.ent .sc,.mem,.tbl td button{min-height:48px}}

@@ -8,7 +8,7 @@
   --shadow-lg:0 12px 32px rgba(16,24,40,.18);
   --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   --felt:#e9f3ee; --felt-line:#d3e6dc;
-  --card:#fff; --card-line:#cfd5de; --s0:#1b2230; --s1:#e8590c; --s2:#e03131; --s3:#2b8a3e; --joker:#7048e8;
+  --card:#fff; --card-line:#cfd5de; --s0:#1b2230; --s1:#e8590c; --s2:#e03131; --s3:#237a35; --joker:#7048e8;
   --cw:54px; --ch:76px;
 }
 @media (prefers-color-scheme: dark){
@@ -82,8 +82,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .card .s{left:5px;top:calc(4px + var(--cw)*.38);font-size:calc(var(--cw)*.3)}
 .card .big{right:4px;bottom:3px;font-size:calc(var(--cw)*.56);opacity:.9}
 .card.jk .r{font-size:calc(var(--cw)*.34)}
-.card.jk .big{font-size:calc(var(--cw)*.2);font-weight:800;letter-spacing:.02em;right:0;left:0;text-align:center;bottom:7px}
-.card .tag{position:absolute;right:0;top:0;font:800 max(7px,calc(var(--cw)*.17))/1 var(--sans);padding:3px 3px;border-radius:0 0 0 7px;white-space:nowrap;background:var(--gold);color:#3a2a00;font-style:normal;letter-spacing:-.03em}
+.card.jk .big{font-size:max(12px,calc(var(--cw)*.2));font-weight:800;letter-spacing:.02em;right:0;left:0;text-align:center;bottom:7px}
+.card .tag{position:absolute;right:0;top:0;font:800 12px/1 var(--sans);padding:2px 3px;border-radius:0 0 0 7px;white-space:nowrap;background:#f5b301;color:#3a2a00;font-style:normal;letter-spacing:-.03em}
 .trick .card .tag{top:auto;bottom:0;left:0;border-radius:0;text-align:center;padding:2px 0}
 .card.tr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:currentColor;opacity:.55}
 .card.mi{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold),0 1px 3px rgba(16,24,40,.18)}
@@ -118,7 +118,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .seat .nm{font-size:12.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 .seat .tg{display:flex;gap:3px;align-items:center;justify-content:center;flex-wrap:nowrap;min-height:19px}
 .role{font-size:var(--text-caption);font-weight:700;border-radius:8px;padding:1px 5px;line-height:1.5;white-space:nowrap;background:var(--surface);color:var(--muted)}
-.role.d{background:var(--gold);color:#3a2a00}
+.role.d{background:#f5b301;color:#3a2a00}
 .role.f{background:var(--gold-soft);color:#b77700}
 .role.o{background:var(--accent-soft);color:var(--accent)}
 @media (prefers-color-scheme: dark){ .role.f{color:var(--gold)} }
@@ -134,7 +134,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .slot .card.in{animation:drop .22s ease-out}
 .slot.win .card{box-shadow:0 0 0 2.5px var(--ok),0 4px 10px rgba(16,24,40,.25)}
 .slot.won .card{box-shadow:0 0 0 3px var(--gold),0 4px 12px rgba(16,24,40,.3);transform:scale(1.06)}
-.slot .ld{position:absolute;left:-3px;top:-7px;font:800 10px/1 var(--sans);background:var(--ink);color:var(--bg);border-radius:5px;padding:2px 4px;z-index:1}
+.slot .ld{position:absolute;left:-3px;top:-7px;font:800 12px/1 var(--sans);background:var(--ink);color:var(--bg);border-radius:5px;padding:2px 4px;z-index:1}
 @keyframes drop{from{transform:translateY(-14px) scale(.9);opacity:0}}
 .bslot{min-height:34px;display:grid;place-items:center}
 .bub{font-weight:700;font-size:var(--text-caption);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px 9px;white-space:nowrap;box-shadow:var(--shadow)}
@@ -289,3 +289,5 @@ table.sc tr.sum td{font-weight:700;font-size:var(--text-caption);border-bottom:2
   .sheet .hd{padding-top:6px;padding-bottom:0}
 }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse) and (min-height:521px){.ibtn{width:48px;height:48px}.seg button,.sbtn,.btn,.pick{min-height:48px}}

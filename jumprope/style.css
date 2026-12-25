@@ -32,7 +32,7 @@ a{color:var(--accent)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 svg.jmb-av{width:auto;height:auto;fill:initial;stroke:none;stroke-width:0;border-radius:50%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-kbd{font:700 11.5px var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+kbd{font:700 12px var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
 #app{max-width:640px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .screen{display:none}
 .screen.on{display:block}
@@ -202,7 +202,7 @@ html[data-pointer=coarse] .pad .key{display:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* 손가락으로 쓰는 기기 · 넓은 PC · 눕힌 폰 */
-@media (pointer:coarse){.sbtn,.chip,.seg button{min-height:44px}.who button{width:34px;height:34px}}
+@media (pointer:coarse){.sbtn,.chip,.seg button,.btn.sm{min-height:48px}.ibtn,.hudbtn,.who button{width:48px;height:48px}.seat .cyc{width:48px;min-height:48px}}
 @media (orientation:landscape) and (max-height:480px){
   .demo{height:132px}
   .pbox{padding:12px;gap:6px}.pbox .btn{min-height:40px;padding:8px 14px}

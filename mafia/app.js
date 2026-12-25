@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.2.2';
+  var VER = '1.2.3';
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
   var KEY = 'jmb_mafia_opt';
   var HAS_TTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;

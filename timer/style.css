@@ -25,7 +25,7 @@ body{font-size:var(--text-label)}
 button{font:inherit;color:inherit;cursor:pointer}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-kbd{font:600 11px var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
+kbd{font:600 12px var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #app{max-width:600px;margin:0 auto;min-height:100%;position:relative}
 .screen{display:none;min-height:100%}
@@ -170,15 +170,15 @@ kbd{font:600 11px var(--sans);border:1px solid var(--line);border-bottom-width:2
 .pc:active{transform:scale(.97)}
 .pc .r1{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;min-width:0}
 .pc .r1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.pc .r1 .k{font-size:11px;font-weight:700;opacity:.45;flex:none}
+.pc .r1 .k{font-size:12px;font-weight:700;opacity:.45;flex:none}
 .pc .r2{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1.15}
-.pc .r3{font-size:11.5px;font-weight:600;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .r3{font-size:12px;font-weight:600;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc.cur{background:color-mix(in srgb,var(--c) 26%,var(--stage2));box-shadow:inset 0 0 0 2px var(--c)}
 .pc.nx .k{opacity:.9;color:#ffd43b}
 .pc.flag .r2{color:#ff8787}
 .pc.out{opacity:.38}
 .pc.out .r1 b{text-decoration:line-through}
-.pc .tag{display:inline-block;font-size:10.5px;font-weight:800;padding:0 6px;border-radius:999px;background:#c92a2a;color:#fff;vertical-align:1px}
+.pc .tag{display:inline-block;font-size:12px;font-weight:800;padding:0 6px;border-radius:999px;background:#c92a2a;color:#fff;vertical-align:1px}
 .main-wrap{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
 .pbot{display:flex;gap:8px;justify-content:center;flex:none}
 .cbtn{position:relative;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;min-height:46px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
@@ -300,3 +300,5 @@ kbd{font:600 11px var(--sans);border:1px solid var(--line);border-bottom-width:2
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-color-scheme: dark){.toast{background:#eef0f4;color:#0e1014}}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){.ibtn{width:48px;height:48px}html[data-game=timer] body button,.inp,.players input{min-height:48px}.step button{min-width:48px}.players :is(.mv,.dot){min-width:44px}.players li{gap:2px}.players input{margin-left:4px}.presets button{min-width:48px}}

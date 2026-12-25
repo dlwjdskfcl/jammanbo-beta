@@ -3,11 +3,11 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.2.0';
+const VER = '1.3.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
-const LS = { auth: 'jmb_kakao_v2' + SFX, state: 'jmb_kakao_state' + SFX, test: 'jmb_board_test', opt: 'jmb_board_opt', mute: 'jmb_board_mute', seen: 'jmb_board_rules' };
+const LS = { auth: 'jmb_kakao_v2' + SFX, state: 'jmb_kakao_state' + SFX, test: 'jmb_board_test', opt: 'jmb_board_opt', mute: 'jmb_board_mute', still: 'jmb_board_still', seen: 'jmb_board_rules' };
 const FX = window.JMB_FX || {}, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* 게임 소개 (인원 · 시간 · 고를 것은 서버가 알려 줌) */
@@ -27,7 +27,7 @@ const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { retur
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 const lsJSON = (k) => { try { return JSON.parse(lsGet(k) || 'null'); } catch (e) { return null; } };
 const V = $('#view'), band = $('#band'), toastEl = $('#toast');
-const S = { token: '', me: null, off: 0, games: null, tichu: 1.5, lobby: null, route: { n: 'boot' }, room: null, roomId: '', pw: '', rank: {}, mute: lsGet(LS.mute) === '1' };
+const S = { token: '', me: null, off: 0, games: null, tichu: 1.5, lobby: null, route: { n: 'boot' }, room: null, roomId: '', pw: '', rank: {}, mute: lsGet(LS.mute) === '1', still: lsGet(LS.still) === '1' };
 const now = () => Date.now() + S.off;
 const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const gname = (id) => (INFO[id] ? INFO[id].name : id);
@@ -48,12 +48,12 @@ function clearErr() { if (toastEl.classList.contains('err')) toastEl.hidden = tr
 function ask(t, ok, yes, danger) { (window.JMB_ASK || ((m, o, y) => { if (confirm(m)) y(); }))(t, ok, yes, danger ? 1 : 0); }
 /** 폰은 아래에서 올라오는 시트, 넓으면 가운데 창. 바깥 · Esc · 닫기로 닫힘 */
 function sheet(title, html, onMount, onClose) {
-  const d = document.createElement('dialog'); let done = false;
+  const d = document.createElement('dialog'), t0 = performance.now(); let done = false;
   d.className = 'bsheet';
   d.innerHTML = '<div class="shd"><h2 tabindex="-1">' + esc(title) + '</h2><button type="button" class="ibtn" data-x aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sbd">' + html + '</div>';
   const close = () => { if (done) return; done = true; if (d.contains(toastEl)) document.body.appendChild(toastEl); d.close(); d.remove(); if (onClose) onClose(); };
   let down = false;
-  d.addEventListener('pointerdown', (e) => { down = e.target === d; });
+  d.addEventListener('pointerdown', (e) => { down = e.target === d && performance.now() - t0 > 350; });   // 여는 단추를 두 번 눌러도 바로 닫히지 않게
   d.addEventListener('click', (e) => { if (e.target === d && down) close(); });
   d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   $('[data-x]', d).onclick = close;
@@ -81,6 +81,10 @@ function sfx(n) {
     else if (n === 'turn') { tone(660, 0, .14, 'sine', .06); tone(880, .12, .2, 'sine', .06); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .28, 'triangle', .05));
     else if (n === 'bad') tone(200, 0, .16, 'sine', .05, 150);
+    else if (n === 'sword') { tone(2400, 0, .09, 'sawtooth', .018, 700); tone(2900, .09, .1, 'sawtooth', .018, 900); }
+    else if (n === 'splash') { tone(520, 0, .2, 'sine', .05, 1100); tone(760, .1, .22, 'sine', .035, 1500); }
+    else if (n === 'boom') { tone(150, 0, .35, 'triangle', .1, 45); tone(90, .03, .4, 'sine', .1, 35); }
+    else if (n === 'coin') { tone(1320, 0, .07, 'triangle', .04); tone(1760, .07, .16, 'triangle', .04); }
     else if (n === 'tick') tone(1300, 0, .03, 'square', .012);
   } catch (e) {}
 }
@@ -382,11 +386,11 @@ function paintPlay(r) {
   delete V.dataset.w;
   if (!G || G.id !== r.id || G.match !== r.matchId) {
     leaveScreen(); G = { id: r.id, gid: r.gid, match: r.matchId, mod: null }; const mine = G;
-    V.innerHTML = '<div class="play"><div class="status" id="status"><span id="stx" role="status" aria-live="polite"></span><b id="cnt" aria-hidden="true"></b><span id="sbt"></span></div><div class="g g-' + r.gid + '" id="board">' + skel() + '</div></div>';
+    V.innerHTML = '<div class="play"><div class="status" id="status"><span id="stx" role="status" aria-live="polite"></span><b id="cnt" aria-hidden="true"></b><span id="sbt"></span></div><div class="g g-' + r.gid + '" id="board">' + skel() + '</div><div class="nxt" id="nxt"></div></div>';
     loadMod(r.gid).then((M) => {
       if (G !== mine) return; const root = $('#board'); root.innerHTML = ''; if (M.fit) document.documentElement.dataset.fit = 1;
       mine.mod = M.mount(root, {
-        send: (m) => call('act', { m, k: S.room.key }), name: seatName, color: seatColor, esc, toast, ask, sheet: (t, h, f) => sheet(t, h, f), sfx, now, reduced: REDUCED
+        send: (m) => call('act', { m, k: S.room.key }), name: seatName, color: seatColor, esc, toast, ask, sheet: (t, h, f) => sheet(t, h, f), sfx, haptic, now, get hint() { return S.room && S.room.hint ? () => call('hint').then((x) => x.m) : null; }, get reduced() { return REDUCED || S.still; }
       });
       paintPlay(S.room);
       const seen = lsJSON(LS.seen) || {}; if (S.room.me >= 0 && S.room.status === 'play' && !seen[r.gid]) { seen[r.gid] = 1; lsSet(LS.seen, JSON.stringify(seen)); showRules(); }
@@ -408,13 +412,14 @@ function paintStatus(r) {
   if (r.canBack && r.status === 'play') b = '<button type="button" class="btn pri sm" data-a="join">내 자리로</button>';
   else if (r.me < 0 && r.status === 'play') t = '구경 중 · ' + t;
   el.className = 'status' + (mine && !(st && st.afk) ? ' my' : ''); const tx = $('#stx'); if (tx.textContent !== t) tx.textContent = t;
-  const sb = $('#sbt'); if (sb.innerHTML !== b) { sb.innerHTML = b; const x = $('button', sb); if (x) x.onclick = () => { const a = x.dataset.a; if (a === 'res') showResult(); else { x.disabled = true; call(a).catch(() => { x.disabled = false; }); } }; }
+  // '계속' · '결과 보기' 는 카드를 내던 손 가까이(게임판 아래), 나머지는 위 줄 오른쪽
+  const low = /data-a="(ready|res)"/.test(b); for (const [sb, h] of [[$('#sbt'), low ? '' : b], [$('#nxt'), low ? b : '']]) if (sb.innerHTML !== h) { sb.innerHTML = h; const x = $('button', sb); if (x) x.onclick = () => { const a = x.dataset.a; if (a === 'res') showResult(); else { x.disabled = true; call(a).catch(() => { x.disabled = false; }); } }; }
   const k = mine && r.status === 'play' ? r.matchId + r.key : ''; if (k && k !== turnKey && !(st && st.afk)) { sfx('turn'); haptic('turn'); if (!turnKey) turnPop(); } turnKey = k; if (!k && $('.tpop')) $('.tpop').remove();
   document.title = (mine ? '● 내 차례 · ' : '') + gname(r.gid); tick();
 }
 /** 남의 차례에서 내 차례로 막 바뀐 때: 게임판 가운데에 1초쯤 크게 (움직임 줄이기면 안 띄움. 위 줄과 테두리는 늘 있음) */
 function turnPop() {
-  const p = $('.play'); if (!p || REDUCED) return; $$('.tpop', p).forEach((x) => x.remove());
+  const p = $('.play'); if (!p || REDUCED || S.still) return; $$('.tpop', p).forEach((x) => x.remove());
   const d = document.createElement('div'); d.className = 'tpop'; d.setAttribute('aria-hidden', 'true'); d.textContent = '내 차례예요'; d.onanimationend = () => d.remove(); p.appendChild(d);
 }
 function tick() {
@@ -457,11 +462,11 @@ function openMenu() {
   const r = S.room; if (!r) return;
   const alone = r.solo || r.seats.filter((s) => s && !s.bot).length < 2;   // 혼자면 그만둘 때 방이 닫히고 기록이 안 남음
   const it = (id, t, c) => '<button type="button" class="mi" id="' + id + '">' + t + (c ? '<small>' + c + '</small>' : '') + '</button>';
-  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m8', '의견 보내기', '버그 제보 · 개선 제안 · 게임 추가 요청') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
+  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m8', '의견 보내기', '버그 제보 · 개선 제안 · 게임 추가 요청') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m9', '카드 효과 ' + (S.still || REDUCED ? '켜기' : '끄기'), REDUCED ? '기기 설정에서 움직임 줄이기를 켜 두어 꺼져 있어요' : '') + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
     it('m5', '로비로', r.status === 'play' && r.me >= 0 ? '자리는 그대로 두고, 차례 시간이 끝나면 자동으로 진행해요' : '') + (r.status === 'play' && r.me >= 0 ? it('m6', '게임 그만두기', alone ? '' : 'AI가 자리를 이어받고, 이 판은 0점으로 남아요') : '') + (r.admin && !r.solo ? it('m7', '방 닫기 (운영진)') : '') + '</div><p class="cap mver">잠만보 · 화면 v' + VER + '</p>', (el, close) => {
     const on = (id, f) => { const b = $('#' + id, el); if (b) b.onclick = () => { close(); f(); }; };
     on('m1', showRules); on('m8', () => openFeedback('bug')); on('m2', () => { S.mute = !S.mute; lsSet(LS.mute, S.mute ? '1' : null); toast(S.mute ? '소리를 껐어요' : '소리를 켰어요'); sfx('chip'); });
-    on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m5', () => { location.hash = '#/'; });
+    on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m9', () => { if (REDUCED) return toast('기기의 움직임 줄이기 설정을 끄고 다시 열면 보여요'); S.still = !S.still; lsSet(LS.still, S.still ? '1' : null); toast(S.still ? '카드 효과를 껐어요' : '카드 효과를 켰어요'); }); on('m5', () => { location.hash = '#/'; });
     on('m6', () => ask(alone ? '게임을 그만둘까요?\n지금까지 한 내용은 남지 않아요' : '게임을 그만둘까요?\nAI가 자리를 이어받고, 이 판은 0점으로 기록돼요', '그만두기', () => call('leave').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));
     on('m7', () => ask('이 방을 닫을까요?\n진행 중인 판은 기록되지 않고 모두 나가게 돼요', '방 닫기', () => call('close').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));
   });

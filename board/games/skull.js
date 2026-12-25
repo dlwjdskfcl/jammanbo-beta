@@ -104,6 +104,8 @@ const MARK = [
   use('sk', 'scale(.95)', '#F6F1E4'),
 ];
 
+// 트릭에서 잡은 카드 → 효과에 나오는 말
+const CATCH = { captain: '스컬킹을 잡았어요!', mermaid: '인어를 잡았어요!', pirate: '해적을 잡았어요!' };
 const cardName = (c, as, pw) => c < 56 ? `${SUIT[suit(c)]} ${val(c)}` : SP[KIND(c)][0] + (as ? `(${as === 'escape' ? '탈출' : '해적'})` : pw && c > 60 && c < 66 ? `(${POWER[PK[c - 61]][1]})` : '');
 const effect = (c, pw) => c < 56 ? (suit(c) === TRUMP ? '으뜸 무늬라 다른 무늬를 모두 이겨요.' : '낸 무늬 가운데 큰 숫자가 이겨요.') : pw && c > 60 && c < 66 ? POWER[PK[c - 61]][3] : SP[KIND(c)][1];
 const num = x => x < 0 ? '−' + -x : '' + x;
@@ -111,9 +113,74 @@ const sign = x => x > 0 ? '+' + x : num(x);
 
 function mount(root, ctx) {
   const esc = ctx.esc;
-  let v = null, room = null, pick = null, bid = null, opt = null, drop = [], sent = null, heard = -1, close = null, since = 0;   // opt · drop: 해적 능력에서 고른 값 · 버릴 카드, since: 미리 골라 둔 카드가 있는 채로 내 차례가 된 때
+  let v = null, room = null, pick = null, bid = null, opt = null, drop = [], sent = null, heard = -1, close = null, since = 0, tip = null, asking = false;   // opt · drop: 해적 능력에서 고른 값 · 버릴 카드, since: 미리 골라 둔 카드가 있는 채로 내 차례가 된 때
   root.innerHTML = SPRITE + '<div class="w"><div class="mt"></div><ul class="ps" aria-label="참가자 (자리 순서)"></ul><section class="tb" aria-label="탁자"></section><div class="ac"></div><div class="hd" role="group" aria-label="내 카드"></div></div>';
   const w = root.lastElementChild, [mt, ps, tb, ac, hd] = w.children;
+
+  /* ── 카드 효과: 낸 카드가 날아가 놓이고, 특수 카드 · 역전 · 트릭 결과를 짧게 보여 줌 ──
+   * 위에 얹은 층(.fxl)에서만 움직여 누르기를 막지 않고, 다시 그려도 끊기지 않음. 같은 내용이 탁자 위 글로도 나오므로 화면 낭독기에는 숨김.
+   * transform · opacity 만 씀. ctx.reduced(동작 줄이기 · 메뉴의 '카드 효과 끄기')면 아무것도 안 함 */
+  const fxl = document.createElement('div'); fxl.className = 'fxl'; fxl.setAttribute('aria-hidden', 'true'); w.append(fxl);
+  const live = () => !ctx.reduced && !document.hidden && !!fxl.animate, timers = new Set(), feel = k => { if (ctx.haptic) ctx.haptic(k); };
+  const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); if (v) f(); }, ms); timers.add(t); };
+  const at = el => { const a = w.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height }; };
+  const slot = s => tb.querySelectorAll('.ts li')[v.order.indexOf(s)], OUT = 'cubic-bezier(.2,0,0,1)';
+  /** 조각 하나: 가운데가 (x, y). frames 의 t 는 그 자리에서의 transform */
+  function bit(cls, x, y, css, frames, o, html = '') {
+    const d = document.createElement('i'); d.className = cls; d.style.cssText = `left:${x}px;top:${y}px;${css}`; d.innerHTML = html; fxl.append(d);
+    d.animate(frames.map(({ t = '', ...f }) => ({ ...f, transform: 'translate(-50%,-50%) ' + t })), { easing: OUT, fill: 'both', ...o }).finished.then(() => d.remove(), () => d.remove());
+  }
+  const ring = (p, c, delay = 0, k = 1.7) => bit('rg', p.x, p.y, `width:${p.h}px;height:${p.h}px;color:${c}`, [{ t: 'scale(.4)', opacity: .95 }, { t: `scale(${k})`, opacity: 0 }], { duration: 520, delay });
+  /** 흩어지는 조각들. up: 위로 떠오름(물방울), 아니면 튀었다가 떨어짐 */
+  function burst(p, n, css, far, { up = 0, delay = 0, html = '' } = {}) {
+    for (let i = 0; i < n; i++) {
+      const a = (i + Math.random() * .7) / n * 6.283, d = far * (.55 + Math.random() * .5), x = Math.cos(a) * d * (up ? .6 : 1), y = up ? -Math.abs(Math.sin(a)) * d - d * .5 : Math.sin(a) * d;
+      bit('bt', p.x + (up ? x * .5 : 0), p.y, Array.isArray(css) ? css[i % css.length] : css, [{ t: 'scale(.3)', opacity: 1 }, { t: `translate(${x}px,${y}px) rotate(${a * 90}deg)`, opacity: 1, offset: .55 }, { t: `translate(${x * 1.15}px,${y + (up ? -14 : 26)}px) rotate(${a * 140}deg) scale(.6)`, opacity: 0 }], { duration: 760, delay: delay + (up ? i * 28 : 0) }, html);
+    }
+  }
+  const word = (t, p, delay = 0, big = '') => bit('wd' + big, Math.min(Math.max(p.x, big ? 130 : 44), w.clientWidth - (big ? 130 : 44)), p.y, '', [{ t: 'scale(.6)', opacity: 0 }, { t: 'scale(1.12)', opacity: 1, offset: .16 }, { t: 'scale(1)', opacity: 1, offset: .26 }, { t: 'scale(1)', opacity: 1, offset: .8 }, { t: 'translateY(-10px)', opacity: 0 }], { duration: 1050, delay }, t);
+  const over = (p, k) => { const t = at(tb); return Math.max(t.y - t.h / 2 + 24, p.y - p.h * k); };   // 카드 위쪽(탁자 밖으로는 안 나감)
+  const shake = (el, px, delay = 0) => el.animate([0, -1, 1, -.7, .5, 0].map(k => ({ transform: `translate(${k * px}px,${-k * px * .5}px)` })), { duration: 260, delay });
+  const goldy = 'width:9px;height:9px;background:#F0BE4E', coinH = 'width:14px;height:14px;border-radius:50%;background:#F0BE4E;box-shadow:inset 0 0 0 3px #B98518';
+
+  /** 특수 카드마다 다른 효과. p = 놓인 자리 */
+  const SHOW = {
+    pir(p, c, li) { for (const [r, d] of [[-42, 0], [42, 90]]) bit('sl', p.x, p.y, `width:${p.h * 1.25}px`, [{ t: `rotate(${r}deg) scaleX(0)`, opacity: 1 }, { t: `rotate(${r}deg) scaleX(1)`, opacity: 1, offset: .4 }, { t: `rotate(${r}deg) scaleX(1) scaleY(.2)`, opacity: 0 }], { duration: 380, delay: d }); shake(li, 4, 60); burst(p, 8, 'width:12px;height:3px;background:#FFE9B0', p.h * .6, { delay: 90 }); ctx.sfx('sword'); },
+    king(p) { ring(p, '#F0BE4E', 0, 2.3); ring(p, '#fff', 110, 1.8); shake(tb, 5); burst(p, 14, [goldy, 'width:9px;height:9px;background:#17151A;box-shadow:0 0 0 1px #F0BE4E'], p.h * .95); ctx.sfx('boom'); feel('warn'); },
+    mer(p) { [0, 130, 260].forEach(d => ring(p, '#7FE3DA', d, 1.9)); burst(p, 12, 'width:11px;height:11px;border-radius:50%;border:2px solid #CFFAF5;background:#7FE3DA66', p.h * .8, { up: 1 }); ctx.sfx('splash'); },
+    esc(p, c, li) { li.firstElementChild.animate([{ transform: 'none' }, { transform: 'rotate(-7deg) translateY(3px)' }, { transform: 'rotate(5deg) translateY(4px)' }, { transform: 'none' }], { duration: 520 }); burst(p, 5, 'width:16px;height:16px;border-radius:50%;background:#E9F1F566', p.h * .5, { up: 1 }); },
+    kra(p) { bit('ik', p.x, p.y, `width:${p.h}px;height:${p.h}px`, [{ t: 'scale(.2)', opacity: .95 }, { t: `scale(${Math.max(3, w.clientWidth / p.h * 1.6)})`, opacity: .8, offset: .55 }, { t: `scale(${Math.max(3, w.clientWidth / p.h * 1.7)})`, opacity: 0 }], { duration: 900 }); shake(tb, 6); ctx.sfx('boom'); feel('warn'); },
+    wha(p) { const h = at(tb); bit('wv', h.x, h.y, `width:${h.w * .7}px;height:${h.h}px`, [{ t: `translateX(${-h.w}px)`, opacity: .9 }, { t: `translateX(${h.w}px)`, opacity: .9 }], { duration: 850, easing: 'ease-in-out' }); shake(tb, 3, 250); ctx.sfx('splash'); },
+    loot(p) { burst(p, 10, coinH, p.h * .75); ctx.sfx('coin'); },
+    n14(p) { bit('sh', p.x, p.y, `width:${p.w}px;height:${p.h}px`, [{ opacity: 1 }, { opacity: 1 }], { duration: 620 }, '<b></b>'); burst(p, 6, goldy, p.h * .6, { delay: 200 }); ctx.sfx('coin'); },
+  };
+  function showPlay(e, from) {
+    const li = slot(e.s), pc = li && li.querySelector('.pc'); if (!pc || !pc.firstElementChild) return;
+    const p = at(pc), k = KIND(e.c), kind = k === 'tig' ? (e.as === 'escape' ? 'esc' : 'pir') : SHOW[k] ? k : e.c < 56 && val(e.c) === 14 ? 'n14' : '', heavy = kind === 'king' || kind === 'kra' || kind === 'wha';
+    const go = from ? `translate(${from.x - p.x}px,${from.y - p.y}px) scale(${Math.min(1.2, from.h / p.h)})` : 'translateY(16px)', turn = k === 'tig' ? ' rotateY(180deg)' : '';
+    pc.style.position = 'relative'; pc.style.zIndex = 3;
+    pc.animate([{ transform: go + turn, opacity: from ? 1 : 0 }, ...(heavy ? [{ transform: 'translateY(-10px) scale(1.35)', offset: .7 }] : []), { transform: 'none', opacity: 1 }], { duration: heavy ? 380 : 240, easing: OUT });
+    const hit = heavy ? 340 : 200, i = v.order.indexOf(e.s), lead = i > 0 && v.now.i === i;
+    if (kind) later(() => SHOW[kind](p, e.c, li), hit);
+    if (lead) later(() => { if (!kind) ring(p, '#F0BE4E'); word('역전!', { x: p.x, y: over(p, .56) }); }, hit + (kind ? 160 : 0));
+  }
+  /** 트릭이 끝난 때: 이긴 카드가 커지고, 진 카드는 그쪽으로 끌려가며 흐려짐. 잡은 카드가 있으면 무엇을 잡아 몇 점인지 */
+  function showTrick(e) {
+    const lis = [...tb.querySelectorAll('.ts li')], win = e.win < 0 ? null : slot(e.win), c = at(win || tb);
+    lis.forEach(li => { const pc = li.querySelector('.pc'); if (!pc) return; const p = at(pc), dx = c.x - p.x, dy = c.y - p.y;
+      if (li === win) pc.animate([{ transform: 'none' }, { transform: 'scale(1.14)', offset: .3 }, { transform: 'none' }], { duration: 700, easing: OUT });
+      else pc.animate([{ transform: 'none', opacity: 1 }, { transform: win ? `translate(${dx * .14}px,${dy * .14}px) scale(.9)` : `translate(${dx * .8}px,${dy * .8}px) rotate(160deg) scale(.15)`, opacity: win ? .45 : 0, offset: win ? .35 : .6 }, { transform: 'none', opacity: 1 }], { duration: win ? 1100 : 1300, easing: 'ease-in-out' }); });
+    if (!win) return word(e.fx === 'octopus' ? '크라켄이 삼켰어요!' : '흰고래가 삼켰어요!', c, 200, ' big');
+    const me = e.win === v.me, pts = e.bonus.reduce((a, b) => a + b.pts, 0), got = e.bonus.find(b => CATCH[b.k]);
+    ring(c, col(e.win)); ring(c, '#F0BE4E', 90, 2); burst(c, me ? 14 : 7, goldy, c.h * (me ? .9 : .65), { delay: 60 });
+    if (got || pts) word((got ? CATCH[got.k] : '14 카드!') + (pts ? ` <b>${sign(pts)}</b>` : ''), { x: at(tb).x, y: over(c, .76) }, 150, ' big');
+    if (me) { feel(got ? 'win' : 'tap'); if (got) ctx.sfx('win'); }
+  }
+  /** 라운드가 끝났고 내 비딩이 맞았을 때만 축하 (틀렸을 때는 결과표로 충분) */
+  function showRound() {
+    const r = v.me >= 0 && v.hist.length && v.hist[v.hist.length - 1].rows[v.me]; if (!r || r.won !== r.bid || v.over) return;
+    const c = at(tb), p = { x: c.x, y: c.y, h: 120 }; word(`비딩 성공! <b>${sign(r.pts)}</b>`, p, 0, ' big'); burst(p, 20, [goldy, 'width:9px;height:9px;background:#7FE3DA', 'width:9px;height:9px;background:#FF9C96'], Math.min(c.w, c.h) * .45); feel('win'); ctx.sfx('win');
+  }
 
   const isGhost = i => !!v.ghost && i === v.ghost.s;   // 2명일 때의 유령 손패
   const nm = i => isGhost(i) ? '유령' : i === v.me ? '나' : esc(ctx.name(i));
@@ -124,6 +191,8 @@ function mount(root, ctx) {
   const mine = () => v.me >= 0 && v.pend.includes(v.me);
   const od = i => { const k = v.order.indexOf(i); return k < 0 ? '' : k ? `<i class="od">${k + 1}</i>` : '<i class="od lead">선</i>'; };
   // 보낸 뒤 그 결과가 화면에 올 때까지 다시 누르지 못하게 하는 표시
+  /** 추천(AI가 고른 수)을 지금 그대로 골라 둔 상태인지 */
+  const tipped = () => !!tip && tip.at === sig() && (v.phase === 'bid' ? bid === tip.m.v : v.phase === 'play' ? pick === tip.m.c : Array.isArray(tip.m.v) ? drop.join() === tip.m.v.join() : opt === tip.m.v);
   const sig = () => [v.phase, v.round, v.trickNo, v.hand.length, v.me >= 0 && v.players[v.me].ready].join();
   const busy = () => sent !== null && sent === sig();
 
@@ -200,27 +269,28 @@ function mount(root, ctx) {
 
   function action() {
     if (v.me < 0) return '';
-    const btn = (label, on, x = '', pri = ' pri') => `<button type="button" class="btn${pri}" data-a="go"${x}${on && !busy() ? '' : ' disabled'}${busy() ? ' data-busy' : ''}>${label}</button>`, say = (t, warn) => `<p${warn ? ' class="bad"' : ''}>${t}</p>`;
+    const btn = (label, on, x = '', pri = ' pri') => `<button type="button" class="btn${pri}" data-a="go"${x}${on && !busy() ? '' : ' disabled'}${busy() ? ' data-busy' : ''}>${label}</button>`, on = tipped(), say = (t, warn) => `<p${warn ? ' class="bad"' : ''}>${on ? '<b class="tip">추천</b> ' : ''}${t}</p>`;
+    const help = () => ctx.hint && !on && !busy() ? `<button type="button" class="btn ht" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';   // 혼자 하는 판에서만
     const my = mine(), me = v.players[v.me], name = pick !== null ? `<b>${cardName(pick, '', v.power)}</b> · ` : '', about = () => say(name + effect(pick, v.power));
     if (v.phase === 'bid') {
       if (!my) return pick !== null ? about() : say('카드를 보면서 기다려 주세요.');
-      if (bid === null) return (pick !== null ? about() : say('카드를 보고 딸 트릭 수를 골라 주세요. 정하면 못 바꿔요.')) + btn('정하기', false);
-      return (pick !== null ? about() : say(bid ? `맞히면 +${bid * 20}점, 틀리면 1트릭 차이마다 −10점이에요.` : `하나도 안 따면 +${v.cards * 10}점, 따면 −${v.cards * 10}점이에요.`)) + btn(`${bid}트릭으로 정하기`, true);
+      if (bid === null) return (pick !== null ? about() : say('카드를 보고 딸 트릭 수를 골라 주세요. 정하면 못 바꿔요.')) + help() + btn('정하기', false);
+      return (pick !== null ? about() : say(bid ? `맞히면 +${bid * 20}점, 틀리면 1트릭 차이마다 −10점이에요.` : `하나도 안 따면 +${v.cards * 10}점, 따면 −${v.cards * 10}점이에요.`)) + help() + btn(`${bid}트릭으로 정하기`, true);
     }
     if (v.phase === 'power' && my) {
       const k = v.ask.p, L = v.legal;
       if (k === 'peek') return say('이번 라운드 동안 위의 ‘본 카드’에서 다시 볼 수 있어요.') + btn('다 봤어요', true);
-      if (k === 'swap') return say(drop.length ? '버리기: ' + drop.map(c => cardName(c, '', v.power)).join(', ') : '받은 카드를 버려도 돼요.') + btn(`${L.need}장 버리기`, drop.length === L.need);
+      if (k === 'swap') return say(drop.length ? '버리기: ' + drop.map(c => cardName(c, '', v.power)).join(', ') : '받은 카드를 버려도 돼요.') + help() + btn(`${L.need}장 버리기`, drop.length === L.need);
       const ok = opt !== null;
-      return say(goal(me)[2]) + btn(!ok ? '정하기' : k === 'lead' ? '선으로 정하기' : k === 'bet' ? (opt ? `${opt}점 걸기` : '안 걸기') : opt ? `비딩 ${me.bid + opt}로 고치기` : '그대로 두기', ok);
+      return say(goal(me)[2]) + help() + btn(!ok ? '정하기' : k === 'lead' ? '선으로 정하기' : k === 'bet' ? (opt ? `${opt}점 걸기` : '안 걸기') : opt ? `비딩 ${me.bid + opt}로 고치기` : '그대로 두기', ok);
     }
     if (!v.hand.length || v.phase !== 'play') return say(goal(me)[2]);
     const reason = pick !== null && my && v.legal.why[pick];
-    if (reason) return say(`${name}${esc(reason)}.`, true) + btn('내기', false);
-    if (pick === null) return say(my ? '<b>내 차례예요.</b> 낼 카드를 골라 주세요.' : goal(me)[2]) + btn('내기', false);
+    if (reason) return say(`${name}${esc(reason)}.`, true) + help() + btn('내기', false);
+    if (pick === null) return say(my ? '<b>내 차례예요.</b> 낼 카드를 골라 주세요.' : goal(me)[2]) + (my ? help() : '') + btn('내기', false);
     const modes = my && v.legal.modes[pick];
-    if (modes) return about() + modes.map(m => btn(m === 'pirate' ? '해적으로' : '탈출로', true, ` data-as="${m}"`, '')).join('');
-    return about() + btn('내기', my);
+    if (modes) return about() + modes.map(m => btn(m === 'pirate' ? '해적으로' : '탈출로', true, ` data-as="${m}"`, on && tip.m.as === m ? ' pri' : '')).join('');
+    return about() + (my ? help() : '') + btn('내기', my);
   }
 
   const hand = () => v.hand.map(c => {
@@ -241,13 +311,20 @@ function mount(root, ctx) {
     put(tb, end ? roundTable() : (v.phase === 'bid' ? bidPanel() : ask ? powerPanel() : trick()) + strength());
     put(ac, end ? '' : action()); put(hd, end || swap ? '' : hand());
     hd.style.setProperty('--all', v.cards); hd.style.setProperty('--j', Math.max(1, v.hand.length - 1));   // 카드 크기는 라운드 장수로 정해서 한 라운드 동안 그대로
-    if (had && !root.contains(document.activeElement)) { const x = (key && root.querySelector(key + ':not(:disabled)')) || hd.querySelector('button') || mt.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
+    if (had && !root.contains(document.activeElement)) { const x = (key && root.querySelector(key + ':not(:disabled)')) || (f.dataset.a === 'hint' && ac.querySelector('[data-a=go]:not(:disabled)')) || hd.querySelector('button') || mt.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
   }
 
   function send(m) {
     if (busy()) return;
     sent = sig(); paint();
     ctx.send(m).catch(() => { sent = null; if (v) paint(); });
+  }
+  /** 추천: 고르기만 하고 내지는 않음. 답이 오는 사이 판이 바뀌었으면 버림 */
+  function hint() {
+    const at = sig(), take = m => { tip = { at, m }; since = 0; if (m.k === 'bid') { bid = m.v; pick = null; } else if (m.k === 'play') pick = m.c; else if (Array.isArray(m.v)) drop = m.v.slice(); else opt = m.v; };
+    if (tip && tip.at === at) { take(tip.m); return paint(); }   // 같은 자리에서 다시 누르면 같은 답
+    if (asking) return; asking = true; paint();
+    ctx.hint().then(m => { asking = false; if (v && sig() === at && mine()) take(m); }, () => { asking = false; }).then(() => { if (v) paint(); });
   }
   const play = c => { if (mine() && v.legal.cards.includes(c) && !v.legal.modes[c]) send({ k: 'play', c }); };
   function go(as) {
@@ -264,6 +341,7 @@ function mount(root, ctx) {
     else if (d.a === 'score') close = ctx.sheet('점수표', scoreSheet());
     else if (d.a === 'seen') close = ctx.sheet('내가 본 카드', seenSheet());
     else if (busy()) return;
+    else if (d.a === 'hint') hint();
     else if (d.a === 'go') go(d.as);
     else if (d.b) { bid = +d.b; pick = null; paint(); }
     else if (d.v) { opt = +d.v; paint(); }
@@ -299,10 +377,14 @@ function mount(root, ctx) {
       if (sent !== null && sent !== sig()) sent = null;
       const top = v.ev.reduce((a, e) => Math.max(a, e.n), -1);
       if (heard >= 0) for (const e of v.ev) if (e.n > heard) { if (e.k === 'play') ctx.sfx('card'); else if (e.k === 'reveal' || (e.k === 'trick' && e.win === v.me)) ctx.sfx('chip'); }
+      // 새로 놓인 카드가 어디서 왔는지는 다시 그리기 전에 재 둠: 내 카드는 손패, 남의 카드는 그 사람 칸
+      const news = heard >= 0 && live() ? v.ev.filter(e => e.n > heard) : [], plays = news.filter(e => e.k === 'play').slice(-2).map(e => { const el = old && (e.s === v.me ? hd.querySelector(`[data-c="${e.c}"]`) : isGhost(e.s) ? ps.lastElementChild : ps.children[e.s]); return [e, el && el.getBoundingClientRect().width ? at(el) : null]; });
       heard = Math.max(heard, top, 0);
       paint();
+      if (v.phase !== 'round' && v.phase !== 'over' && v.phase !== 'bid') { plays.forEach(([e, p]) => showPlay(e, p)); const t = news.filter(e => e.k === 'trick').pop(); if (t && v.phase !== 'play') later(() => { if (v.phase !== 'play' && v.phase !== 'bid' && tb.querySelector('.ts')) showTrick(t); }, plays.length ? 620 : 0); }
+      else if (news.some(e => e.k === 'round')) later(showRound, 150);
     },
-    destroy() { root.removeEventListener('click', click); if (close) close(); close = null; v = null; root.innerHTML = ''; },
+    destroy() { timers.forEach(clearTimeout); timers.clear(); root.removeEventListener('click', click); if (close) close(); close = null; v = null; root.innerHTML = ''; },
   };
 }
 
@@ -316,6 +398,6 @@ const rules = () => `<h3>목표</h3><p>라운드마다 몇 트릭을 딸지 미�
 <h3>2명: 유령 손패</h3><ul><li>손패를 세 벌 나누고, 유령이 언제나 두 번째로 맨 위 카드를 뒤집어 내요. 유령은 무늬를 따르지 않고, 티그리스는 탈출로 내요.</li><li>유령이 이기면 유령이 다음 선이에요. 유령은 비딩도 점수도 없어요.</li></ul>
 <h3>확장 카드를 쓸 때 (74장)</h3><ul><li><b>크라켄 1장</b>: 아무도 그 트릭을 못 가져가요. 크라켄이 없었다면 이겼을 사람이 다음 선이에요.</li><li><b>흰고래 1장</b>: 특수 카드가 힘을 잃고, 무늬와 상관없이 가장 큰 숫자가 이겨요. 같으면 먼저 낸 쪽이에요. 숫자가 없으면 트릭이 사라지고 흰고래를 낸 사람이 다음 선이에요.</li><li>둘이 함께 나오면 나중에 나온 쪽만 힘을 써요.</li><li><b>약탈품 2장</b>: 탈출처럼 져요. 그 트릭을 딴 사람과 동맹이 되고, 둘 다 비딩을 맞히면 각각 +20점이에요. 크라켄이나 흰고래가 나온 트릭에서는 동맹이 없어요.</li></ul>
 <h3>해적 능력을 쓸 때</h3><p>해적 카드로 트릭을 이긴 사람이 바로 써요. 카드에 적힌 말이 능력이에요. 티그리스에는 능력이 없어요. 라운드의 마지막 트릭 뒤에는 비딩 고치기만 쓸 수 있어요.</p>${RT(['카드', '능력'], PK.map(k => [POWER[k][0], `<b>${POWER[k][1]}</b>: ${POWER[k][2]}`]))}
-<h3>화면 보는 법</h3><ul><li>노란 ‘선’이 이번 트릭을 시작한 사람이고, 숫자는 그다음에 내는 순서예요.</li><li>금색 테두리와 ‘이기는 중’이 지금 이 트릭을 이기고 있는 카드예요. 까닭은 탁자 위쪽에 나와요.</li><li>이름 아래 금색 ‘1위’는 총점이 가장 높은 사람이에요.</li><li>‘딴 1 / 비딩 2’ 옆의 ‘1 더’는 1트릭을 더 따야 한다는 뜻이에요. ‘맞음’은 비딩과 같고, ‘넘침’과 ‘부족’은 이번 비딩을 못 맞힌다는 뜻이에요.</li><li>카드를 누르면 설명이 나와요. ‘내기’ 단추나 같은 카드를 한 번 더 누르면 내요. 어두운 카드를 누르면 못 내는 까닭이 나와요.</li></ul>`;
+<h3>화면 보는 법</h3><ul><li>노란 ‘선’이 이번 트릭을 시작한 사람이고, 숫자는 그다음에 내는 순서예요.</li><li>금색 테두리와 ‘이기는 중’이 지금 이 트릭을 이기고 있는 카드예요. 까닭은 탁자 위쪽에 나와요.</li><li>이름 아래 금색 ‘1위’는 총점이 가장 높은 사람이에요.</li><li>‘딴 1 / 비딩 2’ 옆의 ‘1 더’는 1트릭을 더 따야 한다는 뜻이에요. ‘맞음’은 비딩과 같고, ‘넘침’과 ‘부족’은 이번 비딩을 못 맞힌다는 뜻이에요.</li><li>카드를 누르면 설명이 나와요. ‘내기’ 단추나 같은 카드를 한 번 더 누르면 내요. 특수 카드의 움직임은 메뉴에서 끌 수 있어요. 어두운 카드를 누르면 못 내는 까닭이 나와요.</li><li>‘추천’은 AI와 하는 판에서만 나와요. 가장 센 AI가 내 자리라면 고를 비딩이나 카드를 골라 주고, 내는 것은 내가 정해요.</li></ul>`;
 
 export default { fit: true, mount, rules };

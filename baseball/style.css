@@ -1,6 +1,6 @@
 /* 잠만보 ⚾ 숫자야구 — 꼬맨틀 · 꼬들 스타일(semantle/style.css · kodle/style.css) 위에 판 · 숫자 키 · 메모만 */
 .bb .bbgrid{width:100%;max-width:420px;margin:2px auto 4px;border-collapse:separate;border-spacing:3px;table-layout:fixed}
-.bb .bbgrid th{font-size:11px;font-weight:600;color:var(--muted);padding:0}
+.bb .bbgrid th{font-size:12px;font-weight:600;color:var(--muted);padding:0}
 .bb .bbgrid th.corner,.bb .bbgrid tbody th{width:22px}.bb .bbgrid th.sb,.bb .bbgrid td.sb{width:34%}
 .bb .bbgrid td.d{height:34px;text-align:center;font:700 19px/34px var(--sans,inherit);border-radius:8px;background:var(--surface,#fff);border:1px solid var(--line,#dcdfe4);font-variant-numeric:tabular-nums}
 .bb .bbgrid tr.act td.d{border-color:var(--accent)}
@@ -23,3 +23,5 @@
 .bb .bbkeys button[data-k="Back"]{grid-column:span 1}
 html.xl .kd.bb{border-radius:0;box-shadow:none;border:1px solid var(--cell,#d4d4d4)}
 html.xl .bb .bbgrid td.d,html.xl .bb .bbkeys button,html.xl .bb .bbmemo button{border-radius:2px}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){.bb .bbkeys button{height:48px}}

@@ -108,7 +108,7 @@ textarea:focus,.inp:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 
 .ranks{position:absolute;left:12px;top:calc(62px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;pointer-events:none;max-height:45%;overflow:hidden}
 .rk{display:flex;align-items:center;gap:6px;background:rgba(14,18,32,.6);color:#fff;border-radius:999px;padding:3px 10px 3px 4px;font-size:12.5px;font-weight:700;width:max-content;max-width:52vw;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:rkIn .45s cubic-bezier(.2,1.4,.4,1) both}
-.rk b{min-width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;color:#111}
+.rk b{min-width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#111}
 .rk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk.more{padding:3px 10px;opacity:.75}
 @keyframes rkIn{from{transform:translateX(-40px);opacity:0}}
@@ -169,3 +169,5 @@ textarea:focus,.inp:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 
 .banner.hot{background:#f0544f;color:#fff}
 .banner.on{animation:bnr 1.5s cubic-bezier(.2,1,.3,1) both}
 @keyframes bnr{0%{opacity:0;transform:translateY(-12px) scale(.92)}12%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){.ibtn{width:48px;height:48px}.seg button,.sbtn,.inp,.cbtn,.row.nth .sbtn{min-height:48px}}

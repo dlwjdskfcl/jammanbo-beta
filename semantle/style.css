@@ -255,7 +255,7 @@ html.lock,html.lock body{overflow:hidden}
 /* ===== 엑셀 모드 (1.10.0) — html.xl · 진짜 스프레드시트 구조: 제목줄 · 리본 · 이름 상자 + 수식 입력줄 · 열/행 머리글 · 활성 셀 · 시트 탭 · 상태 표시줄 ===== */
 html.xl{
   --bg:#fff; --surface:#fff; --surface2:#f3f3f3; --line:#d4d4d4;
-  --ink:#222; --ink2:#444; --muted:#777;
+  --ink:#222; --ink2:#444; --muted:#6b6b6b;
   --accent:#217346; --accent-soft:#e2f0e8; --accent-ink:#fff;
   --ok:#217346; --ok-soft:#dff0e6; --bad:#c00000; --bad-soft:#fde9e9; --gold:#9c6500; --gold-soft:#fff2cc;
   --hot:#c55a11; --hot-soft:#fce4d6; --c3:#fff2cc; --c4:#fce4d6; --c5:#f4b183;
@@ -289,7 +289,7 @@ html.xl .bar .ttl small{margin-left:.35em}
 html.xl .ibtn{width:34px;height:34px;color:#fff;border-radius:3px}
 html.xl .ibtn svg{width:19px;height:19px}
 html.xl .ibtn:hover,html.xl .ibtn[aria-pressed="true"]{background:rgba(255,255,255,.18)}
-html.xl .acct{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:3px;font-weight:600;padding:3px 10px;font-size:12px}
+html.xl .acct{background:rgba(0,0,0,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:3px;font-weight:600;padding:3px 10px;font-size:12px}
 html.xl .acct.on{background:#fff;color:#217346;border-color:#fff}
 html.xl .xlogo{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#217346;border-radius:3px;margin:0 4px 0 2px}
 html.xl .xlogo b{font-size:15px;font-weight:900;line-height:1}
@@ -304,7 +304,7 @@ html.xl .xbody{display:flex;background:var(--ribbon);border-bottom:1px solid var
 html.xl .xbody::-webkit-scrollbar{display:none}
 html.xl .xg{flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:4px 10px 2px;border-right:1px solid var(--hdrline)}
 html.xl .xgi{display:flex;gap:8px;align-items:flex-start;min-height:52px}
-html.xl .xgl{font-size:11px;color:var(--muted);text-align:center;margin-top:2px}
+html.xl .xgl{font-size:12px;color:var(--muted);text-align:center;margin-top:2px}
 html.xl .xbig{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;color:var(--ink)}
 html.xl .xbig .xi{font-size:24px;line-height:1;color:var(--hlink)}
 html.xl .xcol{display:flex;flex-direction:column;gap:2px;font-size:12px;font-style:normal}
@@ -412,3 +412,8 @@ html.xl .stt th,html.xl .stt td{border:1px solid var(--cell,#dadada)}html.xl .st
 
 /* (1.27.0) 엑셀 모드: 방금 입력한 줄(맨 위 고정)을 은은하게 */
 .xlg tr#lastRow td{background:var(--accent-soft)}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){
+  .ibtn,.sheet .x{width:48px;height:48px}.seg button,.btn,.btn.sm,.tools .btn,html[data-game=semantle] body .acct{min-height:48px}
+  html.xl .bar{min-height:48px}html.xl .ibtn{width:44px;height:48px}html.xl .xform{height:48px}html.xl .xfi{gap:0;padding:0}html.xl .xok,html.xl .xfi>button{min-width:44px;min-height:46px}html.xl .xb{min-height:48px;min-width:48px;justify-content:center}html.xl .seg.tabs button,html.xl .res .btn{min-height:48px}
+}

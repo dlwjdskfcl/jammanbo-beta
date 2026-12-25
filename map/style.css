@@ -251,7 +251,7 @@ textarea.inp{resize:vertical;min-height:70px}
 .toast{position:fixed;left:50%;top:calc(116px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-8px);z-index:80;background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:999px;font-size:var(--text-caption);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast.err{background:var(--bad);color:#fff}
-.env{position:fixed;left:6px;top:calc(2px + env(safe-area-inset-top));z-index:90;background:#e11d48;color:#fff;font:700 10px sans-serif;padding:1px 5px;border-radius:4px;pointer-events:none;opacity:.9}
+.env{position:fixed;left:6px;top:calc(2px + env(safe-area-inset-top));z-index:90;background:#e11d48;color:#fff;font:700 12px sans-serif;padding:1px 5px;border-radius:4px;pointer-events:none;opacity:.9}
 
 /* 넓은 화면: 왼쪽 패널 + 오른쪽 지도 ----------------------------------------- */
 @media (min-width:900px){
@@ -282,4 +282,10 @@ textarea.inp{resize:vertical;min-height:70px}
 }
 @media (prefers-reduced-motion: reduce){
   .sheet,.fab,.modal,.modal-bg,.toast,.maplibregl-ctrl-bottom-left{transition:none!important;animation:none!important}
+}
+/* 손가락으로 쓰는 화면: 누르는 곳을 48px 로 (DESIGN 규정집 A2) */
+@media (pointer:coarse){
+  .ibtn{width:48px;height:48px}.q input,.acct,.go,.srow .go,.fab,.empty .addq{height:48px}.q .x{width:40px;height:48px;top:0}.lbtn,.sbtn,.inp,.alts .sbtn,.more summary{min-height:48px}
+  .maplibregl-ctrl-group button,.maplibregl-ctrl-bottom-left .maplibregl-ctrl-group button{width:48px;height:48px}
+  html[data-game=map] body :is(.chip,.sort){min-height:48px}
 }
