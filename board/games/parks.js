@@ -1,201 +1,308 @@
 // 국립공원 한 바퀴 — 화면. 규칙은 서버가 알려 주는 view.legal 만 따라 그려요 (모양은 parks.css)
-const K = ['f', 'm', 's', 'w', 'a'], KN = { f: '숲', m: '산', s: '햇살', w: '물', a: '야생동물' };
+const K = ['f', 'm', 's', 'w', 'a'], KN = { f: '숲', m: '산', s: '햇빛', w: '물', a: '야생동물' };
+const count = (list) => [...list].reduce((b, k) => { b[k] = (b[k] || 0) + 1; return b; }, {});
 const sum = (b) => K.reduce((x, k) => x + (b[k] || 0), 0);
-const say = (b) => K.filter((k) => b[k]).map((k) => KN[k] + ' ' + b[k]).join(' · ') || '없음';
-const count = (list) => list.reduce((b, k) => { b[k] = (b[k] || 0) + 1; return b; }, {});
+const say = (b) => K.filter((k) => b[k]).map((k) => KN[k] + ' ' + b[k] + '개').join(', ') || '없음';
 
-/* ---------- 아이콘 (24칸, 채움) ---------- */
+/* ---------- 그림 1: 토큰 · 표식 (24칸). 색은 parks.css 의 .t-* ---------- */
 const P = {
-  f: '<path d="M12 2l6 8h-3l4 6h-5.5v6h-3v-6H5l4-6H6z"/>', m: '<path d="M1.5 20L9 5l4.2 7.6L15.8 9 22.5 20z"/>',
-  s: '<circle cx="12" cy="12" r="5"/><path class="ln" d="M12 1.8v2.8M12 19.4v2.8M1.8 12h2.8M19.4 12h2.8M4.8 4.8l2 2M17.2 17.2l2 2M4.8 19.2l2-2M17.2 6.8l2-2"/>',
-  w: '<path d="M12 2c4 5 7 8.8 7 12.6a7 7 0 0 1-14 0C5 10.8 8 7 12 2z"/>',
-  a: '<ellipse cx="5" cy="11" rx="2.3" ry="3"/><ellipse cx="9.3" cy="6" rx="2.3" ry="3.2"/><ellipse cx="14.7" cy="6" rx="2.3" ry="3.2"/><ellipse cx="19" cy="11" rx="2.3" ry="3"/><path d="M12 11.5c3 0 6 3.5 6 6.3 0 2-1.5 3.2-3.2 3.2-1 0-1.8-.5-2.8-.5s-1.8.5-2.8.5C7.5 21 6 19.8 6 17.8c0-2.8 3-6.3 6-6.3z"/>',
-  can: '<path d="M8.5 2h7v3H14v1.6c2.5.7 4 2.5 4 5V20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8.4c0-2.5 1.5-4.3 4-5V5H8.5zM8 13v5h8v-5z" fill-rule="evenodd"/>',
-  cam: '<path d="M9 4h6l1.6 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3.4zM12 9.3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/>',
-  gear: '<path d="M8.5 5a3.5 3.5 0 0 1 7 0c2.5 1 3.5 3 3.5 6v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9c0-3 1-5 3.5-6zM8 13v5h8v-5z" fill-rule="evenodd"/>',
-  flag: '<path d="M5 2h2.2v1.5H20L16.5 8l3.5 4.5H7.2V22H5z"/>', fire: '<path d="M12.5 1.5c.8 4.5 6 6.5 6 12.5a6.5 6.5 0 0 1-13 0c0-2.6 1.2-4.3 2.6-5.5.2 1.7.8 2.6 1.7 3 0-4 .9-7.3 2.7-10z"/>',
-  park: '<path d="M12 3l10.5 18H15l-3-6-3 6H1.5z"/>', swap: '<path class="ln" d="M4 8h15l-4-4M20 16H5l4 4"/>',
-  copy: '<ellipse cx="5.5" cy="18" rx="4" ry="3"/><ellipse cx="12" cy="11.5" rx="4" ry="3"/><ellipse cx="18.5" cy="5" rx="4" ry="3"/>',
-  bag: '<path d="M8.5 2h7L14 6c3.8 1.5 6.5 5.6 6.5 10 0 4-2.8 6-8.5 6s-8.5-2-8.5-6c0-4.4 2.7-8.5 6.5-10z"/>', or: ''
+  f: '<path d="M12 1.5l5 6.2h-2.4l3.9 5h-2.7l4.2 5.6h-6.4v4.2h-3.2v-4.2H4l4.2-5.6H5.5l3.9-5H7z"/>',
+  m: '<path d="M1 20.5L8.6 5.2l4.3 7.4 3-4.6L23 20.5z"/>',
+  s: '<path d="M12 1l2.7 4.5 5.1-1.3-1.3 5.1L23 12l-4.5 2.7 1.3 5.1-5.1-1.3L12 23l-2.7-4.5-5.1 1.3 1.3-5.1L1 12l4.5-2.7-1.3-5.1 5.1 1.3z"/>',
+  w: '<path d="M12 1.5c4.3 5.3 7.2 9 7.2 13.2a7.2 7.2 0 0 1-14.4 0C4.8 10.5 7.7 6.8 12 1.5z"/>',
+  a: '<path d="M1.2 13.3c.2-1 1.5-1.6 2.3-2.7.3-1.7 1.1-2.7 2.2-2.9l.5-1.6 1.7 1.1c1.9-.3 3.3-1.9 6.3-1.9 4.7 0 8.3 2.7 8.6 7.5l-.6 6.7h-3.9l.2-2.3-1.3-1.5c-1.9.8-4.2.8-6 .4l.4 3.4H7.7l-.9-4.6c-1.7.2-4.4.3-5.6-1.6z"/>',
+  can: '<path class="c1" d="M9 1.5h6v3.2H9z"/><circle class="c1" cx="12" cy="13.5" r="9"/><path class="c2" d="M12 7.3c2.7 3.3 4.3 5.4 4.3 7.8a4.3 4.3 0 0 1-8.6 0c0-2.4 1.6-4.5 4.3-7.8z"/>',
+  cam: '<path d="M8.5 4.5h7L17 7.3h3.5A1.8 1.8 0 0 1 22.3 9v9.2a1.8 1.8 0 0 1-1.8 1.8h-17a1.8 1.8 0 0 1-1.8-1.8V9a1.8 1.8 0 0 1 1.8-1.7H7z"/><circle class="hol" cx="12" cy="13.2" r="4"/>',
+  lit: '<path class="fl1" d="M12.6 1.5c.6 4.2 6 6 6 11.7a6.6 6.6 0 0 1-13.2 0c0-2.7 1.3-4.2 2.6-5.3.2 1.7.7 2.5 1.6 2.9 0-3.9.9-6.9 3-9.3z"/><path class="fl2" d="M12.2 9.5c.3 2 2.6 2.7 2.6 5a2.8 2.8 0 0 1-5.6 0c0-2 2-2.7 3-5z"/><path class="log" d="M4 21.5l16-3M4 18.5l16 3"/>',
+  out: '<path class="smk" d="M9 15c-3-3 3-4.5 0-8M14.5 15c-3-3.5 3.5-6 0-11"/><path class="log" d="M4 21.5l16-3M4 18.5l16 3"/>',
+  first: '<path d="M12 2.5L23 21H1z"/>', swap: '<path class="ln" d="M4 8h14l-4-4M20 16H6l4 4"/>', bag: '<path d="M8.3 4.8a3.7 3.7 0 0 1 7.4 0c2.5 1 3.5 3 3.5 6v9.4a1.8 1.8 0 0 1-1.8 1.8H6.6a1.8 1.8 0 0 1-1.8-1.8v-9.4c0-3 1-5 3.5-6z"/><path class="hol" d="M8 13.5h8v5H8zM10.3 5a1.7 1.7 0 0 1 3.4 0z"/>',
+  park: '<path d="M2 4h20v16H2z"/><path class="hol" d="M4 17.8l5-8 3.3 4.7 2.2-3 5.5 6.3z"/>', rsv: '<path d="M5 2h14v20l-7-5-7 5z"/>', hik: '<circle cx="12" cy="5" r="3.7"/><path d="M5 22c0-7 1.5-11.5 7-11.5S19 15 19 22z"/>',
+  go: '<path class="ln" d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>', log: '<path class="ln" d="M5 6h14M5 12h14M5 18h9"/>', ok: '<path class="ln" d="M4.5 12.5l5 5 10-11"/>', goal: '<path d="M12 1.5l3.2 6.8 7.3.9-5.4 5.1 1.4 7.3-6.5-3.6-6.5 3.6 1.4-7.3L1.5 9.2l7.3-.9z"/>'
 };
-const ic = (k, c = '') => k === 'or' ? '<i class="or">/</i>' : '<svg class="ic i-' + k + ' ' + c + '" viewBox="0 0 24 24" aria-hidden="true">' + P[k] + (c === 'off' ? '<path class="cut" d="M3 3l18 18"/>' : '') + '</svg>';
-/** 자원 묶음. have 를 주면 모자란 자원에 점선 테두리 */
-const toks = (b, have) => '<span class="toks" role="img" aria-label="' + say(b) + '">' + K.filter((k) => b[k]).map((k) => '<span class="tk' + (have && have[k] < b[k] ? ' lack' : '') + '">' + ic(k) + b[k] + '</span>').join('') + (sum(b) ? '' : '<span class="tk">없음</span>') + '</span>';
-// 장소 효과를 그림으로
-const FX = { forest: 'f', rock: 'm', meadow: 's s', spring: 'w w', deck: 'can or cam', falls: 's w', wildlife: 'swap a', lodge: 'swap swap', office: 'park or gear', stones: 'copy', flower: 's f or m', sunrise: 's cam', market: 's gear', hut: 'can w' };
+const ic = (k, cls = '') => '<svg class="ic t-' + k + ' ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[k] || '') + '</svg>';
+const any = (n) => '<b class="any">' + n + '</b>', bagIc = (b, cls) => K.flatMap((k) => Array(b[k] || 0).fill(ic(k, cls))).join('');
 
-/* ---------- 공원 풍경: seed 로 늘 같은 그림 ---------- */
-function scene({ type, palette, seed }) {
-  let x = seed * 7919 + 13; const r = (a, b) => { x = (x * 48271) % 2147483647; return Math.round(a + (x / 2147483647) * (b - a)); };
-  const poly = (c, p) => '<path class="' + c + '" d="M' + p.map((q) => q.join(' ')).join('L') + 'z"/>', box = (c, y) => '<path class="' + c + '" d="M0 ' + y + 'h120V60H0z"/>';
-  const ridge = (c, y, amp) => { const p = [[0, 60]]; for (let i = 0; i <= 6; i++) p.push([i * 20, y + (i % 2 ? -r(amp / 2, amp) : r(0, amp / 3))]); return poly(c, [...p, [120, 60]]); };
-  const peak = (c, cx, y, w) => poly(c, [[cx - w, 60], [cx, y], [cx + w, 60]]) + (c === 'p2' ? '' : poly('sn', [[cx - w * .2, y + (60 - y) * .2], [cx, y], [cx + w * .2, y + (60 - y) * .2], [cx + 2, y + 6]]));
-  const tree = (c, tx, y, h) => poly(c, [[tx - h * .3, y], [tx, y - h], [tx + h * .3, y]]), wave = (y) => '<path class="wv" d="M' + r(4, 30) + ' ' + y + 'h' + r(14, 26) + 'M' + r(60, 80) + ' ' + (y + 3) + 'h' + r(12, 26) + '"/>';
-  const hump = (c, cx, y, rx, ry) => '<path class="' + c + '" d="M' + (cx - rx) + ' ' + y + 'a' + rx + ' ' + ry + ' 0 0 1 ' + rx * 2 + ' 0z"/>', sun = '<circle class="su" cx="' + r(14, 106) + '" cy="' + r(9, 15) + '" r="6"/>';
+/* ---------- 그림 2: 장비 (32칸) ---------- */
+const G = {
+  scope: '<path class="d" d="M5 10h8v4h6v-4h8l3 13a4.5 4.5 0 0 1-9 1.5V19h-10v5.5A4.5 4.5 0 0 1 2 23z"/><path class="l" d="M6 6h6v4H6zM20 6h6v4h-6z"/><circle class="l" cx="6.5" cy="23" r="2.3"/><circle class="l" cx="25.5" cy="23" r="2.3"/>',
+  lens: '<path class="d" d="M2 11h5l2-3h6l2 3h2v14H2z"/><path class="l" d="M17 12h13v12H17z"/><path class="d" d="M21 12h2v12h-2zM27 11h3v14h-3z"/><circle class="l" cx="7" cy="15" r="1.8"/>',
+  bottle: '<path class="d" d="M11 2h10v6H11z"/><path class="l" d="M9 8h14v20a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/><path class="d" d="M9 13h14v3H9zM9 23h14v3H9z"/>',
+  sunhat: '<path class="l" d="M8 18c0-7 3-11 8-11s8 4 8 11z"/><path class="d" d="M7.5 15h17v4h-17z"/><path class="l" d="M1 20c4-2.5 26-2.5 30 0-3 5-27 5-30 0z"/>',
+  poncho: '<path class="l" d="M16 3c4 0 5 3 5 6l8 14-5 3v3H8v-3l-5-3L11 9c0-3 1-6 5-6z"/><path class="d" d="M13 8a3 3 0 0 1 6 0c0 3-1.5 4-3 4s-3-1-3-4zM15 14h2v15h-2z"/>',
+  boots: '<path class="l" d="M9 3h10v11l9 5c2 1 2 3 2 5H9z"/><path class="d" d="M8 24h22v4H8zM9 6h7v2H9zM9 10h7v2H9zM9 14h9v2H9z"/>',
+  guide: '<path class="d" d="M5 4h20a2 2 0 0 1 2 2v22H7a2 2 0 0 1-2-2z"/><path class="l" d="M8 7h16v18H8z"/><path class="d" d="M16 8.5l4.5 6H18l3.5 5H17V23h-2v-3.5h-4.5l3.5-5h-2.5z"/>',
+  rope: '<g class="s"><ellipse cx="16" cy="15" rx="12" ry="9.5"/><ellipse cx="16" cy="15" rx="8.5" ry="6.5"/><ellipse cx="16" cy="15" rx="5" ry="3.5"/><path d="M26 20l2 9M11 5l-3 21"/></g>',
+  lamp: '<path class="s" d="M9 11C9 1 23 1 23 11"/><path class="d" d="M8 10h16v4H8zM8 25h16v4H8z"/><path class="l" d="M10 14h12v11H10z"/><path class="fl1" d="M16 15.5c2 2.5 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1-3 3-5.5z"/>',
+  filter: '<path class="l" d="M7 8h18v16H7z"/><path class="d" d="M5 4h22v5H5zM9 13h14v2H9zM9 18h14v2H9zM13 24h6v3h-6z"/><path class="t-w" d="M16 26.5c1.5 2 2 2.7 2 3.5a2 2 0 0 1-4 0c0-.8.5-1.5 2-3.5z"/>',
+  map: '<path class="l" d="M3 7l8-3 10 3 8-3v21l-8 3-10-3-8 3z"/><path class="d" d="M11 4l1 0v21h-1zM20.5 7h1v21h-1z"/><path class="rt" d="M6 20c3-6 8 2 12-5l6-4"/><circle class="fl1" cx="25" cy="11" r="2.4"/>',
+  snack: '<path class="l" d="M6 9h20l2 20H4z"/><path class="d" d="M5 9l3-6h16l3 6z"/><circle class="d" cx="12" cy="19" r="2.5"/><circle class="d" cx="19" cy="17" r="2.5"/><circle class="d" cx="17" cy="24" r="2.5"/>'
+};
+const gearPic = (k) => '<svg class="gi" viewBox="0 0 32 32" aria-hidden="true">' + G[k] + '</svg>';
+
+/* ---------- 그림 3: 풍경 포스터 (100 x 130). 색 묶음 하나 + 모양 하나, seed 로 늘 같은 그림 ---------- */
+//            하늘     하늘아래   해       먼 산     중간      가까이    가장 앞   물        바위     바위그늘   눈
+const PAL = [['#8CC5D6', '#D8EBDD', '#FFF1B8', '#7FA6B4', '#4F8580', '#3C6E4A', '#1F4238', '#3E9BB0', '#C98F60', '#96613F', '#FFFDF3'],
+  ['#EE9A54', '#FAD79A', '#FFF3C0', '#C4737A', '#8F4C66', '#5C3552', '#321F42', '#D97B62', '#D56F3F', '#9A412F', '#FFE9CC'],
+  ['#B4D3A6', '#EAF0CB', '#FFFADB', '#8DB38E', '#548C64', '#316A4A', '#173F31', '#55AAA0', '#ADA585', '#78735A', '#F7FBEA'],
+  ['#5FA9B8', '#CBE7E4', '#FFFFFF', '#8DBBCA', '#4C8CA0', '#2B677A', '#123D4D', '#2B8899', '#94A5AE', '#637782', '#FFFFFF'],
+  ['#F2CF8E', '#FCEFD0', '#EE8748', '#DDA86E', '#C4814C', '#8F5538', '#573226', '#6FB0AC', '#D48D57', '#A15A38', '#FFF6E2'],
+  ['#272B5A', '#64549A', '#F8EDC4', '#6D62A6', '#4B4588', '#2D2F66', '#15183A', '#3F74A8', '#9274AE', '#5F4A89', '#E6E3FA']];
+const memo = new Map();
+function scene(type, palette, seed) {
+  const id = type + palette + '.' + seed; if (memo.has(id)) return memo.get(id);
+  const [sky, low, sun, far, mid, near, dark, wat, rock, shade, snow] = PAL[palette]; let x = seed * 7919 + 13;
+  const r = (a, b) => { x = (x * 48271) % 2147483647; return Math.round(a + (x / 2147483647) * (b - a)); }, p = (c, d) => '<path fill="' + c + '" d="' + d + '"/>', poly = (c, ...q) => p(c, 'M' + q.join(' ') + 'z');
+  const box = (c, y, h = 130 - y) => p(c, 'M0 ' + y + 'h100v' + h + 'H0z'), ln = (c, w, d) => '<path fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" d="' + d + '"/>', disc = (c, cx, cy, q) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + q + '" fill="' + c + '"/>';
+  const hill = (c, y, a) => p(c, 'M0 ' + (y + a) + 'C20 ' + (y - a) + ' 38 ' + (y - a / 2) + ' 54 ' + (y + a / 2) + 'S86 ' + (y + a) + ' 100 ' + (y - a / 2) + 'V130H0z');
+  const ridge = (c, y, a) => { let d = 'M0 130V' + y; for (let i = 0; i < 100; i += 14) d += 'L' + (i + 7) + ' ' + (y - r(a / 2, a)) + 'L' + (i + 14) + ' ' + (y - r(0, a / 3)); return p(c, d + 'V130z'); };
+  const peak = (cx, y, w, b, a = far, c = mid) => poly(a, cx - w, b, cx, y, cx + w, b) + poly(c, cx, y, cx + w, b, cx + w * .12, b, cx - w * .1, (y + b) / 2, cx + w * .08, y + (b - y) * .28) + poly(snow, cx - w * .28, y + (b - y) * .28, cx, y, cx + w * .26, y + (b - y) * .26, cx + w * .12, y + (b - y) * .22, cx, y + (b - y) * .36, cx - w * .13, y + (b - y) * .23);
+  const pine = (c, cx, b, h) => poly(c, cx, b - h, cx + h * .16, b - h * .62, cx + h * .09, b - h * .62, cx + h * .24, b - h * .3, cx + h * .12, b - h * .3, cx + h * .31, b, cx - h * .31, b, cx - h * .12, b - h * .3, cx - h * .24, b - h * .3, cx - h * .09, b - h * .62, cx - h * .16, b - h * .62);
+  const pines = (c, y, h, n = 7) => Array.from({ length: n + 1 }, (_, i) => pine(c, i * 100 / n + r(-3, 3), y + r(-2, 3), r(h * .75, h))).join('') + box(c, y), wave = (y, n = 3) => Array.from({ length: n }, (_, i) => ln(snow, 1.2, 'M' + r(6, 70) + ' ' + (y + i * 8) + 'h' + r(10, 24))).join('');
+  const cloud = (cx, y) => '<g fill="' + snow + '" opacity=".75"><rect x="' + (cx - 16) + '" y="' + y + '" width="34" height="5" rx="2.5"/><rect x="' + (cx - 8) + '" y="' + (y - 5) + '" width="20" height="6" rx="3"/></g>', cx = r(24, 76), sx = r(20, 80);
+  const stripes = (d, y0, y1, c, n = 5) => '<clipPath id="c' + id + '"><path d="' + d + '"/></clipPath><g clip-path="url(#c' + id + ')">' + Array.from({ length: n }, (_, i) => p(c, 'M0 ' + (y0 + (i + .5) * (y1 - y0) / n) + 'h100v' + (y1 - y0) / n / 2.4 + 'H0z')).join('') + '</g>', slab = (c, d, y0, y1, n) => p(c, d) + stripes(d, y0, y1, shade, n);
+  const cactus = (c, q, b, h) => ln(c, h * .16, 'M' + q + ' ' + b + 'v-' + h) + ln(c, h * .11, 'M' + q + ' ' + (b - h * .4) + 'h-' + h * .24 + 'v-' + h * .28 + 'M' + q + ' ' + (b - h * .28) + 'h' + h * .24 + 'v-' + h * .34);
   const S = {
-    mountain: () => peak('p1', r(24, 40), r(20, 26), 34) + peak('p1', r(84, 100), r(18, 26), 32) + peak('p3', r(54, 68), r(8, 14), 38) + ridge('p4', 54, 6),
-    ridge: () => ridge('p1', 30, 14) + ridge('p2', 40, 14) + ridge('p4', 52, 12),
-    coast: () => box('wa', 36) + poly('p3', [[120, 60], [120, r(12, 20)], [r(92, 100), r(14, 20)], [r(78, 86), 32], [r(70, 78), 60]]) + poly('p4', [[r(48, 56), 60], [r(54, 58), 38], [r(60, 64), 42], [68, 60]]) + wave(42) + wave(52),
-    valley: () => poly('p2', [[0, 60], [0, r(8, 16)], [r(20, 30), r(18, 24)], [58, 60]]) + poly('p3', [[120, 60], [120, r(8, 16)], [r(88, 98), r(18, 24)], [60, 60]]) + poly('wa', [[56, 34], [61, 34], [r(68, 74), 46], [80, 60], [44, 60], [r(58, 62), 46]]) + tree('p4', r(12, 22), 60, 20) + tree('p4', r(98, 108), 60, 22),
-    island: () => box('wa', 38) + hump('p2', r(24, 34), 40, 20, r(10, 14)) + hump('p3', r(70, 86), 44, 30, r(20, 26)) + tree('p4', r(66, 72), 32, 12) + tree('p4', r(82, 90), 34, 12) + wave(48),
-    cave: () => '<path class="p4" d="M0 0h120v60H0z"/><path class="sk" d="M' + r(22, 28) + ' 60C22 26 44 12 60 12s38 14 ' + r(34, 40) + ' 48z"/>' + [36, 48, 62, 76, 88].map((q) => poly('p4', [[q - 5, 10], [q, r(24, 36)], [q + 5, 10]])).join('') + '<path class="wa" d="M30 60a32 8 0 0 1 60 0z"/>',
-    forest: () => ridge('p1', 34, 12) + [8, 24, 40, 56, 72, 88, 104].map((q) => tree('p2', q + r(0, 8), 52, r(20, 30))).join('') + [0, 18, 38, 58, 80, 100, 118].map((q) => tree('p4', q + r(-3, 5), 62, r(20, 28))).join(''),
-    lake: () => ridge('p1', 30, 14) + ridge('p2', 36, 8) + box('p3', 38) + '<ellipse class="wa" cx="60" cy="50" rx="' + r(42, 52) + '" ry="10"/>' + wave(47) + '<path class="rd" d="M' + [10, 14, 19, 103, 108, 113].map((q) => q + ' 60V' + r(38, 46)).join('M') + '"/>'
+    alpine: () => peak(r(16, 26), r(48, 56), 36, 104) + peak(r(76, 86), r(44, 54), 36, 104) + peak(r(44, 56), r(20, 28), 44, 108, mid, near) + hill(near, 98, 6) + pines(dark, 116, 26),
+    glacier: () => peak(18, r(26, 34), 40, 110, mid, near) + peak(84, r(22, 32), 42, 110, mid, near) + poly(snow, 44, 40, 56, 40, 60, 62, 76, 88, 80, 104, 20, 104, 28, 86, 42, 62) + poly(low, 50, 44, 55, 64, 50, 104, 40, 104, 46, 66) + ln(far, 1.5, 'M34 86l-4 18M58 70l8 34M48 84v20') + box(wat, 103) + poly(snow, r(8, 14), 114, 22, 105, 32, 115) + poly(snow, 62, 118, 72, 108, 84, 119) + wave(110, 2),
+    volcano: () => '<g fill="' + low + '">' + disc(low, 50, 30, 10) + disc(low, 59, 21, 12) + disc(low, 73, 13, 13) + '</g>' + poly(mid, 2, 108, 41, 42, 59, 42, 98, 108) + poly(near, 59, 42, 98, 108, 56, 108, 50, 74, 54, 54) + poly('#F0532D', 42, 42, 58, 42, 55, 52, 57, 66, 51, 60, 49, 78, 46, 58, 43, 52) + hill(near, 100, 5) + pines(dark, 118, 18, 9),
+    canyon: () => slab(rock, 'M0 130V' + r(34, 40) + 'h26l3 14 9 4 2 22 8 10v46z', 36, 124, 7) + slab(shade, 'M100 130V' + r(26, 34) + 'H78l-4 18-10 4-2 26-8 12v36z', 30, 126, 1) + poly(rock, 100, 60, 84, 60, 82, 76, 74, 80, 72, 130, 100, 130) + poly(wat, 48, 92, 54, 92, 62, 110, 78, 130, 30, 130, 46, 110) + wave(116, 1) + pine(dark, 12, 130, 24) + pine(dark, 90, 130, 20),
+    arch: () => poly(far, 0, 92, 20, 84, 30, 92, 70, 92, 84, 82, 100, 90, 100, 130, 0, 130) + slab(rock, 'M6 112C8 70 20 34 50 32s42 34 44 80H74C74 82 68 58 50 58S28 82 28 112z', 34, 112, 6) + hill(shade, 108, 4) + hill(dark, 119, 4) + cactus(dark, 82, 118, 12),
+    cliff: () => ridge(far, 64, 16) + slab(rock, 'M0 130V44l20-14 34 4 20-6 26 14v88z', 34, 100, 6) + poly(shade, 10, 88, 22, 68, 78, 66, 92, 88) + '<g fill="' + low + '">' + [20, 34, 50, 66].map((q, i) => '<rect x="' + q + '" y="' + (76 - i % 2 * 3) + '" width="11" height="' + (12 + i % 2 * 3) + '"/>').join('') + '</g><g fill="' + dark + '">' + [24, 38, 54, 70].map((q) => '<rect x="' + q + '" y="79" width="3" height="5"/>').join('') + '</g>' + pines(dark, 112, 20, 6),
+    badlands: () => ridge(far, 70, 14) + slab(rock, 'M-4 130L14 58l9 10 9-26 12 24 8-12 10 22 12-30 12 24 9-8 16 68z', 44, 126, 9) + hill(near, 116, 4) + hill(dark, 124, 3),
+    desert: () => poly(shade, 0, 96, 0, 66, 22, 66, 27, 96) + poly(rock, 66, 98, 70, 58, 96, 58, 100, 70, 100, 98) + hill(far, 88, 4) + hill(mid, 100, 5) + cactus(dark, r(34, 46), 122, r(58, 66)) + cactus(near, 82, 112, 28) + cactus(near, 12, 114, 22) + hill(near, 118, 4),
+    dunes: () => ridge(mid, 62, 22) + p(far, 'M0 84C24 60 40 60 56 74s30 12 44 0v56H0z') + p(mid, 'M56 74C48 92 70 108 100 112V74C86 86 70 86 56 74z') + p(rock, 'M0 104C26 78 52 92 66 104s24 10 34 2v24H0z') + p(shade, 'M0 104C26 78 34 100 28 130H0z') + ln(dark, 1.3, 'M44 100l3 5 3 6 1 8') + pine(dark, 88, 128, 14),
+    geyser: () => ridge(far, 78, 16) + pines(mid, 88, 18, 9) + '<g>' + [[50, 24, 14], [38, 34, 10], [63, 36, 11], [46, 48, 10], [56, 54, 9]].map((q) => disc(snow, ...q)).join('') + '</g>' + poly(snow, 45, 104, 43, 50, 58, 50, 55, 104) + poly(low, 51, 104, 53, 50, 58, 50, 55, 104) + hill(rock, 104, 3) + '<ellipse cx="50" cy="114" rx="34" ry="8" fill="' + wat + '"/><ellipse cx="50" cy="114" rx="34" ry="8" fill="none" stroke="#FCC03F" stroke-width="3"/>' + hill(near, 124, 2),
+    forest: () => ridge(far, 58, 18) + pines(mid, 84, 36, 6) + pines(near, 104, 42, 5) + pines(dark, 124, 34, 4),
+    redwood: () => box(mid, 0) + poly(low, 34, 0, 62, 0, 78, 130, 14, 130) + pines(mid, 104, 30, 6) + [[-6, 24], [28, 17], [64, 26], [96, 16]].map(([q, w], i) => poly(i % 2 ? shade : near, q, 0, q + w, 0, q + w + 7, 130, q - 7, 130) + ln(dark, 1.3, 'M' + (q + w * .35) + ' 6L' + (q + w * .3) + ' 96M' + (q + w * .68) + ' 26L' + (q + w * .74) + ' 118')).join('') + hill(dark, 118, 4) + ln(low, 2, 'M46 116v-7') + disc(low, 46, 105, 2.2),
+    ridge: () => ridge(far, 58, 12) + hill(mid, 66, 8) + hill(near, 82, 9) + p(rock, 'M0 104c16-10 30-12 46-5s36 4 54-6v37H0z') + pines(dark, 118, 28, 5),
+    valley: () => peak(50, 44, 30, 100) + poly(mid, 0, 108, 0, 18, 18, 14, 34, 34, 36, 108) + poly(near, 18, 14, 34, 34, 36, 108, 22, 108) + poly(near, 100, 108, 100, 24, 78, 28, 66, 56, 62, 108) + poly(snow, 24, 42, 29, 42, 31, 106, 23, 106) + hill(near, 100, 4) + p(wat, 'M24 104h10c14 6 30 8 26 14s-10 6-6 12H22c2-8 20-8 18-12s-14-8-16-14z') + pine(dark, 82, 126, 34) + pine(dark, 95, 130, 26) + pine(dark, 8, 130, 26),
+    lake: () => peak(24, 40, 34, 82) + peak(74, 34, 36, 82, mid, near) + pines(near, 84, 14, 11) + '<ellipse cx="50" cy="106" rx="64" ry="24" fill="' + wat + '"/>' + poly(mid, 48, 98, 60, 84, 72, 98) + pine(dark, 58, 90, 12) + pine(dark, 65, 92, 9) + wave(102, 3) + pine(dark, 6, 130, 42) + pine(dark, 96, 130, 36),
+    swamp: () => pines(far, 72, 28, 8) + box(wat, 82) + [[20, 9], [50, 7], [80, 10]].map(([q, w], i) => p(i === 1 ? mid : dark, 'M' + (q - w * .4) + ' 0h' + w * .8 + 'L' + (q + w * .5) + ' 84q2 14 ' + w + ' 20h-' + w * 3 + 'q' + w * .9 + '-6 ' + w * .9 + '-20z') + ln(near, 3, 'M' + (q - 14) + ' ' + (14 + i * 6) + 'q14-8 28 0')).join('') + [6, 34, 38, 64, 68, 94].map((q) => ln(near, 1.8, 'M' + q + ' 128v-' + r(14, 24))).join('') + wave(110, 2),
+    coast: () => box(wat, 66) + p(low, 'M0 74h100v3H0z') + poly(mid, 100, 62, 76, 58, 66, 68, 100, 74) + p(rock, 'M0 130V60l16-6 12 10 6 16 14 8 2 14 18 10 6 18z') + p(shade, 'M16 54l12 10 6 16 14 8 2 14 18 10 6 18H48c2-20-18-22-20-40z') + pine(dark, 8, 64, 30) + pine(dark, 19, 62, 24) + wave(92, 1) + ln(snow, 2, 'M54 100q8 4 14 0t14 2') + ln(snow, 2, 'M74 118q8 4 14 0t14 2'),
+    reef: () => p(rock, 'M56 40c8-9 26-9 34 0z') + ln(dark, 2, 'M72 34q1-8 5-13') + p(dark, 'M77 21q-9-4-12 3 7-3 12-3 0-7-8-9 7 2 8 9 6-5 12-1-7-1-12 1 5 2 6 8-4-6-6-8z') + box(wat, 40) + box(mid, 76) + ln(snow, 1.5, 'M0 43q12-5 25 0t25 0 25 0 25 0') + [[34, 64, '#FCC03F'], [66, 74, '#F0532D'], [44, 88, snow]].map(([a, b, c]) => '<ellipse cx="' + a + '" cy="' + b + '" rx="7" ry="4" fill="' + c + '"/>' + poly(c, a + 5, b, a + 12, b - 4, a + 12, b + 4)).join('') + p('#E0705C', 'M10 122q-6-18 2-28 1 10 4 12 0-10 6-14-2 12 0 16 6-4 6-10 4 12-4 24z') + p('#F0A24A', 'M70 124q-2-22 6-26-1 10 3 12 2-8 8-8-4 10 0 22z') + hill(low, 118, 3),
+    cave: () => box(dark, 0) + p(near, 'M8 130C6 60 22 22 52 20s44 40 40 110z') + p(mid, 'M20 130C20 74 32 40 52 38s32 36 28 92z') + p(sun, 'M36 130c0-34 6-54 16-55s16 24 14 55z') + [[14, 48], [28, 34], [40, 24], [58, 30], [72, 40], [86, 52]].map(([q, h]) => poly(rock, q - 5, 0, q + 5, 0, q, h)).join('') + [[18, 34], [30, 20], [74, 28], [86, 40]].map(([q, h]) => poly(shade, q - 6, 130, q + 6, 130, q, 130 - h)).join('') + p(wat, 'M38 122h30v8H34z'),
+    // 트레일 장소 그림
+    sunny: () => disc(sun, 50, 44, 22) + ln(sun, 4, 'M50 8v8M50 72v8M14 44h8M78 44h8M25 19l5 5M75 19l-5 5M25 69l5-5M75 69l-5-5') + hill(far, 86, 6) + hill(mid, 98, 6) + hill(near, 112, 4),
+    river: () => ridge(far, 56, 18) + hill(near, 74, 5) + p(wat, 'M46 72h10c16 8-14 14 0 24s34 14 30 34H18c4-18 22-20 20-32s-2-20 8-26z') + wave(104, 3) + pine(dark, 14, 104, 34) + pine(dark, 88, 98, 30),
+    view: () => ridge(far, 62, 20) + hill(mid, 72, 8) + p(rock, 'M0 130V94l62-6 10 10v32z') + p(shade, 'M62 88l10 10v32H58z') + ln(dark, 2.5, 'M4 92V76M24 90V74M44 88V72M2 80l46-4') + ln(dark, 3, 'M58 88V70') + p(dark, 'M50 60h16v10H50zM66 62h6v6h-6z'),
+    beach: () => disc(sun, 50, 50, 18) + box(wat, 62) + ln(sun, 3, 'M38 70h24M42 78h16M45 86h10') + p(rock, 'M0 104c30-10 60 4 100-6v32H0z') + pine(dark, 12, 108, 30) + wave(90, 1),
+    wild: () => ridge(far, 58, 20) + pines(mid, 82, 26, 7) + hill(near, 88, 4) + '<g transform="translate(14 44) scale(3)" fill="' + dark + '">' + P.a + '</g>' + hill(dark, 112, 4),
+    camp: () => pines(mid, 78, 36, 6) + hill(near, 86, 4) + poly('#F0A24A', 50, 46, 88, 100, 12, 100) + poly('#D9743C', 50, 46, 88, 100, 58, 100) + poly(dark, 46, 58, 58, 100, 34, 100) + hill(dark, 108, 4),
+    lodge: () => pines(mid, 80, 44, 6) + p(shade, 'M18 66h64v40H18z') + p(dark, 'M10 68l40-30 40 30z') + '<g fill="' + sun + '"><path d="M26 74h12v12H26zM62 74h12v12H62z"/></g>' + p(dark, 'M44 76h12v30H44z') + hill(near, 104, 3) + hill(dark, 118, 3),
+    pals: () => ridge(far, 58, 16) + hill(mid, 76, 6) + hill(near, 98, 4) + '<g transform="translate(44 34) scale(2.4)" fill="' + rock + '">' + P.hik + '</g><g transform="translate(6 46) scale(2.9)" fill="' + dark + '">' + P.hik + '</g>' + hill(dark, 114, 3),
+    sign: () => ridge(far, 58, 16) + hill(mid, 76, 6) + hill(near, 94, 5) + p(low, 'M44 130c0-14 14-18 8-28s-2-14 2-20h3c-2 8 4 10 8 20s-2 16 0 28z') + ln(shade, 5, 'M50 112V40') + p(rock, 'M26 42h42l8 8-8 8H26z') + p(rock, 'M74 64H32l-8 8 8 8h42z')
   };
-  return '<svg class="scn pal' + palette + '" viewBox="0 0 120 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="sk" d="M0 0h120v60H0z"/>' + (type === 'cave' ? '' : sun) + S[type]() + '</svg>';
+  const moon = palette === 5, body = S[type](), html = '<svg class="scn" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + box(sky, 0) + box(low, r(34, 44)) + (['cave', 'redwood', 'sunny', 'beach'].includes(type) ? '' : disc(sun, sx, r(20, 32), moon ? 8 : 10) + (moon ? disc(sky, sx + 4, 22, 7) : cloud(cx, r(12, 22)))) + body + '</svg>';
+  memo.set(id, html); return html;
 }
+/* ---------- 장소 ---------- */
+const SITE = { forest: ['forest', 2], mountain: ['alpine', 1], sun2: ['sunny', 4], water2: ['river', 0], choice: ['view', 3], sunwater: ['beach', 0], wild: ['wild', 4], swap: ['camp', 5], hub: ['lodge', 2], copy: ['pals', 3] };
+const PILL = { forest: ic('f'), mountain: ic('m'), sun2: ic('s') + ic('s'), water2: ic('w') + ic('w'), choice: ic('can') + '<i>/</i>' + ic('cam'), sunwater: ic('s') + ic('w'), wild: any(1) + ic('go') + ic('a'), swap: any(1) + ic('swap') + any('?'), hub: ic('rsv') + gearPic('boots') + ic('park'), copy: ic('w') + ic('go') + ic('hik') };
+const SHORT = { choice: '수통 1장 뽑기 또는 사진 찍기', wild: '토큰 1개를 야생동물 1개로 바꿔요', swap: '1개씩 두 번까지 바꿔요', hub: '예약 · 장비 · 방문 중 하나를 해요', copy: '물 1개로 다른 하이커의 장소 행동을 해요', end: '예약 · 장비 · 방문 중 하나를 해요' };
+const canFx = ({ k, c }) => (k === 'gain' ? [...c].map((x) => ic(x)).join('') : ic({ swap: 'swap', photo: 'cam', give: 'a', reserve: 'rsv' }[k]));
+const SEA = { s01: ['lake', 0], s02: ['alpine', 5], s03: ['swamp', 3], s04: ['desert', 4], s05: ['ridge', 1], s06: ['glacier', 3], s07: ['forest', 1], s08: ['ridge', 3], s09: ['river', 0], s10: ['alpine', 3] };
 
 /* ---------- 규칙 ---------- */
-const rules = () => `<h3>목표</h3><p>등산객 둘을 앞으로만 움직여 자원을 모으고, 그 자원으로 공원을 방문해요. 마지막에 점수가 가장 높으면 이겨요.</p>
-<h3>시작</h3><p>목표 카드 2장 중 1장을 몰래 골라요. 물통 1개를 받고, 출발 순서가 4 · 5번째면 햇살 1개를 더 받아요.</p>
-<h3>내 차례</h3><ul><li>등산객 하나를 앞쪽 장소로 원하는 만큼 옮겨요. 뒤로는 못 가요.</li><li>날씨 자원이 놓여 있으면 줍고, 장소 효과를 써요. 날씨 자원은 계절마다 두 번째 장소부터 하나씩 놓이고, 먼저 선 사람이 주워요.</li><li>누가 서 있는 장소에는 <b>모닥불</b>을 써야 들어가요. 내 등산객이어도 같아요. 내 등산객이 도착점에 닿으면 다시 켜져요. 도착점은 누가 있어도 그냥 들어가요.</li><li>지금 효과를 쓸 수 없는 장소에는 설 수 없어요. 예를 들어 낼 물이 없으면 징검다리에 못 서요.</li><li>길에 등산객이 딱 하나 남으면 도착점으로만 갈 수 있어요.</li><li>배낭에는 자원을 12개까지 담아요. 차례 끝에 넘치면 골라서 버려요.</li></ul>
-<h3>도착점</h3><p>아래에서 하나를 하거나 건너뛰어요.</p><ul><li><b>공원 방문</b>: 비용을 내고 점수를 얻어요. 모자란 자원은 야생동물로 대신 내요.</li><li><b>공원 예약</b>: 펼쳐진 공원이나 더미 맨 위 공원을 맡아 두고 나중에 방문해요. 계절마다 도착점에서 처음 예약하면 앞장 깃발을 받아 다음 계절에 먼저 걸어요. 방문하지 못한 예약은 0점이에요.</li><li><b>장비 구입</b>: 햇살로 사요. 계절마다 도착점 첫 구매는 햇살 1개를 깎아 줘요. 4명부터는 두 번째까지예요. 야생동물로는 못 사요.</li></ul>
-<h3>물통과 사진</h3><ul><li>물을 얻을 때 빈 물통에 1개씩 부으면 물통 효과를 바로 써요. 물통을 새로 얻으면 이번 차례에 얻은 물도 부을 수 있어요. 부은 물은 배낭에 안 들어가고, 계절이 끝나면 물통이 비워져요.</li><li>사진은 자원 2개로 1장 찍고 1점이에요. 카메라가 있으면 1개만 내요. 전망 데크나 해돋이 쉼터에서 찍으면 카메라도 가져와요.</li></ul>
-<h3>장소</h3><table><tr><th>이름</th><th>효과</th></tr>${[['솔숲길', '숲 1'], ['바윗길', '산 1'], ['양지 들판', '햇살 2'], ['약수터', '물 2'], ['전망 데크', '물통 1개 또는 사진'], ['작은 폭포', '햇살 1 + 물 1 (4명부터 나와요)'], ['동물 관찰소', '자원 1개를 야생동물로 바꾸기'], ['산장 나눔터', '자원 2개까지 다른 종류로 바꾸기 (야생동물은 못 받아요)'], ['탐방 안내소', '방문 · 예약 · 장비 중 하나'], ['징검다리', '물 1개를 내고, 등산객이 있는 다른 장소 효과 쓰기 ("…에 서면" 보너스는 못 받아요)'], ['야생화 언덕', '햇살 1 + 숲이나 산 1'], ['해돋이 쉼터', '햇살 1 + 사진을 1개 싸게'], ['산 아래 장터', '햇살 1 + 장비를 1개 싸게'], ['샘물 대피소', '물통 1개 + 물 1']].map((x) => '<tr><td>' + x.join('</td><td>') + '</td></tr>').join('')}</table><p>동물 관찰소부터는 고급 장소예요. 첫 계절에 1곳이 나오고, 계절마다 1곳씩 늘어요.</p>
-<h3>계절</h3><p>모두 도착하면 카메라를 가진 사람이 자원 1개로 사진을 1장 찍을 수 있고, 계절이 끝나요. 계절 카드마다 모두에게 적용되는 효과가 하나 있어요. 보통 4계절이고, 방 설정에서 3계절이나 2계절로 줄일 수 있어요.</p>
-<h3>점수</h3><p>방문한 공원 + 사진 1장당 1점 + 완주 배지 2점 + 앞장 깃발 1점 + 개인 목표(최대 4점). 같으면 개인 목표 점수가 높은 쪽이 앞서고, 그것도 같으면 공동 순위예요.</p>`;
+const rules = () => `<h3>목표</h3><p>하이커 둘을 트레일 오른쪽으로 옮기며 토큰을 모으고, 그 토큰으로 공원을 방문해요. 4계절이 끝났을 때 점수가 가장 높은 사람이 이겨요.</p>
+<h3>시작</h3><ul><li>개인 목표 2장 중 1장을 몰래 골라요. 수통 1장을 받고 캠프파이어를 켜요.</li><li>첫 하이커 표식(초록 세모)을 가진 사람부터 자리 순서대로 해요. 카메라는 차례가 마지막인 사람이 받아요.</li></ul>
+<h3>내 차례</h3><ul><li>하이커 하나를 오른쪽으로 원하는 만큼 옮기고, 선 장소의 행동을 <b>꼭</b> 해요. 뒤로는 못 가요. 행동을 다 할 수 없는 장소에는 설 수 없어요.</li><li>장소에 날씨 토큰이 있으면 먼저 주워요. 주운 토큰은 바로 낼 수 있어요.</li><li>다른 하이커가 선 장소(내 하이커 포함)에 들어가려면 <b>캠프파이어</b>를 써서 꺼요. 꺼져 있으면 못 들어가요. 내 하이커가 트레일 엔드에 닿으면 다시 켜져요.</li><li>토큰은 12개까지예요. 차례 끝에 넘치면 골라서 버려요.</li><li>토큰 수에는 한도가 있어요(숲 16, 산 16, 햇빛 30, 물 30, 야생동물 12). 남은 토큰이 모자란 장소는 잠시 닫혀요.</li></ul>
+<h3>장소</h3><table><tr><th>그림</th><th>행동</th></tr>${[['forest', '숲 1개'], ['mountain', '산 1개'], ['sun2', '햇빛 2개'], ['water2', '물 2개'], ['sunwater', '햇빛 1개와 물 1개 (4~5명일 때)'], ['choice', '수통을 1장 뽑거나, 사진을 찍고 카메라를 가져와요'], ['wild', '* 토큰 1개를 내고 야생동물 1개'], ['swap', '* 토큰 1개를 내고 원하는 토큰 1개. 두 번까지 (야생동물은 안 돼요)'], ['hub', '* 예약 · 장비 · 방문 중 하나 (표식과 할인은 없어요)'], ['copy', '* 물 1개를 내고, 하이커가 있는 다른 장소의 행동']].map(([k, t]) => '<tr><td><span class="g-parks-sheet pill">' + PILL[k] + '</span></td><td>' + t + '</td></tr>').join('')}</table><p>*는 고급 장소예요. 첫 계절에 1곳, 계절마다 1곳씩 늘어요. 계절마다 장소를 새로 섞어요.</p>
+<h3>트레일 엔드</h3><p>누가 있어도 언제나 갈 수 있어요. 셋 중 <b>하나를 꼭</b> 해요.</p><ul><li><b>예약</b>: 펼쳐진 공원이나 더미 맨 위 공원을 맡아 둬요. 계절마다 첫 예약이 첫 하이커 표식을 받아요.</li><li><b>장비</b>: 햇빛을 내고 사요. 계절마다 처음 산 1명(4~5명은 2명)은 햇빛 1개를 덜 내요. 효과는 끝까지 이어져요.</li><li><b>방문</b>: 펼쳐진 공원이나 예약한 공원의 토큰을 내고 점수를 얻어요.</li></ul>
+<h3>야생동물 · 수통 · 사진</h3><ul><li><b>야생동물</b>은 공원 · 장비 · 사진 값과 따라 하기의 물 대신 1개씩 쓸 수 있어요.</li><li><b>수통</b>: 이번 차례에 얻은 물을 배낭 대신 빈 수통에 1개 부으면 수통 효과를 써요. 계절이 끝나면 비워져요.</li><li><b>사진</b>: 아무 토큰 2개를 내고 1점. 카메라가 있으면 1개만 내요.</li></ul>
+<h3>계절 끝</h3><p>길에 하이커가 하나만 남으면 바로 트레일 엔드로 가요. 모두 도착하면 카메라를 가진 사람이 사진을 1장 더 찍을 수 있고, 표식을 가진 사람부터 다음 계절을 시작해요. 계절 카드의 효과는 그 계절 내내 모두에게 적용돼요. 날씨 토큰은 두 번째 장소부터 계절 카드 순서대로 하나씩 놓여요.</p>
+<h3>점수</h3><p>방문한 공원 + 사진 1장당 1점 + 첫 하이커 표식 1점 + 개인 목표(2점 또는 3점). 같으면 공원을 많이 방문한 사람이 앞서고, 그것도 같으면 공동 순위예요. 방문하지 못한 예약은 0점이에요.</p>`;
 
 function mount(root, ctx) {
-  const { esc, name, color } = ctx, off = new AbortController();
-  let v = null, room = null, last = '', dkey = '', seen = -1, busy = false, tm = 0, shut = null, kb = false;
-  let U = { tab: 'parks', sel: null, pay: [], get: [], h: null, last: null };   // 화면에서만 쓰는 고른 값
-  root.innerHTML = '<div class="pk" data-tab="parks"><div class="top"><div class="head"></div><div class="who"></div></div><div class="main"><ol class="trail" tabindex="-1" aria-label="길"></ol><button type="button" class="tick" data-a="log" data-f="log"></button><div class="tabs mtabs"></div><section class="mk m-parks" tabindex="-1" aria-label="공원"></section><section class="mk m-gear" tabindex="-1" aria-label="장비"></section><section class="mk m-can" aria-label="물통"></section></div><div class="side"><section class="dock" aria-label="내 자원과 고르기"><div class="pn" tabindex="-1" role="group" aria-label="고르기"></div><div class="res"></div></section><section class="mk mine"></section></div></div>';
+  const { esc, name, color } = ctx, off = new AbortController(), on = (el, ev, f) => el.addEventListener(ev, f, { signal: off.signal });
+  const none = () => ({ h: null, sel: null, got: [], take: null, pay: null });   // 보내기 전에 화면에서만 고른 것: 하이커 · 카드/장소 · 낼 토큰 · 받을 토큰 · 바꾼 값
+  let v = null, key = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false;
+  const zone = (c, a = '') => '<div class="' + c + '" ' + a + '></div>', grp = (l) => 'role="group" aria-label="' + l + '"';
+  root.innerHTML = '<div class="pk">' + zone('sz') + zone('pls', grp('사람들')) + zone('pks', grp('공원')) + zone('grs', grp('장비와 수통 더미')) + zone('tr', grp('트레일')) + '<div class="mine" ' + grp('내 토큰과 카드') + '>' + zone('tks') + zone('grp') + zone('rs') + zone('pick') + '</div>' + zone('ab', grp('할 일') + ' tabindex="-1"') + '</div>';
   const $ = (q) => root.querySelector(q), pk = $('.pk');
   /** 바뀐 칸만 다시 그리고 초점은 제자리로 */
   function put(q, html) {
     const el = $(q); if (el._h === html) return; const a = document.activeElement, f = el.contains(a) && a.dataset.f;
     el._h = html; el.innerHTML = html; if (f) { const t = [...el.querySelectorAll('[data-f]')].find((x) => x.dataset.f === f); if (t) t.focus({ preventScroll: true }); }
   }
-  const my = () => v.me >= 0 && v.pend.includes(v.me), L = () => (my() && v.legal) || {}, me = () => v.players[v.me], C = (id) => v.cards[id];
-  const site = (pos) => pos === 0 ? { name: '출발점', text: '계절마다 등산객 둘이 여기서 출발해요.' } : pos === v.end ? { name: '도착점', text: '공원 방문 · 예약 · 장비 구입 중 하나를 해요. 모닥불도 다시 켜져요.' + (v.flagFree ? ' 지금 첫 예약을 하면 앞장 깃발을 받아요.' : '') + (v.gearSale ? ' 장비는 햇살 1개를 깎아 줘요.' : '') } : v.trail[pos - 1];
-  const crew = (pos) => v.players.map((p, s) => ({ s, c: p.hikers.filter((h) => h === pos).length })).filter((x) => x.c);
-  const initial = (s) => esc([...String(name(s)).trim()][0] || '?');
-  const meeple = (s, c = 1) => { const b = '<path d="M12 1.5a5 5 0 0 1 3.5 8.5c3.5 1 5.5 3.5 5.5 7v6H3v-6c0-3.5 2-6 5.5-7A5 5 0 0 1 12 1.5z"/>'; return '<svg class="mp' + (s === v.me ? ' me' : '') + (c > 1 ? ' two' : '') + '" data-s="' + s + '" style="--c:' + color(s) + '" viewBox="' + (c > 1 ? '-5 0 27' : '1 0 22') + ' 24.5" aria-hidden="true">' + (c > 1 ? '<g transform="translate(-5 0)">' + b + '</g>' : '') + b + '<text x="12" y="20.5">' + initial(s) + '</text></svg>'; };
-  const costOf = (id) => (v.costs && v.costs[id]) || C(id).cost;
-  /** 계절 카드와 내 장비의 지속 효과. perk: 조건에 맞는 보너스 자원을 글로 */
-  const perks = () => [C(v.card), ...(v.me >= 0 ? me().gear.map(C) : [])].map((c) => c.fx);
-  const perk = (f) => { const b = count(perks().filter(f).map((e) => e.c)); return sum(b) ? ' <b>효과로 ' + say(b) + '개를 더 얻어요.</b>' : ''; };
-  const price = (id) => Math.max(1, C(id).cost - perks().filter((e) => e.k === 'gear').length);
-  const where = (c) => esc(c.region) + (c.region === c.area ? '' : ' (' + esc(c.area) + ')');
-  /** 야생동물로 대신 내고도 모자란 개수 */
-  const short = (id) => { const c = costOf(id), t = me().tok, y = ['f', 'm', 's', 'w'].reduce((x, k) => x + Math.max(0, c[k] - t[k]), 0); return Math.max(0, y + c.a - t.a); };
+  const my = () => v.me >= 0 && v.pend.includes(v.me), L = () => (my() && v.legal) || {}, me = () => v.players[v.me], C = (id) => v.cards[id], is = (t, id) => !!U.sel && U.sel.t === t && U.sel.id === id;
+  const btn = (a, id, cls, label, html, pressed) => '<button type="button" data-a="' + a + '" data-id="' + id + '" data-f="' + a + id + '" class="' + cls + '"' + (pressed == null ? '' : ' aria-pressed="' + !!pressed + '"') + ' aria-label="' + esc(label) + '">' + html + '</button>';
+  const say1 = (x) => esc(x.t).replace(/\{p(\d+)\}/g, (_, i) => '<b>' + esc(name(+i)) + '</b>');
+  const pawn = (s, h) => '<svg class="pw' + (s === v.me ? ' me' : '') + (last && last.s === s && last.h === h ? ' lt' : '') + '"' + (h == null ? '' : ' data-hk="' + s + '-' + h + '"') + ' style="--c:' + color(s) + '" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1a5 5 0 0 1 3.7 8.4C20 11 22 15 22 19v8H2v-8c0-4 2-8 6.3-9.6A5 5 0 0 1 12 1z"/><text x="12" y="23">' + (s === v.me ? '나' : esc([...String(name(s)).trim()][0] || '?')) + '</text></svg>';
 
   /* ---------- 위: 계절 · 사람들 ---------- */
-  function head() {
-    const s = C(v.card); return '<p><b>' + v.season + '/' + v.seasons + ' 계절 · ' + esc(s.name) + '</b><span class="wth" role="img" aria-label="날씨 순서 ' + s.weather.map((k) => KN[k]).join(', ') + '">날씨 ' + s.weather.map((k) => ic(k)).join('') + '</span></p><p class="cap">' + esc(s.text) + '</p>';
+  function season() {
+    const s = C(v.card), sc = SEA[s.id] || ['lake', 0];
+    return btn('season', 0, 'se', v.season + '번째 계절 ' + s.name + ', ' + s.text + ' 날씨 ' + s.weather.map((k) => KN[k]).join(', '), scene(...sc, 7) + '<span class="s1"><b>' + esc(s.name) + '</b><i>' + v.season + '/' + v.seasons + '</i></span><span class="ef">' + esc(s.text) + '</span><span class="wt">' + s.weather.map((k) => ic(k)).join('') + '</span>');
   }
-  const who = () => v.players.map((p, s) => {
-    const lb = name(s) + (s === v.me ? ' (나)' : '') + (v.pend.includes(s) ? ', 지금 차례' : '') + ', ' + p.score + '점, 자원 ' + p.total + '개, 모닥불 ' + (p.fire ? '켜짐' : '꺼짐') + (p.camera ? ', 카메라' : '') + (p.first ? ', 앞장 깃발' : '');
-    return '<button type="button" class="pl' + (v.pend.includes(s) ? ' on' : '') + (s === v.me ? ' me' : '') + '" data-a="who" data-s="' + s + '" data-f="who' + s + '" aria-label="' + esc(lb) + '"><span class="l1">' + meeple(s) + '<b>' + p.score + '<small>점</small></b></span><span class="nm">' + esc(name(s)) + '</span><span class="l3"><span class="tk">' + ic('bag') + p.total + '</span>' + ic('fire', p.fire ? '' : 'off') + (p.camera ? ic('cam') : '') + (p.first ? ic('flag') : '') + '</span><span class="pt">' + K.map((k) => '<span class="tk">' + ic(k) + p.tok[k] + '</span>').join('') + '</span></button>';
-  }).join('');
+  const people = () => v.players.map((p, s) => btn('who', s, 'pl' + (v.pend.includes(s) ? ' on' : '') + (s === v.me ? ' me' : ''),
+    name(s) + (s === v.me ? ' (나)' : '') + (v.pend.includes(s) ? ', 지금 차례' : '') + ', ' + p.score + '점, 토큰 ' + p.total + '개, 캠프파이어 ' + (p.fire ? '켜짐' : '꺼짐') + (p.first ? ', 첫 하이커 표식' : '') + (p.camera ? ', 카메라' : ''),
+    '<span class="p1">' + pawn(s) + '<span class="nm">' + esc(name(s)) + '</span><b>' + p.score + '</b>' + (p.first ? ic('first') : '') + '</span><span class="p2"><span class="tt">' + ic('bag') + p.total + '</span>' + ic(p.fire ? 'lit' : 'out') + (p.camera ? ic('cam') : '') + '</span><span class="p3">' + K.map((k) => '<span>' + ic(k) + p.tok[k] + '</span>').join('') + '</span>')).join('');
 
-  /* ---------- 길 ---------- */
-  function trail() {
-    const l = L(), go = l.hikes ? l.hikes.map((x) => x.to) : l.copy || [], out = [];
-    for (let i = 0; i <= v.end; i++) {
-      const t = site(i), can = go.includes(i), fire = l.hikes && l.hikes.some((x) => x.to === i && x.fire), pick = U.sel && U.sel.t === 'site' && U.sel.id === i, cr = crew(i);
-      const lt = U.last && v.players[U.last.s].hikers[U.last.h] === i && U.last.to === i;
-      const at = [4, 6].map((c) => { const r = Math.floor(i / c), k = i % c; return '--r' + c + ':' + (r + 1) + ';--c' + c + ':' + (r % 2 ? c - k : k + 1); }).join(';'), dir = i === v.end ? '' : [4, 6].map((c) => 'a' + c + (i % c === c - 1 ? 'd' : Math.floor(i / c) % 2 ? 'l' : 'r')).join(' ');
-      const lb = t.name + ', ' + t.text + (can ? ', 고를 수 있어요' : '') + (fire ? ', 모닥불 필요' : '') + (t.weather ? ', 날씨 ' + KN[t.weather] : '') + (cr.length ? ', 등산객 ' + cr.map((x) => name(x.s) + ' ' + x.c + '명').join(', ') : '');
-      out.push('<li class="' + dir + '" style="' + at + '"><button type="button" class="st' + (can ? ' can' : '') + (pick ? ' sel' : '') + (i === 0 || i === v.end ? ' gate' : '') + (go.length && !can ? ' no' : '') + '" data-a="site" data-p="' + i + '" data-f="site' + i + '" aria-pressed="' + !!pick + '" aria-label="' + esc(lb) + '">' +
-        '<span class="fx">' + (i === 0 ? '' : i === v.end ? ic('park') + ic('flag') : FX[t.kind].split(' ').map((k) => ic(k)).join('')) + '</span><span class="sn">' + esc(t.name) + '</span><span class="cr">' + cr.map((x) => meeple(x.s, x.c)).join('') + (t.weather ? '<span class="we">+' + ic(t.weather) + '</span>' : '') + '</span>' + (fire ? '<span class="fi">' + ic('fire') + '</span>' : '') + (lt ? '<span class="lt">방금</span>' : '') + '</button></li>');
-    }
-    return out.join('');
+  /* ---------- 공원 · 장비 ---------- */
+  function costs(id) {
+    const base = C(id).cost, now = v.costs && v.costs[id] ? v.costs[id].cost : base;
+    return ['f', 'm', 's', 'w'].flatMap((k) => Array.from({ length: base[k] }, (_, i) => ic(k, i < now[k] ? '' : 'cut'))).join('');
   }
-  const say1 = (x) => esc(x.t).replace(/\{p(\d+)\}/g, (_, i) => '<b>' + esc(name(+i)) + '</b>');
-
-  /* ---------- 카드 ---------- */
-  const canPark = (id) => { const l = L(); return !!l.reserve && (l.reserve.includes(id) || l.visit.some((x) => x.id === id) || (v.ctx !== 'market' && id in l.why)); };
-  const canGear = (id) => { const l = L(); return !!l.gear && (l.gear.some((x) => x.id === id) || id in l.why); };
-  function park(id, held) {
-    const c = C(id), n = v.me >= 0 ? short(id) : -1, on = U.sel && U.sel.t === 'park' && U.sel.id === id;
-    return '<button type="button" class="pc' + (canPark(id) ? ' can' : '') + (on ? ' sel' : '') + '" data-a="park" data-id="' + id + '" data-f="' + id + '" aria-pressed="' + !!on + '">' + scene(c.scene) + '<span class="pp">' + c.pts + '점</span><b class="pn2">' + esc(c.name) + '</b>' + toks(costOf(id), v.me >= 0 ? me().tok : null) + (n < 0 ? '' : '<span class="ok' + (n ? '' : ' y') + '">' + (n ? n + '개 부족' : K.some((k) => costOf(id)[k] > me().tok[k]) ? '야생동물로 가능' : '비용 충분') + '</span>') + (held ? '<span class="lt">예약</span>' : '') + '</button>';
+  const canPark = (id) => { const l = L(); return !!(l.peek ? l.peek : [...(l.reserve || []), ...(l.visit || []).map((x) => x.id)]).includes(id); };
+  function park(id, cls = '') {
+    const c = C(id), k = v.costs && v.costs[id], can = canPark(id), g = v.gifts[id], ok = k && (k.pay ? '방문할 수 있어요' : '토큰 ' + k.lack + '개 부족');
+    return btn('park', id, 'pc ' + cls + (can ? ' can' : '') + (is('park', id) ? ' sel' : '') + (k && k.pay ? ' aff' : ''), c.name + ', ' + c.pts + '점, 값 ' + say(k ? k.cost : c.cost) + (ok ? ', ' + ok : '') + (g ? ', 위에 ' + KN[g] + ' 1개' : ''),
+      '<span class="pi">' + scene(c.scene.type, c.scene.palette, c.scene.seed) + (g ? '<span class="gf">+' + ic(g) + '</span>' : '') + (k ? '<span class="okb' + (k.pay ? ' y' : '') + '">' + (k.pay ? ic('ok') : k.lack + ' 부족') + '</span>' : '') + '<span class="nm">' + esc(c.name) + '</span></span><span class="cs"><b>' + c.pts + '</b><span>' + costs(id) + '</span></span>', can ? is('park', id) : null);
   }
-  const none = '<p class="empty">더미가 비었어요.</p>';
+  const deck = (a, id, icon, n, label, can) => (can ? btn(a, id, 'dk can' + (is(a, id) ? ' sel' : ''), label + ', ' + n + '장 남음', icon + '<b>' + n + '</b>', is(a, id)) : '<div class="dk" role="img" aria-label="' + label + ', ' + n + '장 남음">' + icon + '<b>' + n + '</b></div>');
   function parks() {
-    const l = L(), dk = l.reserve && l.reserve.includes('deck'), on = U.sel && U.sel.id === 'deck', r = v.me >= 0 ? me().reserved : [];
-    return '<div class="grp" style="--k:4"><h3>공원</h3><div class="pg">' + (v.parks.filter(Boolean).map((x) => park(x)).join('') || none) + (dk ? '<button type="button" class="pc dk can' + (on ? ' sel' : '') + '" data-a="park" data-id="deck" data-f="deck" aria-pressed="' + !!on + '">' + ic('park') + '<span><b>더미 맨 위 공원</b><small>모르는 채로 예약 · ' + v.decks.parks + '장 남음</small></span></button>' : '<p class="cap dkn">' + (v.decks.parks ? '더미 ' + v.decks.parks + '장 남음' : '더미가 비었어요') + '</p>') + '</div></div>' + (r.length ? '<div class="grp" style="--k:' + r.length + '"><h3 class="rh">내 예약 공원 ' + r.length + '곳</h3><div class="pg">' + r.map((x) => park(x, 1)).join('') + '</div></div>' : '');
+    const l = L(), n = v.decks.parks;
+    return (l.peek || v.parks).map((id) => (id ? park(id) : '<div class="pc gone">빈 칸</div>')).join('') + (l.peek ? '<div class="pc gone">더미에서 본 2장</div>' : '') + deck('park', 'deck', ic('park'), n, '공원 더미', (l.reserve || []).includes('deck'));
   }
-  const row = (icon, c, right, attr, cls = '') => (attr ? '<button type="button" ' + attr : '<div') + ' class="rw ' + cls + '">' + ic(icon) + '<span class="tx"><b>' + esc(c.name) + '</b><small>' + esc(c.text) + '</small></span>' + (right || '') + (attr ? '</button>' : '</div>');
-  const gears = () => '<h3>장비</h3>' + (v.gear.filter(Boolean).map((id) => { const l = L(), g = l.gear && l.gear.find((x) => x.id === id), on = U.sel && U.sel.id === id, c = C(id), need = g ? g.cost : l.gear && l.why[id] ? +(l.why[id].match(/\d+/) || [c.cost])[0] : price(id); return row('gear', c, '<span class="tk pr' + (v.me >= 0 && me().tok.s < need ? ' lack' : '') + '" role="img" aria-label="햇살 ' + need + '">' + ic('s') + need + '</span>', 'data-a="gear" data-id="' + id + '" data-f="' + id + '" aria-pressed="' + !!on + '"', (canGear(id) ? 'can' : '') + (on ? ' sel' : '')); }).join('') || none) + (v.gearSale && !L().gear ? '<p class="cap">지금 도착점에서 사면 햇살 1개를 깎아 줘요. (최소 1개)</p>' : '');
-  const cans = () => '<h3>물통</h3>' + (v.canteens.filter(Boolean).map((id) => row('can', C(id))).join('') || none) + '<p class="cap">전망 데크나 샘물 대피소에서 가져와요.</p>';
-  function mine() {
-    if (v.me < 0) return ''; const p = me(), g = v.goal && C(v.goal);
-    return '<h3>내 카드</h3>' + (g ? '<div class="goal"><b>목표 · ' + esc(g.name) + '</b><span class="now">지금 ' + v.goalNow + '점</span><small>' + esc(g.text) + '</small></div>' : '') + '<p class="ln2"><span>사진 ' + p.photos + '장 (다음은 자원 ' + p.photoCost + '개)</span><span>방문한 공원 ' + p.parks.length + '곳</span></p>' + (p.parks.length ? '<ul class="vis">' + p.parks.map((id) => '<li>' + scene(C(id).scene) + '<span>' + esc(C(id).name) + '</span><b>' + C(id).pts + '점</b></li>').join('') + '</ul>' : '') + p.canteens.map((c) => row('can', C(c.id), '<span class="lb">' + (c.full ? '채움' : '비었음') + '</span>')).join('') + p.gear.map((id) => row('gear', C(id))).join('');
+  function gear(id) {
+    const c = C(id), k = v.costs && v.costs[id], can = (L().gear || []).some((x) => x.id === id), price = k ? k.cost : c.cost;
+    return btn('gear', id, 'gc w-' + c.when + (can ? ' can' : '') + (is('gear', id) ? ' sel' : ''), '장비 ' + c.name + ', 햇빛 ' + price + '개, ' + c.text + (c.now ? ' 살 때 한 번: ' + c.now : ''),
+      '<b class="nm">' + esc(c.name) + '</b><span class="su">' + Array.from({ length: c.cost }, (_, i) => ic('s', i < price ? '' : 'cut')).join('') + '</span>' + gearPic(c.kind) + '<span class="ef">' + esc(c.text) + (c.now ? ' <em>⚡ ' + esc(c.now) + '</em>' : '') + '</span>', can ? is('gear', id) : null);
+  }
+  const gears = () => v.gear.map((id) => (id ? gear(id) : '<div class="gc gone">빈 칸</div>')).join('') + deck('cdeck', 0, ic('can'), v.decks.canteens, '수통 더미', !!L().canteen);
+
+  /* ---------- 트레일 ---------- */
+  const spots = () => [...new Set((L().hikes || []).map((x) => me().hikers[x.h]))];   // 움직일 수 있는 내 하이커가 선 칸
+  const opts = (pos) => (L().hikes || []).filter((x) => x.to === pos && (U.h == null || x.h === U.h));
+  const why = (pos) => L().hikes && L().why.find((x) => x.to === pos && (U.h == null || x.h === U.h));
+  const spot = (pos) => (pos ? pos + '번 자리' : '출발점');
+  const siteName = (pos) => (pos === 0 ? '트레일 입구' : pos === v.end ? '트레일 엔드' : pos + '번 ' + v.trail[pos - 1].name);
+  function tile(pos) {
+    const l = L(), end = pos === v.end, t = pos && !end ? v.trail[pos - 1] : null, o = opts(pos), can = l.copy ? l.copy.some((x) => x.pos === pos) : o.length > 0, sel = is('site', pos);
+    const hs = v.players.flatMap((p, s) => p.hikers.map((x, h) => (x === pos ? pawn(s, h) : ''))).join(''), who = v.players.map((p, s) => [s, p.hikers.filter((x) => x === pos).length]).filter((x) => x[1]).map(([s, n]) => name(s) + (n > 1 ? ' ' + n + '명' : '')).join(', ');
+    const w = l.hikes && !can && why(pos), own = l.hikes && spots().length > 1 && spots().includes(pos), pick = own && U.h != null && me().hikers[U.h] === pos;
+    const lb = siteName(pos) + (t ? ', ' + t.text : end ? ', ' + SHORT.end : '') + (t && t.weather ? ' 날씨 토큰 ' + KN[t.weather] : '') + (who ? ' 하이커 ' + who : '') + (can ? ', 갈 수 있어요' + (o.length && o.every((x) => x.fire) ? ' (캠프파이어 사용)' : '') : w ? ', ' + w.why : '') + (own ? ', 내 하이커 고르기' : '');
+    return btn('site', pos, 'st' + (pos ? end ? ' end' + (hs ? '' : ' zero') : '' : ' head') + (can ? ' can' : '') + (sel ? ' sel' : '') + (pick ? ' pk1' : own && U.h == null ? ' own' : '') + ((l.hikes || l.copy) && !can && !own ? ' dim' : ''), lb,
+      (t ? scene(...SITE[t.kind], 5) + '<span class="no">' + pos + (t.adv ? '*' : '') + '</span><span class="nm">' + esc(t.name) + '</span>' + (t.weather ? '<span class="we">' + ic(t.weather) + '</span>' : '') : end ? '' : scene('sign', 0, 5)) +
+      '<span class="hs" style="--n:' + (hs.split('</svg>').length - 1) + '">' + hs + (sel && o.length ? '<span class="gh">' + pawn(v.me) + '</span>' : '') + '</span>' +
+      (can && o.length && o.every((x) => x.fire) ? '<span class="fi">' + ic('lit') + '</span>' : w && w.code === 'fire' ? '<span class="fi">' + ic('out') + '</span>' : t && t.out ? '<span class="shutd">닫힘</span>' : '') +
+      (t ? '<span class="pill">' + PILL[t.kind] + '</span>' : end ? '<span class="nm">트레일 엔드</span><span class="bx"><span>' + ic('rsv') + '<em>예약</em>' + (v.flagFree ? ic('first') : '') + '</span><span>' + gearPic('boots') + '<em>장비</em>' + Array.from({ length: v.sale.slots }, (_, i) => ic('s', i < v.sale.used ? 'cut' : '')).join('') + '</span><span>' + ic('park') + '<em>방문</em></span></span>' : '<span class="pill">출발</span>'), can || own ? sel || !!pick : null);
+  }
+  function trail() {
+    const n = v.end - 1, a = Math.ceil(n / 2), row = (f, t) => Array.from({ length: t - f + 1 }, (_, i) => tile(f + i)).join('');
+    return '<div class="r1">' + row(0, a) + '<span class="turn">' + ic('go') + '</span></div><div class="r2"><span class="turn">' + ic('go') + '</span>' + row(a + 1, v.end) + '</div>';
   }
 
-  /* ---------- 아래: 내 자원 · 고르기 ---------- */
-  function res() {
-    if (v.me < 0) return ''; const p = me(), full = p.total >= p.cap;
-    return K.map((k) => '<button type="button" class="rs" data-a="tip" data-k="' + k + '" data-f="r' + k + '" aria-label="' + KN[k] + ' ' + p.tok[k] + '개">' + ic(k) + '<b>' + p.tok[k] + '</b></button>').join('') + '<button type="button" class="rs bg' + (full ? ' full' : '') + '" data-a="tip" data-k="bag" data-f="rbag" aria-label="배낭 ' + p.total + '/' + p.cap + '">' + ic('bag') + '<b>' + p.total + '/' + p.cap + '</b></button><button type="button" class="rs" data-a="tip" data-k="fire" data-f="rfire" aria-label="모닥불 ' + (p.fire ? '켜짐' : '꺼짐') + '">' + ic('fire', p.fire ? '' : 'off') + '</button>';
+  /* ---------- 내 자리 ---------- */
+  /** 지금 내 토큰에서 골라 내야 하는 수와 종류 */
+  function need() {
+    const l = L(), n = l.discard || (l.photo ? l.photo.cost : l.give || l.swap ? 1 : 0), t = n ? me().tok : null;
+    return n ? { n, of: (l.give || (l.swap ? l.swap.give : K)).filter((k) => t[k] > 0) } : null;
   }
-  const ttl = (a, b) => '<h3>' + a + '</h3>' + (b ? '<p class="sub">' + b + '</p>' : '');
-  const btn = (t, m, pri, no) => '<button type="button" class="btn' + (pri ? ' pri' : '') + '" data-a="send" data-f="b' + esc(t) + '" data-m="' + esc(JSON.stringify(m)) + '"' + (no ? ' disabled' : '') + '>' + t + '</button>';
-  const acts = (...b) => '<div class="acts">' + b.filter(Boolean).join('') + '</div>', skip = (t = '건너뛰기') => L().skip ? btn(t, { t: 'skip' }).replace('class="btn"', 'class="btn txt"') : '';
-  const opt = (id, icon, a, b) => { const on = U.sel && U.sel.t === 'opt' && U.sel.id === id; return '<button type="button" class="op' + (on ? ' sel' : '') + '" data-a="opt" data-id="' + id + '" data-f="o' + id + '" aria-pressed="' + !!on + '">' + (icon ? ic(icon) : '') + '<span class="tx"><b>' + esc(a) + '</b><small>' + esc(b) + '</small></span></button>'; };
-  const canTx = (id) => C(id).text.replace('물을 채우면 ', ''), canSh = (id) => canTx(id).replace(/ \(.*\)/, '');   // canSh: 고르는 칸에 넣을 짧은 글
-  /** 자원 고르기: 누르면 하나 더하고, 고른 칸을 누르면 뺌 */
-  function picker(key, title, kinds, n, have, no = []) {
-    const c = count(U[key]);
-    return '<div class="pick" data-b="' + key + '"><div class="sl"><p class="pt1">' + title + ' <b>' + U[key].length + '/' + n + '</b></p>' + U[key].map((k, i) => '<button type="button" data-a="del" data-i="' + i + '" data-f="' + key + 's' + i + '" aria-label="' + KN[k] + ' 빼기">' + ic(k) + KN[k] + ic0 + '</button>').join('') + '</div><div class="ks">' + kinds.map((k) => { const left = have ? have[k] - (c[k] || 0) : 9; return '<button type="button" class="kb" data-a="add" data-k="' + k + '" data-f="' + key + k + '" aria-label="' + KN[k] + ' 고르기' + (have ? ', ' + left + '개 남음' : '') + '"' + (left < 1 || no.includes(k) ? ' disabled' : '') + '>' + ic(k) + (have ? '<b>' + left + '</b>' : '<b>' + KN[k] + '</b>') + '</button>'; }).join('') + '</div></div>';
+  function tokens() {
+    const p = me(), q = need(), b = count(U.got);
+    return K.map((k) => { const inn = ic(k) + '<b>' + p.tok[k] + '</b>' + (b[k] ? '<em>-' + b[k] + '</em>' : ''); return q && q.of.includes(k) ? btn('tok', k, 'tk can' + (b[k] ? ' sel' : ''), KN[k] + ' ' + p.tok[k] + '개 중 ' + (b[k] || 0) + '개 고름', inn, !!b[k]) : '<div class="tk' + (p.tok[k] ? '' : ' z') + '" role="img" aria-label="' + KN[k] + ' ' + p.tok[k] + '개">' + inn + '</div>'; }).join('') +
+      '<div class="tk bg" role="img" aria-label="배낭 ' + p.total + '/' + v.cap + '">' + ic('bag') + '<b>' + p.total + '<small>/' + v.cap + '</small></b></div><div class="tk fr' + (p.fire ? '' : ' off') + '" style="--c:' + color(v.me) + '" role="img" aria-label="내 캠프파이어 ' + (p.fire ? '켜짐' : '꺼짐') + '">' + ic(p.fire ? 'lit' : 'out') + '<small>' + (p.fire ? '켜짐' : '꺼짐') + '</small></div>';
   }
-  const ic0 = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
-  const photoPick = (cost) => picker('pay', '사진에 낼 자원', K, cost, me().tok), photoBtn = (cost) => btn('사진 찍기', { t: 'photo', pay: count(U.pay) }, 1, U.pay.length !== cost);
-  const D = {
-    goal: (l) => ttl('개인 목표를 하나 골라 주세요', '고른 목표는 끝날 때까지 나만 볼 수 있어요.') + '<div class="ops one">' + l.goals.map((id) => opt(id, '', C(id).name, C(id).text)).join('') + '</div>' + acts(btn('이 목표로 하기', { t: 'goal', id: U.sel && U.sel.id }, 1, !U.sel)),
-    hike(l) {
-      if (!U.sel) { const only = l.hikes.every((x) => x.to === v.end) && l.why.find((x) => x.why.startsWith('마지막')); return ttl('갈 장소를 골라 주세요', only ? esc(only.why) + '.' : '굵은 테두리 장소로 갈 수 있어요.' + (l.hikes.some((x) => x.fire) ? ' ' + ic('fire') + ' 표시는 모닥불을 써요.' : '')); }
-      const to = U.sel.id, t = site(to), w = l.hikes.filter((x) => x.to === to), hk = me().hikers, y = l.why.find((x) => x.to === to), cr = crew(to);
-      if (!w.length) return ttl(esc(t.name), esc(t.text)) + '<p class="wn">' + (y ? esc(y.why) + '.' : '이미 지나온 곳이에요. 앞으로만 갈 수 있어요.') + '</p>';
-      const o = w.find((x) => x.h === U.h) || w[0], two = w.length > 1 && hk[0] !== hk[1], ord = w.slice().sort((a, b) => hk[a.h] - hk[b.h]);
-      return ttl(esc(t.name), esc(t.text) + (t.weather ? ' <b>날씨 ' + KN[t.weather] + ' 1개도 주워요.</b>' : '') + perk((e) => (e.k === 'site' && e.at === t.kind) || (e.k === 'weather' && e.x === t.weather))) + (o.fire ? '<p class="wn">' + ic('fire') + '모닥불을 써야 해요. 도착점에 닿으면 다시 켜져요.</p>' : '') + (cr.length && to < v.end ? '<p class="sub">여기 있는 사람: ' + cr.map((x) => esc(name(x.s))).join(', ') + '</p>' : '') +
-        (two ? '<div class="seg" role="group" aria-label="보낼 등산객">' + ord.map((x, i) => '<button type="button" data-a="hk" data-h="' + x.h + '" data-f="hk' + x.h + '" aria-pressed="' + (x.h === o.h) + '">' + (i ? '앞' : '뒤') + ' 등산객 (' + esc(site(hk[x.h]).name) + ')</button>').join('') + '</div>' : hk[0] !== hk[1] ? '<p class="sub">' + esc(site(hk[o.h]).name) + '에 있는 등산객이 가요.</p>' : '') + acts(btn(to === v.end ? '도착점으로 가기' : '이 장소로 가기', { t: 'hike', h: o.h, to }, 1));
-    },
-    fill: (l) => ttl('이번 차례에 얻은 물 ' + l.n + '개를 어디에 담을까요?', '물통에 1개 부으면 효과를 바로 써요.' + perk((e) => e.k === 'fill')) + '<div class="ops">' + l.fill.map((id) => '<button type="button" class="op do" data-a="send" data-f="f' + id + '" data-m="' + esc(JSON.stringify({ t: 'fill', id })) + '">' + ic('can') + '<span class="tx"><b>' + esc(C(id).name) + ' 채우기</b><small>' + esc(canSh(id)) + '</small></span></button>').join('') + '</div>' + acts(btn('배낭에 ' + l.n + '개 넣기', { t: 'keep' })),
-    deck(l) {
-      const s = U.sel && U.sel.id, ph = s === 'photo';
-      return ttl('물통이나 사진 중 하나를 골라 주세요') + '<div class="ops">' + l.canteens.map((id) => opt(id, 'can', C(id).name, canSh(id))).join('') + (l.photo ? opt('photo', 'cam', '사진 1장', '자원 ' + l.photo.cost + '개를 내고 1점' + (v.camera === v.me ? '' : ', 카메라도 가져와요')) : '') + '</div>' + (ph ? photoPick(l.photo.cost) : '') + acts(ph ? photoBtn(l.photo.cost) : btn('물통 가져가기', { t: 'canteen', id: s }, 1, !s), skip());
-    },
-    draw: (l) => ttl('가져갈 물통을 골라 주세요', '고른 뒤 물 1개도 얻어요.') + '<div class="ops">' + l.canteens.map((id) => opt(id, 'can', C(id).name, canSh(id))).join('') + '</div>' + acts(btn('물통 가져가기', { t: 'canteen', id: U.sel && U.sel.id }, 1, !U.sel), skip()),
-    photo: (l) => ttl('사진을 1장 찍을까요?', (v.ctx === 'season' ? '계절이 끝나 카메라를 가진 사람이 찍을 차례예요. ' : '') + '자원 ' + l.photo.cost + '개를 내면 1점이에요.' + (v.ctx === 'site' && v.camera !== v.me ? ' 카메라도 가져와요.' : '')) + photoPick(l.photo.cost) + acts(photoBtn(l.photo.cost), skip()),
-    give: (l) => ttl('야생동물로 바꿀 자원을 골라 주세요', '누르면 1개를 내고 야생동물 1개를 받아요.') + '<div class="acts w">' + l.give.map((k) => btn(ic(k) + KN[k] + ' 1개', { t: 'give', k })).join('') + '</div>' + acts(skip()),
-    swap(l) {
-      const n = U.pay.length, ok = n > 0 && n === U.get.length;
-      return ttl('자원을 ' + l.swap.max + '개까지 바꿀 수 있어요', ok ? say(count(U.pay)) + ' → ' + say(count(U.get)) : '서로 다른 종류를 같은 수로 골라 주세요.') + picker('pay', '낼 자원', K, l.swap.max, me().tok, U.get) + picker('get', '받을 자원', l.swap.take, l.swap.max, null, U.pay) + acts(btn('바꾸기', { t: 'swap', give: count(U.pay), take: count(U.get) }, 1, !ok), skip());
-    },
-    pick: (l) => ttl('받을 자원을 골라 주세요') + acts(...l.pick.map((k) => btn(ic(k) + KN[k] + ' 1개 받기', { t: 'pick', k }))),
-    copy(l) {
-      const t = U.sel && site(U.sel.id);
-      return (t ? ttl(esc(t.name) + ' 효과 쓰기', esc(t.text)) : ttl('효과를 쓸 장소를 골라 주세요', '등산객이 서 있는 다른 장소예요.')) + acts(btn(l.cost ? '물 1개 내고 쓰기' : '효과 쓰기', { t: 'copy', pos: U.sel && U.sel.id }, 1, !t), skip());
-    },
-    discard: (l) => ttl('배낭이 넘쳐요. ' + l.discard + '개를 버려 주세요') + picker('pay', '버릴 자원', K, l.discard, me().tok) + acts(btn(l.discard + '개 버리기', { t: 'discard', drop: count(U.pay) }, 1, U.pay.length !== l.discard)),
-    act(l) {
-      const s = U.sel, only = v.ctx === 'market' ? 'g' : v.ctx === 'can' ? 'r' : '';
-      if (!s) return ttl(only === 'g' ? '살 장비를 골라 주세요' : only === 'r' ? '예약할 공원을 골라 주세요' : '공원이나 장비를 하나 골라 주세요', only === 'g' ? '이번에는 햇살 1개를 깎아 줘요.' : only ? '예약한 공원은 나중에 방문해요.' + perk((e) => e.k === 'reserve') : v.ctx === 'end' ? [v.flagFree && '지금 예약하면 앞장 깃발을 받아요.', v.gearSale && '장비는 햇살 1개를 깎아 줘요.'].filter(Boolean).join(' ') || '방문 · 예약 · 구입 중 하나를 할 수 있어요.' : '방문 · 예약 · 구입 중 하나를 할 수 있어요.') + acts(skip());
-      if (s.t === 'gear') { const g = l.gear.find((x) => x.id === s.id); return ttl(esc(C(s.id).name), esc(C(s.id).text)) + (g ? '' : '<p class="wn">' + esc(l.why[s.id]) + '.</p>') + acts(btn(g ? '햇살 ' + g.cost + '개로 사기' : '햇살이 모자라요', { t: 'gear', id: s.id }, 1, !g), skip()); }
-      const rv = l.reserve.includes(s.id), rp = rv ? perk((e) => e.k === 'reserve') : '', flag = (rv && v.ctx === 'end' && v.flagFree ? '예약하면 앞장 깃발도 받아요.' : '') + rp.replace('효과로', '예약 효과로');
-      if (s.id === 'deck') return ttl('더미 맨 위 공원', '어떤 공원인지 모르는 채로 예약해요. ' + flag) + acts(btn('예약하기', { t: 'reserve', id: 'deck' }, 1), skip());
-      const c = C(s.id), o = l.visit.find((x) => x.id === s.id), sub = o ? o.pay.a - o.cost.a : 0;
-      return ttl(esc(c.name) + ' · ' + c.pts + '점', where(c) + (c.gift ? ' · 방문하면 ' + KN[c.gift] + ' 1개를 받아요' : '')) + (o ? '<p class="sub payl">방문 비용 ' + toks(o.pay) + (sub ? ' 야생동물 ' + sub + '개로 대신 내요.' : '') + perk((e) => e.k === 'visit') + '</p>' : only ? '' : '<p class="wn">자원이 ' + short(s.id) + '개 모자라 방문은 못 해요.</p>') + (flag ? '<p class="sub">' + flag + '</p>' : '') + acts(o && btn('방문하기', { t: 'visit', id: s.id }, 1), rv && btn('예약하기', { t: 'reserve', id: s.id }, !o), skip());
+  const flask = (x) => '<span class="fk">' + ic('can', x.full ? 'full' : '') + '<span class="fe">' + canFx(C(x.id).fx) + '</span></span>';
+  function groups() {
+    const p = me(), g = v.goalNow, empty = p.canteens.filter((x) => !x.full).length, n = root.clientWidth < 600 ? 5 : Math.max(2, Math.floor(($('.grp').clientWidth - 100) / 92)), few = (a, f) => a.slice(0, a.length > n ? n - 1 : n).map(f).join('') + (a.length > n ? '<i>+' + (a.length - n + 1) + '</i>' : '');
+    return btn('who', v.me, 'gb go1', '내 기록. 목표 ' + (g ? g.have + '/' + g.hi : '') + ', 방문한 공원 ' + p.parks.length + '곳, 사진 ' + p.photos + '장', '<span>' + ic('goal') + '<b>' + (g ? g.have + '/' + (g.have < g.lo ? g.lo : g.hi) : '-') + '</b></span><span>' + ic('park') + '<b>' + p.parks.length + '</b>' + ic('cam') + '<b>' + p.photos + '</b></span>') +
+      btn('cans', 0, 'gb', '내 수통 ' + p.canteens.length + '개, 빈 수통 ' + empty + '개', '<span class="xs">' + ic('can') + '<b>' + p.canteens.length + '</b></span><span class="xs"><small>빈 것 ' + empty + '</small></span><span class="xl">' + few(p.canteens, flask) + '</span>') +
+      btn('gears', 0, 'gb', '내 장비 ' + p.gear.length + '개', '<span class="xs">' + gearPic(p.gear.length ? C(p.gear[0]).kind : 'boots') + '<b>' + p.gear.length + '</b></span><span class="xs"><small>장비</small></span><span class="xl">' + (few(p.gear, (id) => gearPic(C(id).kind)) || '<small>장비 없음</small>') + '</span>');
+  }
+  function held() {
+    const r = me().reserved, cap = Math.max(1, Math.floor(($('.rs').clientWidth + 4) / getComputedStyle($('.rs')).getPropertyValue('--m'))), over = r.length > cap, n = r.filter((id) => (L().visit || []).some((x) => x.id === id)).length;
+    return r.slice(0, over ? cap - 1 : cap).map((id) => park(id, 'mini')).join('') + (over ? btn('res', 0, 'gb more' + (n ? ' can' : ''), '예약한 공원 ' + r.length + '곳 모두 보기', '<b>+' + (r.length - cap + 1) + '</b><small>예약</small>') : '') || '<span class="hint">예약한 공원이 없어요</span>';
+  }
+  function choices() {
+    const l = L();
+    if (l.goals) return l.goals.map((id) => { const c = C(id), i = c.text.search(/ \d+\S* 이상 2점/); return btn('goal', id, 'gl can' + (is('goal', id) ? ' sel' : ''), '목표 ' + c.name + ', ' + c.text, '<b>' + esc(c.name) + '</b><span>' + esc(i > 0 ? c.text.slice(0, i) : c.text) + '</span><span class="lv"><i>' + c.lo + ' 이상 <b>2점</b></i><i>' + c.hi + ' 이상 <b>3점</b></i></span>', is('goal', id)); }).join('');
+    if (!l.fill) return '';
+    const g = {}; for (const id of l.fill) { const f = C(id).fx, k = f.k + (f.c || ''); (g[k] = g[k] || []).push(id); }
+    return Object.values(g).map((a) => btn('can', a[0], 'fk can' + (a.includes(U.sel && U.sel.id) ? ' sel' : ''), C(a[0]).name + ', ' + C(a[0]).text, ic('can') + '<span class="fe">' + canFx(C(a[0]).fx) + '</span>' + (a.length > 1 ? '<i>×' + a.length + '</i>' : ''), a.includes(U.sel && U.sel.id))).join('');
+  }
+
+  /* ---------- 할 일 막대: 한 문장 + 단추 ---------- */
+  const go = (l, m) => ({ l, m, p: 1 }), pays = (b) => '<span class="py">' + bagIc(b) + '</span>';
+  function todo() {
+    const l = L(), s = U.sel, q = need(), got = U.got.length, full = q && got === q.n, pay = count(U.got), c = s && C(s.id), skip = l.skip ? [{ l: '건너뛰기', m: { t: 'skip' } }] : [], back = { l: '취소', f: () => { U = none(); } };
+    if (l.goals) return s ? ['<b>' + esc(c.name) + '</b> 다른 사람에게는 안 보여요', [go('이 목표로 하기', { t: 'goal', id: s.id })]] : ['개인 목표 1장을 고르세요', []];
+    if (l.hikes) {
+      const two = spots().length > 1, hs = me().hikers;
+      if (!s) return U.h != null && two ? ['<b>' + spot(hs[U.h]) + '</b> 하이커가 갈 곳을 고르세요', [back]] : [(two ? '보낼 하이커나 갈 곳을 고르세요' : '하이커가 갈 곳을 고르세요') + (C(v.card).fx.k === 'gift' ? '' : '<span class="sfx">' + esc(C(v.card).text) + '</span>'), []];
+      const o = opts(s.id), w = why(s.id), t = v.trail[s.id - 1], head = '<b>' + esc(siteName(s.id)) + '</b> ';
+      if (!o.length) return [head + (w ? w.why : '뒤로는 갈 수 없어요'), []];
+      const get = [...o[0].get].map((k) => ic(k)).join(''), text = head + (get ? '<span class="py">' + get + '</span>' : '') + (t ? SHORT[t.kind] || '' : SHORT.end) + (o.every((x) => x.fire) ? ' <span class="py">' + ic('lit') + '꺼져요</span>' : '');
+      return o.length > 1 && hs[0] !== hs[1] ? [text + '<span class="fx">누가 갈까요?</span>', o.map((x) => ({ l: (hs[x.h] ? hs[x.h] + '번' : '출발점') + '에서', m: { t: 'hike', h: x.h, to: x.to } }))] : [text, [go('가기', { t: 'hike', h: o[0].h, to: s.id })]];
     }
-  };
-  function panel() {
-    if (v.over) { const g = v.me >= 0 && v.goal && C(v.goal); return g ? ttl('개인 목표 ' + v.goalNow + '점', esc(g.name) + ' · ' + esc(g.text)) : ''; }
-    if (v.phase === 'pause') return v.season < v.seasons ? ttl(v.season + '번째 계절이 끝났어요', '다음 계절에는 ' + esc(name(v.first)) + '님이 먼저 걸어요.') : '';
-    if (!my()) return '';
-    return D[v.phase](v.legal);
+    if (l.fill) return s ? [esc(c.text), [go('채우기', { t: 'fill', id: s.id })]] : [l.free ? '물 없이 채울 수통을 고르세요' : '얻은 물 <b>' + l.n + '개</b>. 부을 수통을 고르세요', [{ l: l.free ? '안 채우기' : '배낭에 넣기', m: { t: 'keep' } }]];
+    if (l.discard) return ['<b>12개</b>까지 가질 수 있어요. 버릴 토큰을 누르세요 (' + got + '/' + q.n + ')', full ? [go('버리기', { t: 'discard', drop: pay })] : []];
+    if ('photo' in l) {
+      const shot = go('사진 찍기', { t: 'photo', pay }), draw1 = go('수통 뽑기', { t: 'canteen' });
+      if (got || is('shoot', 0)) return ['사진에 낼 토큰을 누르세요 (' + got + '/' + q.n + ')', full ? [back, shot] : [back]];
+      if (is('cdeck', 0)) return ['더미 맨 위 수통 1장을 뽑아요', [draw1]];
+      if (!l.canteen) return ['토큰 ' + q.n + '개를 내고 사진을 찍어요 (1점)', [...skip, { ...go('사진 찍기'), f: () => { U.sel = { t: 'shoot', id: 0 }; } }]];
+      return [l.photo ? '하나를 고르세요. 사진은 토큰 ' + l.photo.cost + '개' : '더미 맨 위 수통 1장을 뽑아요', [...(l.photo ? [{ l: '사진 찍기', f: () => { U.sel = { t: 'shoot', id: 0 }; } }] : []), draw1]];
+    }
+    if (l.give) return [full ? pays(pay) + ' 1개를 야생동물 1개로 바꿔요' : '야생동물로 바꿀 토큰을 누르세요', full ? [go('바꾸기', { t: 'give', k: U.got[0] })] : skip];
+    if (l.swap) {
+      const of = ['f', 'm', 's', 'w'].filter((k) => l.swap.take.includes(k) || k === U.got[0]);
+      if (!got) return ['바꿀 토큰을 누르세요 (' + l.swap.n + '번 남음)', skip];
+      return [pays(pay) + ' 대신 받을 토큰', of.map((k) => ({ l: ic(k), al: '받을 토큰 ' + KN[k], c: 'pt' + (U.take === k ? ' sel' : ''), f: () => { U.take = U.take === k ? null : k; } })).concat({ ...go('바꾸기', { t: 'swap', give: U.got[0], take: U.take }), no: !U.take })];
+    }
+    if (l.pick) return ['산 장소에서 하나를 얻어요', l.pick.map((k) => ({ l: ic(k) + KN[k], m: { t: 'pick', k } }))];
+    if (l.copy) {
+      if (!s) return ['따라 할 장소를 고르세요', []];
+      const o = l.copy.find((x) => x.pos === s.id), t = v.trail[s.id - 1]; if (!o) return ['<b>' + esc(siteName(s.id)) + '</b> 지금은 따라 할 수 없어요', []];
+      return ['<b>' + esc(t.name) + '</b> <span class="py">' + PILL[t.kind] + '</span>' + (o.pay.length > 1 ? '' : KN[o.pay[0]] + ' 1개를 내요'), o.pay.map((k, i) => ({ ...go(o.pay.length > 1 ? ic(k) + '내기' : '따라 하기', { t: 'copy', pos: s.id, k }), p: !i }))];
+    }
+    if (l.peek) return s ? ['<b>' + esc(c.name) + '</b> 다른 1장은 더미 맨 아래로 가요', [go('예약하기', { t: 'reserve', id: s.id })]] : ['더미에서 본 2장 중 1장을 고르세요', []];
+    if (l.reserve) {
+      if (!s) return [v.ctx === 'can' ? '예약할 공원을 고르세요' : '예약 · 장비 · 방문 중 하나: 카드를 고르세요', skip];
+      if (s.id === 'deck') return ['더미 맨 위 공원을 모르는 채로 예약해요', [go('예약하기', { t: 'reserve', id: 'deck' })]];
+      const o = [...l.visit, ...l.gear].find((x) => x.id === s.id), no = l.why[s.id], cost = o ? (o.alt ? '<button type="button" class="py alt" data-a="pay" data-f="pay" aria-label="낼 토큰 바꾸기. 지금 ' + say(U.pay || o.pay) + '">' + bagIc(U.pay || o.pay) + '<u>바꾸기</u></button>' : pays(o.pay)) : '', m = o && { id: s.id, ...(U.pay ? { pay: U.pay } : {}) };
+      if (s.t === 'gear') return ['<b>' + esc(c.name) + '</b> ' + cost + '<span class="fx">' + esc(c.text) + '</span>' + (no ? ' ' + no : ''), o ? [go('사기', { t: 'gear', ...m })] : []];
+      const rs = l.reserve.includes(s.id) ? { ...go('예약', { t: 'reserve', id: s.id }), p: !o } : null;
+      return ['<b>' + esc(c.name) + ' ' + c.pts + '점</b> ' + cost + (no || ''), [...(rs ? [rs] : []), ...(o ? [go('방문', { t: 'visit', ...m })] : [])]];
+    }
+    const x = v.log[v.log.length - 1], res = v.me >= 0 && v.over && v.cards[v.players[v.me].goal];
+    if (v.over) return [res ? '내 목표 <b>' + esc(res.name) + '</b> ' + me().goalPts + '점' : '한 해가 끝났어요', []];
+    if (v.phase === 'pause') return ['계절이 끝났어요. 다음 계절은 <b>' + esc(name(v.first)) + '</b>님이 먼저 걸어요', []];
+    return [x ? say1(x) : '', []];
+  }
+  function bar() {
+    const [t, b] = todo(); B = b;
+    return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button><p>' + t + '</p>' + (b.length ? '<span class="bs">' + b.map((x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>').join('') + '</span>' : '');
+  }
+  function draw() {
+    if (!v) return; const l = L();
+    pk.className = 'pk' + (v.me < 0 ? ' watch' : '') + (l.goals ? ' goal' : l.fill ? ' fill' : '') + (my() ? ' go' : '') + (busy ? ' busy' : '');
+    put('.sz', season()); put('.pls', people()); put('.pks', parks()); put('.grs', gears()); put('.tr', trail());
+    if (v.me >= 0) { put('.tks', tokens()); put('.grp', groups()); put('.rs', held()); put('.pick', choices()); }
+    put('.ab', bar());
   }
 
-  /* ---------- 자세히 보기 ---------- */
-  const inSheet = (title, h, on) => { shut = ctx.sheet(title, '<div class="g-parks-sheet">' + h + '</div>', on); };
-  function people(s0) {
-    const list = (t, a) => '<dt>' + t + '</dt><dd>' + (a.length ? a.join('<br>') : '없음') + '</dd>';
-    inSheet('사람들', v.players.map((p, s) => '<section data-s="' + s + '"><h3>' + meeple(s) + '<span>' + esc(name(s)) + (s === v.me ? ' (나)' : '') + '</span><b>' + p.score + '점</b></h3><p class="toks">' + K.map((k) => '<span class="tk" role="img" aria-label="' + KN[k] + ' ' + p.tok[k] + '">' + ic(k) + p.tok[k] + '</span>').join('') + '</p><p class="cap">배낭 ' + p.total + '/' + p.cap + ' · 모닥불 ' + (p.fire ? '켜짐' : '꺼짐') + ' · 사진 ' + p.photos + '장' + (p.camera ? ' · 카메라' : '') + (p.first ? ' · 앞장 깃발' : '') + '</p><dl>' +
-      (p.goal ? list('목표', [esc(C(p.goal).name) + ' ' + p.goalPts + '점']) : '') + list('방문', p.parks.map((id) => esc(C(id).name) + ' ' + C(id).pts + '점')) + list('예약', p.reserved.map((id) => esc(C(id).name) + ' ' + C(id).pts + '점')) + list('물통', p.canteens.map((c) => esc(C(c.id).name) + (c.full ? ' (채움)' : ' (비었음)') + ' <small>' + esc(canTx(c.id)) + '</small>')) + list('장비', p.gear.map((id) => esc(C(id).name) + ' <small>' + esc(C(id).text) + '</small>')) + '</dl></section>').join(''),
-      (el) => { const t = el.querySelector('section[data-s="' + s0 + '"]'); if (t && s0 > 0) t.scrollIntoView({ block: 'start' }); });
-  }
-  function tip(k) {
-    const p = me(); ctx.toast(k === 'bag' ? '배낭에 자원 ' + p.total + '개가 있어요. ' + p.cap + '개까지 담아요.' : k === 'fire' ? (p.fire ? '모닥불이 켜져 있어요. 누가 있는 장소에 한 번 들어갈 수 있어요.' : '모닥불이 꺼졌어요. 내 등산객이 도착점에 닿으면 다시 켜져요.') : KN[k] + ' ' + p.tok[k] + '개' + (k === 'a' ? '. 공원 비용에서 모자란 자원 대신 낼 수 있어요.' : k === 's' ? '. 공원 비용과 장비 값으로 내요.' : '. 공원을 방문할 때 내요.'));
+  /* ---------- 창 ---------- */
+  const open = (t, html, f) => { shut = ctx.sheet(t, '<div class="g-parks-sheet">' + html + '</div>', f); };
+  const row = (pic, c, extra = '') => '<li class="rw">' + pic + '<div><b>' + esc(c.name) + '</b>' + extra + '<p>' + esc(c.text) + (c.now ? '<br>살 때 한 번: ' + esc(c.now) : '') + '</p></div></li>', list = (a, no) => (a.length ? '<ul>' + a.join('') + '</ul>' : '<p class="cap">' + no + '</p>');
+  const canRow = (x) => row(ic('can', x.full ? 'full' : ''), C(x.id), ' <span class="cap">' + (x.full ? '이번 계절에 썼어요' : '비어 있어요') + '</span>'), gearRow = (id) => row('<span class="gp w-' + C(id).when + '">' + gearPic(C(id).kind) + '</span>', C(id), ' <span class="cap">햇빛 ' + C(id).cost + '개</span>');
+  const logs = (n) => '<ul class="lgs">' + v.log.slice(-n).reverse().map((x) => '<li>' + say1(x) + '</li>').join('') + '</ul>';
+  const goalOf = (c, now) => '<h3>개인 목표</h3><p><b>' + esc(c.name) + '</b> ' + esc(c.text) + (now ? ' (지금 ' + now.have + ')' : '') + '</p>';
+  const flat = (h) => h.replace('<button type="button"', '<div role="img"').replace(/<\/button>$/, '</div>'), many = (ids) => '<div class="cards">' + ids.map((id) => flat(park(id))).join('') + '</div>';
+  const SH = {
+    season: () => { const s = C(v.card); open(s.name, '<p>' + esc(s.text) + '</p><h3>날씨 토큰</h3><p class="big">' + s.weather.map((k) => ic(k)).join('') + '</p><p class="cap">두 번째 장소부터 이 순서로 놓였어요.</p><h3>남은 토큰</h3><p class="big">' + K.map((k) => '<span>' + ic(k) + v.stock[k] + '</span>').join('') + '</p><p class="cap">남은 카드: 공원 ' + v.decks.parks + ', 장비 ' + v.decks.gear + ', 수통 ' + v.decks.canteens + ', 사진 ' + v.decks.photos + '</p>'); },
+    who: (s) => { const p = v.players[s], g = s === v.me ? v.goal : p.goal; open(name(s), '<p class="big">' + K.map((k) => '<span>' + ic(k) + p.tok[k] + '</span>').join('') + '</p><p>' + p.score + '점' + (v.over ? '' : ' (개인 목표는 끝에 더해요)') + ' · 사진 ' + p.photos + '장 · 캠프파이어 ' + (p.fire ? '켜짐' : '꺼짐') + (p.first ? ' · 첫 하이커 표식 1점' : '') + (p.camera ? ' · 카메라' : '') + '</p>' + (g ? goalOf(C(g), s === v.me && v.goalNow) : '') + '<h3>방문한 공원 ' + p.parks.length + '곳</h3>' + (p.parks.length ? many(p.parks) : '<p class="cap">아직 없어요</p>') + '<h3>예약한 공원 ' + p.reserved.length + '곳</h3>' + (p.reserved.length ? many(p.reserved) : '<p class="cap">아직 없어요</p>') + '<h3>장비 ' + p.gear.length + '개</h3>' + list(p.gear.map(gearRow), '아직 없어요') + '<h3>수통 ' + p.canteens.length + '개</h3>' + list(p.canteens.map(canRow), '아직 없어요')); },
+    cans: () => open('내 수통', '<p class="cap">이번 차례에 얻은 물을 부으면 효과를 써요. 계절마다 한 번이에요.</p>' + list(me().canteens.map(canRow), '아직 없어요')),
+    gears: () => open('내 장비', list(me().gear.map(gearRow), '트레일 엔드에서 햇빛으로 살 수 있어요')),
+    res: () => open('예약한 공원', '<div class="cards">' + me().reserved.map((id) => (canPark(id) ? park(id) : flat(park(id)))).join('') + '</div>', (el) => el.addEventListener('click', (e) => { const b = e.target.closest('[data-a=park]'); if (b && canPark(b.dataset.id)) { shut(); pick('park', b.dataset.id); } })),
+    log: () => open('지난 일', logs(40)),
+    park: (id) => { const c = C(id), k = v.costs && v.costs[id]; if (c) open(c.name, '<div class="one">' + flat(park(id)) + '</div><p>' + esc(c.region) + ' · ' + c.pts + '점</p><p>적힌 값: ' + say(c.cost) + (k && sum(k.cost) !== sum(c.cost) ? '<br>할인한 값: ' + say(k.cost) : '') + '</p>' + (k ? '<p>' + (k.pay ? '지금 가진 토큰으로 방문할 수 있어요.' : '토큰 ' + k.lack + '개가 모자라요.') + '</p>' : '')); },
+    gear: (id) => open('장비', list([gearRow(id)])),
+    site: (pos) => { pos = +pos; const t = v.trail[pos - 1]; open(siteName(pos), t ? '<div class="one">' + scene(...SITE[t.kind], 5) + '</div><p>' + esc(t.text) + '</p>' + (t.out ? '<p>남은 토큰이 모자라 지금은 닫혔어요.</p>' : '') + (t.adv ? '<p class="cap">고급 장소예요.</p>' : '') : pos ? '<p>언제나 올 수 있고, 캠프파이어가 다시 켜져요. 셋 중 하나를 꼭 해요.</p><ul class="dot"><li><b>예약</b> ' + (v.flagFree ? '첫 하이커 표식이 남아 있어요.' : '첫 하이커 표식은 이미 가져갔어요.') + '</li><li><b>장비</b> ' + (v.sale.used < v.sale.slots ? '지금은 햇빛 1개를 덜 내요.' : '이번 계절 할인은 끝났어요.') + '</li><li><b>방문</b> 펼쳐진 공원이나 예약한 공원의 토큰을 내요.</li></ul>' : '<p>계절마다 하이커 둘이 여기서 출발해요.</p>'); }
+  };
+  /** 낼 토큰 바꾸기: 값 한 칸마다 눌러서 야생동물이나 대신 내는 토큰으로 */
+  function paySheet() {
+    const id = U.sel.id, o = [...L().visit, ...L().gear].find((x) => x.id === id), cost = typeof o.cost === 'number' ? { s: o.cost } : o.cost, tok = { ...me().tok }, subs = U.sel.t === 'gear' ? {} : v.subs, rem = { ...(U.pay || o.pay) };
+    if (v.gifts[id]) tok[v.gifts[id]]++;
+    const sl = K.flatMap((k) => Array.from({ length: cost[k] || 0 }, () => ({ k, x: rem[k] > 0 ? (rem[k]--, k) : null }))); for (const q of sl) if (!q.x) { const y = subs[q.k]; q.x = y && rem[y] > 0 ? y : 'a'; rem[q.x]--; }
+    open('낼 토큰', '', (el) => {
+      const box = el.firstChild, paint = () => { box.innerHTML = '<p>칸을 누르면 다른 토큰으로 바뀌어요.</p><div class="slots">' + sl.map((q, i) => '<button type="button" class="tk can" data-i="' + i + '" aria-label="' + KN[q.k] + ' 칸에 ' + KN[q.x] + ' 내기">' + ic(q.x) + '<small>' + KN[q.k] + '</small></button>').join('') + '</div><div class="acts"><button type="button" class="btn pri" data-ok>이대로 내기</button></div>'; };
+      paint(); box.onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return; if ('ok' in b.dataset) { shut(); if (is('park', id) || is('gear', id)) { U.pay = count(sl.map((q) => q.x)); draw(); } return; }
+        const i = +b.dataset.i, q = sl[i], can = [q.k, subs[q.k], 'a'].filter((k) => k && sl.filter((z) => z !== q && z.x === k).length < tok[k]); q.x = can[(can.indexOf(q.x) + 1) % can.length]; paint(); box.querySelector('[data-i="' + i + '"]').focus();
+      };
+    });
   }
 
   /* ---------- 누르기 ---------- */
@@ -203,70 +310,52 @@ function mount(root, ctx) {
     if (busy) return; busy = true; pk.classList.add('busy'); const free = () => { busy = false; pk.classList.remove('busy'); };
     ctx.send(m).then(() => { clearTimeout(tm); if (busy) tm = setTimeout(free, 1500); }, free);   // 새 판이 오면 update 가 먼저 풀어요
   }
-  /** 키보드로 골랐으면 고르기 칸으로 초점을 옮김 (Esc 로 되돌아옴) */
-  const pick = (t, id, el) => { U.sel = U.sel && U.sel.t === t && U.sel.id === id ? null : { t, id }; U.h = null; paint(); if (U.sel && el) { U.at = el; reveal(root.querySelector('[data-f="' + el + '"]')); if (kb) $('.pn').focus({ preventScroll: true }); } };
-  const A = {
-    send: (d) => send(JSON.parse(d.m)), log: () => inSheet('지난 일', '<ol class="logs">' + v.log.slice().reverse().map((x) => '<li' + (x.s < 0 ? ' class="sys"' : ' style="--c:' + color(x.s) + '"') + '>' + say1(x) + '</li>').join('') + '</ol>'),
-    who: (d) => people(+d.s), tip: (d) => tip(d.k), tab: (d) => { U.tab = d.t; paint(); }, opt(d) { pick('opt', d.id); if (v.phase === 'deck' && v.legal.photo) { U.pay = auto(v.legal.photo.cost); paint(); } }, hk: (d) => { U.h = +d.h; paint(); },
-    site(d) {
-      const p = +d.p, l = L(), t = site(p); if ((l.hikes && p > 0) || (l.copy && l.copy.includes(p))) return pick('site', p, 'site' + p);
-      const cr = crew(p); inSheet(t.name, '<p>' + esc(t.text) + '</p>' + (t.weather ? '<p>날씨 자원 ' + KN[t.weather] + ' 1개가 놓여 있어요. 처음 온 사람이 주워요.</p>' : '') + '<p class="cap">' + (cr.length ? '여기 있는 등산객: ' + cr.map((x) => esc(name(x.s)) + ' ' + x.c + '명').join(', ') : '지금은 아무도 없어요.') + '</p>');
-    },
-    park(d) {
-      const id = d.id; if (canPark(id)) return pick('park', id, id);
-      const c = C(id); inSheet(c.name, scene(c.scene) + '<p>' + where(c) + ' · <b>' + c.pts + '점</b></p><p>방문 비용 ' + toks(costOf(id), v.me >= 0 ? me().tok : null) + '</p>' + (c.gift ? '<p>방문하면 ' + KN[c.gift] + ' 1개를 바로 받아요.</p>' : '') + (v.me >= 0 && short(id) ? '<p class="wn">자원이 ' + short(id) + '개 모자라요. 야생동물은 모자란 자원 대신 낼 수 있어요.</p>' : '') + '<p class="cap">도착점이나 탐방 안내소에서 방문하거나 예약해요.</p>');
-    },
-    gear(d) { if (canGear(d.id)) return pick('gear', d.id, d.id); const c = C(d.id); inSheet(c.name, '<p>' + esc(c.text) + '</p><p>값 ' + toks({ s: price(d.id) }) + '</p><p class="cap">도착점 · 탐방 안내소 · 산 아래 장터에서 사요.</p>'); },
-    add(d, b) { const q = U[b.closest('.pick').dataset.b], l = L(), n = l.swap ? l.swap.max : l.discard || l.photo.cost; if (q.length >= n) q.shift(); q.push(d.k); paint(); },
-    del(d, b) { U[b.closest('.pick').dataset.b].splice(+d.i, 1); paint(); }
-  };
-  root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && v && !b.disabled) { kb = e.detail === 0; A[b.dataset.a](b.dataset, b); } }, { signal: off.signal });
-  $('.pn').addEventListener('keydown', (e) => { const t = e.key === 'Escape' && U.sel && U.at && root.querySelector('[data-f="' + U.at + '"]'); if (t) { reveal(t); t.focus({ preventScroll: true }); } });
-  /** 단추가 사라져 초점을 잃었으면 다음에 고를 자리로 */
-  const HOME = () => { const l = L(); return !my() || l.hikes || l.copy ? '.trail' : l.reserve ? '.m-' + U.tab : '.pn'; };
-  function refocus(lost, fresh) {
-    const a = document.activeElement, idle = a === document.body || (a.tabIndex < 0 && pk.contains(a));
-    if (lost ? idle : fresh && my() && idle && a !== document.body) $(HOME()).focus({ preventScroll: true });
+  function pick(t, id) {
+    if (again && is(t, id)) return;
+    U.sel = is(t, id) ? null : { t, id }; U.pay = null; draw();
+    if (kb && U.sel) { const b = $('.ab .btn.pri') || $('.ab .btn'); if (b) b.focus(); }
   }
-  /** 많은 자원부터 미리 골라 둠 (야생동물은 맨 나중) */
-  const auto = (n) => { const t = { ...me().tok }, r = []; while (r.length < n) { const k = K.filter((x) => t[x] > 0).sort((a, b) => (a === 'a') - (b === 'a') || t[b] - t[a])[0]; if (!k) break; t[k]--; r.push(k); } return r; };
-  /** 고를 것이 위 막대나 아래 칸에 가렸으면 보이게 옮김 */
-  function reveal(el) {
-    if (!el) return; const r = el.getBoundingClientRect(), st = document.querySelector('.status'), dk = $('.dock'), side = getComputedStyle($('.side')).display !== 'contents';
-    const top = (st && getComputedStyle(st).position === 'sticky' ? 104 : 48) + 8, bot = (side ? innerHeight : dk.getBoundingClientRect().top) - 8, y = r.top < top ? r.top - top : r.bottom > bot ? Math.min(r.bottom - bot, r.top - top) : 0;
-    if (y) scrollBy({ top: y, behavior: ctx.reduced ? 'auto' : 'smooth' });
+  function tapSite(pos) {
+    const l = L(); if (!l.hikes && !l.copy) return SH.site(pos);
+    const hs = me().hikers, h = l.hikes && spots().length > 1 ? hs.indexOf(pos) : -1;
+    if (h >= 0 && h === U.h) { if (again) return; U = none(); return draw(); }
+    if (h >= 0 && (U.h == null || !opts(pos).length)) { U = { ...none(), h }; return draw(); }
+    pick('site', pos);
   }
+  function tapTok(k) {
+    const q = need(), g = U.got, n = g.filter((x) => x === k).length; if (!q) return;
+    if (n && (g.length >= q.n || n >= me().tok[k])) { if (again) return; U.got = g.filter((x) => x !== k); } else U.got = [...g.slice(g.length >= q.n ? 1 : 0), k];
+    U.take = null; if (kb && U.got.length === q.n) { draw(); const b = $('.ab .btn.pt,.ab .btn.pri'); if (b) b.focus(); } else draw();
+  }
+  on(root, 'click', (e) => {
+    const b = e.target.closest('[data-a]'); if (!b || !v || busy) return; const { a, id, i } = b.dataset, l = L(); kb = e.detail === 0;
+    // 같은 자리를 빨리 두 번 누르면: 고른 것을 풀지 않고, 그새 바뀐 다른 단추도 누르지 않아요
+    const o = tap; again = !kb && !!o && e.timeStamp - o.t < 350 && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 16; if (again && (a === 'do' || o.f !== b.dataset.f)) return;
+    tap = { f: b.dataset.f, t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (a === 'do') { const x = B[i]; if (!x) return; if (x.m) return send(x.m); x.f(); draw(); if (kb && !$('.ab').contains(document.activeElement)) $('.ab').focus(); return; }
+    if (a === 'site') return tapSite(+id); if (a === 'tok') return tapTok(id); if (a === 'pay') return paySheet();
+    if (a === 'can' || a === 'goal') return pick(a, id); if (a === 'cdeck') return pick(a, 0);
+    if (a === 'park' ? canPark(id) || (l.reserve && id !== 'deck' && id in l.why) : a === 'gear' && l.gear && v.ctx !== 'can') return pick(a, id);
+    if (SH[a]) SH[a](id);
+  });
+  // 길게 누르기 · 오른쪽 클릭 · 메뉴 키 = 크게 보기
+  on(root, 'contextmenu', (e) => { const b = e.target.closest('[data-a=park],[data-a=gear],[data-a=site]'); if (!b) return; e.preventDefault(); if (b.dataset.id !== 'deck') SH[b.dataset.a](b.dataset.id); });
+  const ro = new ResizeObserver(() => draw()); ro.observe(root);
 
-  function paint() {
-    pk.dataset.tab = v.me < 0 && U.tab === 'mine' ? 'parks' : U.tab; pk.classList.toggle('watch', v.me < 0);
-    put('.head', head()); put('.who', who()); $('.who').style.setProperty('--n', v.n); put('.trail', trail()); put('.res', res()); put('.pn', panel());
-    const lg = v.log[v.log.length - 1]; put('.tick', lg ? '<span>' + say1(lg) + '</span><small>지난 일</small>' : '');
-    put('.mtabs', [['parks', '공원'], ['gear', '장비'], ['can', '물통'], ...(v.me >= 0 ? [['mine', '내 카드']] : [])].map((x) => '<button type="button" data-a="tab" data-t="' + x[0] + '" data-f="t' + x[0] + '" aria-pressed="' + (U.tab === x[0]) + '" class="' + (U.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join(''));
-    put('.m-parks', parks()); put('.m-gear', gears()); put('.m-can', cans()); put('.mine', mine());
-    $('.dock').hidden = v.me < 0 && !panel(); $('.pn').hidden = !$('.pn')._h; $('.res').hidden = v.me < 0;
-  }
   function update(nv, r) {
-    const j = JSON.stringify([nv, r]); if (j === last) return; last = j;
-    const old = v; v = nv; room = r; busy = false; clearTimeout(tm); pk.classList.remove('busy');
-    const k = JSON.stringify([v.season, v.phase, v.ctx, v.turn, v.legal || 0]), fresh = k !== dkey;
-    if (fresh) {                                                    // 새로 고를 때만 고른 값을 비움
-      dkey = k; U.sel = U.at = null; U.h = null; U.get = []; const l = L(), n = l.photo && v.phase === 'photo' ? l.photo.cost : l.discard || 0; U.pay = n ? auto(n) : [];
-      if (l.reserve) U.tab = v.ctx === 'market' ? 'gear' : 'parks';
-    }
-    const evs = v.ev.filter((e) => e.n > seen); let mv = null;
-    evs.forEach((e) => { if (e.k === 'season') U.last = null; if (e.k === 'hike') { mv = e; U.last = e; } if (old) { if (e.k === 'hike') ctx.sfx('chip'); else if (['visit', 'reserve', 'gear', 'canteen', 'photo'].includes(e.k)) ctx.sfx('card'); } });
-    seen = Math.max(seen, ...v.ev.map((e) => e.n), 0);
-    const inPn = $('.pn').contains(document.activeElement); paint(); refocus(inPn, fresh);
-    if (old && mv && !ctx.reduced && old.season === v.season) {        // 등산객이 걸어온 길
-      const a = $('[data-p="' + old.players[mv.s].hikers[mv.h] + '"]'), b = $('[data-p="' + mv.to + '"]'), m = b && b.querySelector('.mp[data-s="' + mv.s + '"]');
-      if (a && m) { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); m.animate([{ transform: 'translate(' + (x.left - y.left) + 'px,' + (x.top - y.top) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }); }
-    }
-    if (old && v.me >= 0 && old.me === v.me) K.forEach((q) => {        // 내 자원이 늘고 준 만큼 잠깐 표시
-      const d = v.players[v.me].tok[q] - old.players[v.me].tok[q]; if (!d) return; const b = $('.rs[data-k="' + q + '"]'); b.querySelectorAll('.dl').forEach((x) => x.remove()); const i = document.createElement('i'); i.className = 'dl' + (d < 0 ? ' neg' : ''); i.setAttribute('aria-hidden', 'true'); i.textContent = (d > 0 ? '+' : '−') + Math.abs(d); b.appendChild(i);
-      i.animate([{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 1800 }).onfinish = () => i.remove();
-    });
-    if (fresh && my() && room.status === 'play') { const l = L(); if (!l.reserve && matchMedia('(max-height:480px)').matches && innerWidth > innerHeight) reveal($('.main')); else if (l.hikes || l.copy) reveal($('.trail')); else if (l.reserve) reveal($('.mk.m-' + U.tab)); }
+    const ev = (nv.ev || []).filter((x) => x.n > seen), first = seen < 0, k = JSON.stringify([nv.phase, nv.turn, nv.season, nv.legal]), at = {};
+    if (!first && !ctx.reduced) root.querySelectorAll('[data-hk]').forEach((x) => { at[x.dataset.hk] = x.getBoundingClientRect(); });
+    v = nv; if (k !== key || busy) { key = k; U = none(); } busy = false; clearTimeout(tm);   // 보낸 뒤에는 비워요: 사진을 이어 찍을 때처럼 같은 단계가 또 올 수 있어요
+    for (const x of ev) { seen = Math.max(seen, x.n); if (x.k === 'hike') last = x; if (x.k === 'season') last = null; }
+    if (nv.log.length) seen = Math.max(seen, nv.log[nv.log.length - 1].n);
+    // 낼 토큰이 한 종류뿐이면 미리 골라 둬요 (안 해도 되는 것 · 사진은 빼고)
+    const q = need(); if (q && !U.got.length && q.of.length === 1 && L().discard) U.got = Array(q.n).fill(q.of[0]);
+    const lost = kb && root.contains(document.activeElement); draw();
+    if (lost && !root.contains(document.activeElement) && my()) { const f = $('.can') || $('.ab .btn'); if (f) f.focus(); }
+    if (first || !ev.length) return;
+    ctx.sfx(ev.some((x) => ['visit', 'gear', 'reserve', 'canteen'].includes(x.k)) ? 'card' : 'chip'); if (ctx.reduced) return;
+    root.querySelectorAll('[data-hk]').forEach((x) => { const o = at[x.dataset.hk], n = x.getBoundingClientRect(); if (o && ev.some((y) => y.k === 'hike' && y.s + '-' + y.h === x.dataset.hk)) { const st = x.closest('.st'); st.style.zIndex = 5; x.animate([{ transform: 'translate(' + (o.left - n.left) + 'px,' + (o.top - n.top) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }).onfinish = () => { st.style.zIndex = ''; }; } });
   }
-  return { update, destroy() { off.abort(); clearTimeout(tm); if (shut) shut(); root.getAnimations({ subtree: true }).forEach((a) => a.cancel()); root.innerHTML = ''; } };
+  return { update, destroy() { off.abort(); ro.disconnect(); clearTimeout(tm); if (shut) shut(); } };
 }
-export default { mount, rules };
+export default { fit: true, mount, rules };

@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.0.0';
+const VER = '1.1.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -12,9 +12,9 @@ const FX = window.JMB_FX || {}, REDUCED = matchMedia('(prefers-reduced-motion: r
 
 /* 게임 소개 (인원 · 시간 · 고를 것은 서버가 알려 줌) */
 const INFO = {
-  skull: { name: '해골 해적단', like: '스컬킹 방식', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
-  rail: { name: '팔도 기차여행', like: '티켓 투 라이드 방식', desc: '기차 카드를 모아 우리나라 도시를 잇고, 비밀 여행표를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
-  parks: { name: '국립공원 한 바퀴', like: '파크스 방식', desc: '등산객 둘이 산길을 걸으며 자원을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
+  skull: { name: '해골 해적단', like: '스컬킹 규칙', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
+  rail: { name: '기차여행', like: '티켓 투 라이드 규칙', desc: '기차 카드를 모아 도시를 잇고, 비밀 목적지 카드를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
+  parks: { name: '국립공원 한 바퀴', like: '파크스 1판 규칙', desc: '하이커 둘이 트레일을 걸으며 토큰을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
   signal: { name: '외계 신호 탐사', like: '세티 방식', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
   tichu: { name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
 };
@@ -219,7 +219,7 @@ function route() {
 function renderHome() {
   head('온라인 보드게임', S.me ? S.me.name : '', true);
   V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2><div class="games">' +
-    IDS.concat('tichu').map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '') + '</small><span>' + g.desc + '</span></span></a>'; }).join('') +
+    IDS.concat('tichu').map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') +
     '</div></section></div>';
   paintRooms();
 }
@@ -286,7 +286,7 @@ function loadMod(id) {
 
 /* ================= 방 ================= */
 let G = null, shown = '', turnKey = '', chatSeen = 0, chatOpen = null, leaving = false;   // G: 그려 둔 게임판 {id, gid, mod}
-function leaveScreen() { if (G && G.mod) try { G.mod.destroy(); } catch (e) { console.error(e); } G = null; }
+function leaveScreen() { delete document.documentElement.dataset.fit; if (G && G.mod) try { G.mod.destroy(); } catch (e) { console.error(e); } G = null; }
 function openRoom(id) {
   lobbyClose(); S.route = { n: 'room' }; shown = turnKey = ''; leaving = false;
   const r = S.room && S.room.id === id ? S.room : null;
@@ -344,7 +344,7 @@ function paintPlay(r) {
     leaveScreen(); G = { id: r.id, gid: r.gid, match: r.matchId, mod: null }; const mine = G;
     V.innerHTML = '<div class="play"><div class="status" id="status"><span id="stx" role="status" aria-live="polite"></span><b id="cnt" aria-hidden="true"></b><span id="sbt"></span></div><div class="g g-' + r.gid + '" id="board">' + skel() + '</div></div>';
     loadMod(r.gid).then((M) => {
-      if (G !== mine) return; const root = $('#board'); root.innerHTML = '';
+      if (G !== mine) return; const root = $('#board'); root.innerHTML = ''; if (M.fit) document.documentElement.dataset.fit = 1;
       mine.mod = M.mount(root, {
         send: (m) => call('act', { m, k: S.room.key }), name: seatName, color: seatColor, esc, toast, ask, sheet: (t, h, f) => sheet(t, h, f), sfx, now, reduced: REDUCED
       });
@@ -413,7 +413,7 @@ function openMenu() {
   const alone = r.solo || r.seats.filter((s) => s && !s.bot).length < 2;   // 혼자면 그만둘 때 방이 닫히고 기록이 안 남음
   const it = (id, t, c) => '<button type="button" class="mi" id="' + id + '">' + t + (c ? '<small>' + c + '</small>' : '') + '</button>';
   sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
-    it('m5', '로비로', r.status === 'play' && r.me >= 0 ? '자리는 그대로 두고, 차례 시간이 끝나면 자동으로 진행해요' : '') + (r.status === 'play' && r.me >= 0 ? it('m6', '게임 그만두기', alone ? '' : 'AI가 자리를 이어받고, 이 판은 0점으로 남아요') : '') + (r.admin && !r.solo ? it('m7', '방 닫기 (운영진)') : '') + '</div>', (el, close) => {
+    it('m5', '로비로', r.status === 'play' && r.me >= 0 ? '자리는 그대로 두고, 차례 시간이 끝나면 자동으로 진행해요' : '') + (r.status === 'play' && r.me >= 0 ? it('m6', '게임 그만두기', alone ? '' : 'AI가 자리를 이어받고, 이 판은 0점으로 남아요') : '') + (r.admin && !r.solo ? it('m7', '방 닫기 (운영진)') : '') + '</div><p class="cap mver">잠만보 · 화면 v' + VER + '</p>', (el, close) => {
     const on = (id, f) => { const b = $('#' + id, el); if (b) b.onclick = () => { close(); f(); }; };
     on('m1', showRules); on('m2', () => { S.mute = !S.mute; lsSet(LS.mute, S.mute ? '1' : null); toast(S.mute ? '소리를 껐어요' : '소리를 켰어요'); sfx('chip'); });
     on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m5', () => { location.hash = '#/'; });

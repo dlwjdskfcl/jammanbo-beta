@@ -126,6 +126,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .status .btn{min-height:44px!important}
 .g{min-width:0}
 html[data-play] #gver{padding-top:8px}
+/* 한 화면 게임(모듈의 fit: true): 페이지는 스크롤하지 않고, 게임판(.g)이 남은 높이를 꼭 채움. 버전 표시는 메뉴 창 맨 아래로 */
+@media (min-height:331px){
+html[data-fit],html[data-fit] body{height:100%;overflow:hidden;overscroll-behavior:none}
+html[data-fit] #app{height:100dvh;min-height:0}
+html[data-fit] #gver{display:none}
+html[data-fit] .bar{min-height:48px;padding-block:0;padding-top:env(safe-area-inset-top)}
+html[data-fit] #view{min-height:0}
+html[data-fit] .play{height:100%;max-width:none;padding:0;display:flex;flex-direction:column}
+html[data-fit] .status{position:static;flex:none;min-height:44px;margin:0;padding:0 12px}
+html[data-fit] .g{flex:1;min-height:0;position:relative;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media (min-height:331px) and (max-height:480px){
+html[data-fit] .bar{min-height:44px;padding-right:max(8px,env(safe-area-inset-right));padding-left:max(8px,env(safe-area-inset-left))}
+html[data-fit] .bar .ttl{flex:0 1 30%}
+html[data-fit] .bar .ttl+*{margin-left:auto}
+html[data-fit] .status{position:fixed;z-index:21;top:env(safe-area-inset-top);left:calc(34% + 16px);right:calc(112px + env(safe-area-inset-right));border-bottom:0;border-radius:var(--radius-control)}
+}
+
+.game .lk{display:block;font-weight:600;color:var(--color-primary-text)}
+.mver{text-align:center;padding:8px 0 0}
 
 /* 창 */
 dialog.bsheet{border:0;width:100%;max-width:100%;margin:auto 0 0;padding:0;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-3)}
@@ -155,7 +175,8 @@ dialog.bsheet::backdrop{background:var(--color-scrim)}
 .btoast.err{background:var(--color-danger-soft);color:var(--color-danger-text);border-color:var(--color-danger)}
 .btoast button{flex:none;min-height:44px;margin:-8px -8px -8px 0;padding:0 8px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline}
 /* 게임 중에는 위(차례 줄 아래)에: 폰에서 아래쪽 조작 칸 · 손패를 가리지 않게 */
-body:has(#board)>.btoast{bottom:auto;top:calc(112px + env(safe-area-inset-top))}
+body:has(#board)>.btoast button{pointer-events:auto}
+body:has(#board)>.btoast{pointer-events:none;bottom:auto;top:calc(112px + env(safe-area-inset-top))}
 
 @media (min-width:840px){
   .games{grid-template-columns:1fr 1fr}
