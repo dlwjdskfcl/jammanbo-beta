@@ -1,324 +1,422 @@
-/* 외계 신호 탐사 — 게임판 화면. 규칙 판정은 서버가 하고, 여기서는 view 를 그리고 legal 에 있는 수(m)만 그대로 보냄 (view / move 설명: board_rt/규격.txt)
- * 누를 수 있는 것은 두 가지뿐: data-m(서버로 보낼 수) · data-go(아래 칸을 다음 단계로). 그림은 모두 직접 그린 것 */
-const NAME = { cr: '자금', en: '에너지', pub: '인지도', data: '데이터', card: '카드' };
-const ICON = {
+/* 외계 신호 탐사 — 게임판 화면 2. 규칙 판정은 서버가 하고, 여기서는 view 를 그리고 legal 에 있는 수(m)만 그대로 보냄 (view / move 설명: 규격.txt 의 signal)
+ * 흐름: 행동 고르기(S.go) → 대상 고르기(S.pick) → 맨 아래 확인 단추. 원반은 언제나 v.wheel · v.rot 로, 자리는 v.spaces 로 그림. 그림은 모두 직접 그린 것 */
+const IC = {
   cr: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z"/>',
   en: '<path d="M14 1L4 14h6.500L9 23l11-13.500h-7z"/>',
-  pub: '<path d="M2 8.500h5L18 3v18L7 15.500H2zM20 8c3 1.500 3 6.500 0 8z"/>',
-  data: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
+  pub: '<path d="M2 8.500h5L17 3v18L7 15.500H2zM19 8c3 1.500 3 6.500 0 8z"/>',
+  data: '<path d="M12 1.500 21.500 7v10L12 22.500 2.500 17V7zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/>',
   card: '<path fill-rule="evenodd" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 4v5h8V6z"/>',
+  acard: '<path fill-rule="evenodd" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 4.500c-2.600 0-4 1.900-4 4.200 0 3 2.200 5.800 4 5.800s4-2.800 4-5.800c0-2.300-1.400-4.200-4-4.200z"/>',
+  income: '<path d="M4 15h16v6H4zM12 2l6 7h-4v4h-4V9H6z"/>',
+  scale: '<path d="M12 2c6 3 8 8 8 11 0 5-4 9-8 9s-8-4-8-9c0-3 2-8 8-11zm0 5c-2 2-3.500 4.500-3.500 6.500 0 2 1.500 3.500 3.500 3.500z"/>',
+  sig: '<path class="l" d="M4 5c0 8 7 15 15 15L4 5zM9 15l-3 6h7M14 9a4 4 0 0 0-3-3M19 9a9 9 0 0 0-8-8"/>',
+  moss: '<path d="M2 21c0-4 2-6 5-6 0-5 2-8 6-8s6 3 6 7c2 1 3 4 3 7z"/><path class="l" d="M9 6 8 2M13 5V1M17 7l2-4"/>',
   star: '<path d="M12 1.500l3.200 6.800 7.300 1-5.300 5.200 1.300 7.400L12 18.300l-6.500 3.600 1.300-7.400L1.500 9.300l7.300-1z"/>',
-  back: '<path class="ln" d="M15 5l-7 7 7 7"/>', help: '<path class="ln" d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1-1.500 2.300M12 18.500v.1"/>',
-  arrow: '<path class="ln" d="M4 12h15M13 6l6 6-6 6"/>', done: '<path class="ln" d="M4 12.500l5.500 5.500L20 6.500"/>',
-  radio: '<path class="ln" d="M2 12c2-8 4-8 5 0s3 8 5 0 3-8 5 0 3 8 5 0"/>', bio: '<path d="M3 21C2 9 9 3 21 3c.5 11-6 17-14 15l6-7-8 6z"/>', math: '<path class="ln" d="M18 5H6l7 7-7 7h12"/>'
+  radio: '<path class="l" d="M2 12c2-8 4-8 5 0s3 8 5 0 3-8 5 0 3 8 5 0"/>', bio: '<path d="M3 21C2 9 9 3 21 3c.5 11-6 17-14 15l6-7-8 6z"/>', math: '<path class="l" d="M18 5H6l7 7-7 7h12"/>', any: '<path class="l" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/>',
+  launch: '<path d="M12 1c4 3 5 7 5 11l3 4v4l-5-2H9l-5 2v-4l3-4c0-4 1-8 5-11zm0 6a2.200 2.200 0 1 0 0 4.400A2.200 2.200 0 0 0 12 7z" fill-rule="evenodd"/>',
+  orbit: '<circle cx="12" cy="12" r="5"/><path class="l" d="M3 17c-3-3 14-15 18-10s-14 15-18 10z"/>', land: '<path d="M8 3h8v7H8z"/><path class="l" d="M9 10l-4 8M15 10l4 8M12 10v5M3 21h18"/>',
+  scan: '<path class="l" d="M4 5c0 8 7 15 15 15L4 5zM9 15l-3 6h7M14 9a4 4 0 0 0-3-3M19 9a9 9 0 0 0-8-8"/>', analyze: '<path class="l" d="M4 4h16v12H4zM8 21h8M12 16v5M7 11l3-3 3 3 4-4"/>', play: '<path fill-rule="evenodd" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 4v5h8V6z"/>',
+  tech: '<path fill-rule="evenodd" d="M6 6h12v12H6zm3 3v6h6V9z"/><path class="l" d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pass: '<path class="l" d="M5 5l7 7-7 7M12 5l7 7-7 7"/>',
+  move: '<path class="l" d="M4 12h15M13 6l6 6-6 6"/>', place: '<path class="l" d="M12 3v10M8 9l4 4 4-4M4 17v4h16v-4"/>', mission: '<path class="l" d="M4 12.500l5.500 5.500L20 6.500"/>', trade: '<path class="l" d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', buy: '<path class="l" d="M12 5v14M5 12h14"/>', corner: '<path class="l" d="M5 4h14v16H5zM5 11l7-7"/>', deliver: '<path class="l" d="M12 21v-9M12 12C5 12 4 7 4 4c6 0 8 3 8 8zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/>',
+  back: '<path class="l" d="M15 5l-7 7 7 7"/>', plus: '<path class="l" d="M12 5v14M5 12h14"/>', all: '<path class="l" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', spin: '<path class="l" d="M5 12a7 7 0 1 0 3-5.700M8 2v5h5"/>', bulb: '<path class="l" d="M9 18h6M10 21.500h4M8.500 15A6.500 6.500 0 1 1 15.500 15v3h-7z"/>', map: '<circle class="l" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>', goal: '<path class="l" d="M6 3h12v6a6 6 0 0 1-12 0zM12 15v5M8 21h8"/>', alien: '<path fill-rule="evenodd" d="M12 2c-5 0-8 3.500-8 8 0 5.500 4.500 12 8 12s8-6.500 8-12c0-4.500-3-8-8-8zM7 10c2 0 4 1.500 4 4-2.500 0-4-1.500-4-4zm10 0c0 2.500-1.500 4-4 4 0-2.500 2-4 4-4z"/>', me: '<path class="l" d="M3 5h18v14H3zM3 14h18M8 14v5M13 14v5"/>'
 };
-const SHAPE = ['<circle cx="12" cy="12" r="9.500"/>', '<path d="M3.500 3.500h17v17h-17z"/>', '<path d="M12 1.500L23 21H1z"/>', '<path d="M12 .8L23.200 12 12 23.200.8 12z"/>'];
-const TRACE = { radio: '전파', bio: '생체', math: '수식' }, TYPE = { i: '즉시', m: '임무', e: '끝 점수' };
-const TABS = [['solar', '태양계'], ['star', '별 신호'], ['tech', '기술'], ['alien', '종족·목표'], ['mine', '내 카드']];
-const TABOF = { sig: 'star', rowsig: 'star', t2: 'star', t3: 'star', trace: 'alien', color: 'alien', goal: 'alien', tech: 'tech', move: 'solar', orbit: 'solar', land: 'solar' };
-/* 주요 행동: [단추 이름, 하는 일, 실행 단추] */
+const SHAPE = ['<circle cx="12" cy="12" r="9.500"/>', '<path d="M3 3h18v18H3z"/>', '<path d="M12 1.500L23.200 21.500H.8z"/>', '<path d="M12 .8L23.200 12 12 23.200.8 12z"/>'];
+/* 별 색마다 다른 모양 */
+const STAR = { R: IC.star, Y: '<path d="M12 0l3.200 8.800L24 12l-8.800 3.200L12 24l-3.200-8.800L0 12l8.800-3.200z"/>', B: '<path d="M12 1l3 5.500h6.500L18.200 12l3.300 5.500H15L12 23l-3-5.500H2.500L5.800 12 2.500 6.500H9z"/>', K: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>' };
+const NAME = { cr: '자금', en: '에너지', pub: '인지도', data: '데이터', card: '카드', scale: '비늘' }, TR = { radio: '전파', bio: '생체', math: '수식' }, TK = ['radio', 'bio', 'math'], CHAR = { mercury: '수', venus: '금', earth: '지', mars: '화', jupiter: '목', saturn: '토', uranus: '천', neptune: '해' };
+const KIND = { rock: '소행성', comet: '혜성', earth: '지구', empty: '빈 우주' }, TYPE = { i: '즉시', m: '임무', t: '지켜보기', e: '끝 점수', s: '운반', l: '답장', r: '이끼' };
+/* 주요 행동: [단추 이름, 확인 단추, 설명] */
 const MAIN = {
-  launch: ['발사', '지구에 내 탐사선을 놓아요. 그다음 자유 행동으로 바로 움직일 수 있어요.', '발사하기'],
-  orbit: ['궤도 진입', '행성에 있는 탐사선이 궤도선이 돼요. 보상을 받고 손패 1장을 수입으로 깔아요.'],
-  land: ['착륙', '행성에 있는 탐사선이 내려앉아요. 보상과 생체 흔적 1개를 받아요.'],
-  scan: ['별 스캔', '인지도 +1. 지구 쪽 구역에 신호 1개, 펼친 카드 1장을 버려 그 색 구역에 신호 1개를 놓아요.', '스캔하기'],
-  analyze: ['분석', '꽉 찬 컴퓨터를 비우고 수식 흔적 1개를 남겨요.', '분석하기'],
-  play: ['카드 사용', '손패 1장을 자금을 내고 써요.'],
-  tech: ['기술 연구', '먼저 태양계가 한 번 돌고, 고른 기술과 보너스를 받아요.'],
-  pass: ['라운드 마치기', '이번 라운드에서 빠져요.', '이번 라운드 마치기']
+  launch: ['발사', '발사하기', '지구에 탐사선을 띄워요. 이어서 자유 행동으로 움직일 수 있어요.'], orbit: ['궤도', '궤도 들어가기', '행성에 있는 탐사선이 궤도선이 돼요.'], land: ['착륙', '착륙하기', '행성에 있는 탐사선이 내려앉아 생체 흔적을 찾아요.'], scan: ['스캔', '스캔하기', '지구 쪽 구역에 신호 1개, 펼친 카드 1장을 버리고 그 색 구역에 신호 1개를 놓아요.'],
+  analyze: ['분석', '분석하기', '꽉 찬 컴퓨터를 비우고 수식 흔적을 찾아요.'], play: ['카드', '카드 쓰기', '손패 1장을 비용을 내고 써요.'], tech: ['기술', '연구하기', '태양계가 먼저 돌고, 고른 기술과 보너스를 받아요.'], pass: ['마치기', '라운드 마치기', '이번 라운드에서 빠져요. 손패를 4장까지 줄이고 마감 카드 1장을 받아요.']
 };
-/* 자유 행동: [이름, 하는 일, 안 될 때 까닭(v, 나)] — 되는 것은 서버가 legal.free 로 알려 줌 */
 const FREE = {
-  move: ['탐사선 이동', '한 칸에 에너지 1, 소행성대를 떠날 때는 2', (v, p) => p.probes.length ? '에너지가 모자라요' : '우주에 있는 탐사선이 없어요'],
-  place: ['데이터 놓기', '컴퓨터 칸에 데이터 1개', (v, p) => p.data ? '놓을 칸이 없어요' : '데이터가 없어요'],
-  trade: ['2 → 1 교환', '자금 · 에너지 · 카드끼리 바꾸기', () => '같은 것이 2개 있어야 해요'],
-  buy: ['카드 1장 받기', '인지도 3을 내요', () => '인지도 3이 있어야 해요'],
-  corner: ['손패 버려 보너스', '카드에 적힌 보너스 1개 받기', () => '손패가 없어요'],
-  sample: ['셈이끼 먹이기', '데이터 2개를 내고 견본 1개', (v, p) => p.samples >= 6 ? '견본을 다 모았어요' : '데이터 2개가 있어야 해요']
+  move: ['이동', '이동하기', '에너지 1', (p) => (p.probes.length ? '에너지가 모자라요' : '우주에 있는 탐사선이 없어요')], place: ['데이터', '놓기', '컴퓨터로', (p) => (p.data ? '놓을 칸이 없어요' : '데이터가 없어요')], mission: ['임무', '완수하기', '조건 채움', () => '지금 완수할 수 있는 임무가 없어요'], deliver: ['홀씨', '전하기', '도착', () => '도착한 홀씨 주머니가 없어요'],
+  trade: ['교환', '바꾸기', '2 → 1', () => '같은 것이 2개 있어야 해요'], buy: ['카드 사기', '카드 사기', '인지도 3', () => '인지도 3이 있어야 해요'], corner: ['버리기', '버리고 받기', '모서리', () => '손패가 없어요']
 };
-/* 고르기마다 한 줄 도움말 (제목은 서버가 줌) */
-const HINT = {
-  income: '깐 카드의 효과는 쓰지 못해요. 대신 그 자원을 지금 1, 라운드마다 1씩 더 받아요.', card: '손패로 가져와요.', offer: '손패로 가져와서 다음 라운드부터 쓸 수 있어요.',
-  sig: '놓으면 데이터 1개를 받아요. 구역이 다 차면 신호가 많은 사람이 점수를 받아요.', rowsig: '고른 카드는 버리고, 그 색 구역에 신호를 놓아요.', t3: '버린 카드와 같은 색 구역에 신호를 놓아요.',
-  trace: '세 가지 흔적이 모두 모이면 종족이 드러나요.', goal: '게임이 끝날 때 점수를 받아요. 먼저 고른 사람이 유리해요.', orbit: '비용 없이 궤도에 들어가요.', tech: '인지도 없이 연구해요.'
+const TABS = [['sky', '지도', 'map'], ['cards', '카드', 'card'], ['plan', '행성', 'orbit'], ['tech', '기술', 'tech'], ['alien', '종족', 'alien'], ['mine', '내 판', 'me'], ['goal', '목표', 'goal']];
+/* 고르기 종류 → 고르는 곳(없으면 목록 창), 확인 단추 말, 기다리는 사람에게 보일 말, 한 줄 도움말 */
+const PICK = {
+  move: ['sky', '이동하기', '탐사선 옮길 곳을', '빛나는 칸을 누르거나 아래에서 골라요.'], sig: ['sky', '신호 놓기', '신호 놓을 구역을', '빛나는 구역을 누르거나 아래에서 골라요.'], rowsig: ['sky', '신호 놓기', '신호 놓을 구역을', '카드를 버리고 그 색 구역에 놓아요.'], scan: ['sky', '신호 놓기', '스캔할 구역을', '빛나는 구역을 누르거나 아래에서 골라요.'], order: ['sky', '먼저 정산', '먼저 정산할 구역을', '구역이 여럿 찼어요.'],
+  trace: ['alien', '흔적 남기기', '흔적 남길 칸을', '빛나는 칸을 눌러요.'], tech: ['tech', '연구하기', '기술을', '기술을 눌러요.'], goal: ['goal', '표식 놓기', '황금 목표판을', '먼저 고를수록 점수가 커요.'], slot: ['mine', '여기에 넣기', '연산 보드 자리를', '빛나는 칸을 눌러요.'], land: ['plan', '착륙하기', '착륙할 곳을', '행성이나 위성을 눌러요.'], orbit: ['plan', '궤도 들어가기', '궤도를', '행성을 눌러요.'],
+  income: ['', '수입으로 깔기', '수입 카드를', '깐 카드의 효과는 못 쓰고, 적힌 자원을 지금과 라운드마다 1씩 받아요.'], drop: ['', '버리기', '버릴 카드를', '손패는 4장까지 남길 수 있어요.'], card: ['', '가져오기', '카드를', '손패로 가져와요.'], acard: ['', '가져오기', '종족 카드를', '손패로 가져와요.'], offer: ['', '가져오기', '라운드 마감 카드를', '다음 라운드부터 쓸 수 있어요.'],
+  color: ['', '고르기', '흔적 종류를', ''], sample: ['', '가져가기', '홀씨를', ''], hit: ['', '채우기', '채울 칸을', ''], gift: ['', '받기', '메아리새 선물을', '선물마다 한 번만 고를 수 있어요.'], risk: ['', '카드 내기', '이끼 카드를', '번짐이 가장 큰 사람은 끝날 때 10%를 잃어요.']
 };
-/* 처음 하는 사람용: 도움말 창과 규칙에 함께 나옴 */
-const WAYS = '<ul><li>탐사선: 발사 → 이동 → 행성에서 궤도 진입이나 착륙</li><li>별 신호: 별 스캔 → 구역에 신호를 가장 많이 놓기</li><li>컴퓨터: 신호로 받은 데이터 놓기 → 5칸이 차면 분석</li><li>세 길 모두 외계 생명의 흔적으로 이어지고, 흔적도 점수가 돼요.</li></ul>';
-const svg = (s, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`, ic = (k, c) => svg(ICON[k], c);
-const KIND = { rock: '소행성대', comet: '혜성', earth: '지구', empty: '빈 우주' };
-/* 태양계 좌표: 구역 s 의 가운데 = 12시에서 시계 방향 s × 45°, 고리 r 의 안팎 반지름 = EDGE */
-const EDGE = [18, 56, 92, 127, 161], mid = (r) => (EDGE[r - 1] + EDGE[r]) / 2, pt = (R, s) => [R * Math.sin(s * Math.PI / 4), -R * Math.cos(s * Math.PI / 4)], f1 = (n) => n.toFixed(1), xy = (R, s) => pt(R, s).map(f1).join(' ');
-const arc = (a, b, s, w = .5) => `M${xy(b, s - w)}A${b} ${b} 0 0 1 ${xy(b, s + w)}L${xy(a, s + w)}A${a} ${a} 0 0 0 ${xy(a, s - w)}z`;
-const PLANET = { mercury: [6.5, '#B9AFA3'], venus: [8, '#E8C27A'], earth: [8.5, '#4E9BEA'], mars: [7.5, '#E0714A'], jupiter: [11, '#D9A777'], saturn: [9, '#E3CC91'], uranus: [9, '#8FD6DA'], neptune: [9, '#6C8DF0'] };
+const svg = (s, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`, ic = (k, c) => svg(IC[k], c), f1 = (n) => +n.toFixed(1), K = (m) => JSON.stringify(m);
+const jong = (s) => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
 
-export default {
-  mount(root, ctx) {
-    const { esc, color } = ctx, wide = matchMedia('(min-width:840px),(orientation:landscape) and (min-width:600px) and (max-height:480px)');
-    let v = null, tab = 'solar', stack = [], busy = false, lastEv = 0, lastKey = '', shut = null;
-    root.innerHTML = `<div class="sg"><div class="L"><div class="tabs" role="tablist" aria-label="게임판">${TABS.map(([k, t]) => `<button type="button" role="tab" id="sgt-${k}" aria-controls="sgp-${k}" data-tab="${k}">${t}</button>`).join('')}</div>
-      ${TABS.slice(0, 4).map(([k, t]) => `<section class="pane p-${k}" id="sgp-${k}" role="tabpanel" aria-label="${t}"></section>`).join('')}</div>
-      <div class="R"><section class="who" aria-label="참가자"></section><div class="last"></div><section class="dock" tabindex="-1" aria-label="내 자원과 행동"></section><section class="pane p-mine" id="sgp-mine" aria-label="내 카드와 컴퓨터"></section></div></div>`;
-    const $ = (q) => root.querySelector(q), html = new Map();
-
-    /* ---------- 조각 ---------- */
-    const nm = (i) => esc(ctx.name(i)), sh = (i, c = '') => `<svg class="ic sh ${c}" viewBox="0 0 24 24" style="--c:${color(i)}" aria-hidden="true">${SHAPE[i % 4]}</svg>`;
-    const say = (t) => esc(t).replace(/\{p(\d)\}/g, (_, i) => nm(+i));
-    const me = () => v.players[v.me], card = (id) => v.cards[id], names = (l) => l.length ? l.map((s) => `<span class="own">${sh(s)}${nm(s)}</span>`).join(' ') : '';
-    const costs = (c, p, long) => Object.keys(c).filter((k) => c[k]).map((k) => { const have = p ? (k === 'card' ? p.handN : p[k]) : 99, bad = have < c[k]; return `<span class="co${bad ? ' bad' : ''}">${ic(k)}${long ? NAME[k] + ' ' : `<i class="vh">${NAME[k]} </i>`}${c[k]}${bad && long ? ` <small>(지금 ${have})</small>` : ''}</span>`; }).join('') || (long ? '<span class="co">비용 없음</span>' : '');
-    const have = (o) => Object.keys(o).map((k) => `<span class="co">${ic(k)}${NAME[k]} ${o[k]}</span>`).join('');
-    const what = (k) => {   // 주요 행동 설명: 지금 상황에 맞게
-      if (k === 'scan') return `인지도 +1. 지구 쪽(${v.sectors[v.earth.sector].name})${me().tech.includes('t1') ? '이나 바로 옆' : ''} 구역에 신호 1개, 펼친 카드 1장을 버려 그 색 구역에 신호 1개를 놓아요.`;
-      if (k === 'pass') return MAIN.pass[1] + (v.round === v.rounds ? ' 마지막 라운드라 카드는 그대로예요.' : ' 손패를 4장까지 줄이고 마감 카드 1장을 받아요.') + (v.passedCount ? '' : ' 처음 마치는 사람이라 태양계가 돌아요.');
-      return MAIN[k][1];
-    };
-    const costOf = (a) => a.a === 'land' && !a.targets.length ? { en: me().tech.includes('p3') ? 2 : 3 } : a.cost;   // 행성에 있는 탐사선이 없으면 서버가 비용을 안 주므로 기본값
-    const star = (c, n) => `<span class="st s-${c}">${ic('star')}${n}</span>`;
-    const tag = (t, c = '') => `<span class="tg ${c}">${t}</span>`;
-    const prog = (c, p) => c.type === 'm' ? tag(`${Math.min(p.m[c.k], c.need)}/${c.need}`) : c.type === 'e' ? tag(`지금 ${Math.min(c.cap, p.m[c.k] * c.rate)}점`) : '';
-    const body = (c, o = {}) => `<b>${esc(c.name)}</b>${tag(TYPE[c.type])}${o.prog ? prog(c, o.prog) : ''}<span class="tx">${esc(c.text)}</span>${o.foot === false ? '' : `<span class="ft">${star(c.color, c.colorName)}<span>버리면 ${c.cornerText}</span><span>수입 ${c.incomeName}</span></span>`}`;
-    const pips = (S) => Array.from({ length: S.size }, (_, i) => S.marks[i] === undefined ? '<i class="hole"></i>' : sh(S.marks[i])).join('');
-    const btn = (o) => `<button type="button" class="opt ${o.cls || ''}" ${o.go !== undefined ? `data-go="${o.go}"` : `data-m="${esc(JSON.stringify(o.m))}"`}${o.off ? ' disabled' : ''}>${o.h}${o.off ? `<span class="why">${esc(o.off)}</span>` : ''}</button>`;
-    const cellName = (r, s) => { const k = v.spaces[(r - 1) * 8 + s].k; return KIND[k] || v.planets.find((x) => x.id === k).name; };
-    function gain(r, s) {   // 그 칸에 들어가면 얻는 것
-      const k = v.spaces[(r - 1) * 8 + s].k, a = [];
-      if (k !== 'empty' && k !== 'earth' && (k !== 'rock' || me().tech.includes('p2')) && me().pub < 10) a.push('인지도 +1');
-      if (v.seeds.some((d) => d.r === r && d.s === s)) a.push('홀씨 3점');
-      return a.join(' · ');
-    }
-    function stepBtn(m, x, free) {
-      const pr = me().probes[x.p], a = pt(mid(pr.r), pr.s), b = pt(mid(x.r), x.s), turn = Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI);
-      const dir = x.r > pr.r ? '바깥쪽' : x.r < pr.r ? '태양 쪽' : (x.s - pr.s + 8) % 8 === 1 ? '시계 방향' : '반시계 방향', g = gain(x.r, x.s);
-      return btn({ m, cls: 'step', h: `<svg class="ic" viewBox="0 0 24 24" style="transform:rotate(${turn}deg)" aria-hidden="true">${ICON.arrow}</svg><span><b>${cellName(x.r, x.s)}</b> ${free ? `<span class="co">이동력 ${x.cost}</span>` : costs({ en: x.cost })}<span class="tx">${me().probes.length > 1 ? `탐사선 ${x.p + 1} · ` : ''}${dir}${g ? ' · ' + g : ''}</span></span>` });
-    }
-    function visit(planet, to, land) {   // 궤도 · 착륙 보상 한 줄
-      const P = v.planets.find((x) => x.id === planet), M = P.moons.find((x) => x.id === to), first = land ? !M && !P.landers.length : !P.orbiters.length;
-      return `<b>${M ? `${P.name}의 위성 ${M.name}` : P.name}</b><span class="tx">${M ? M.text : land ? P.landText : P.orbText}${first ? ' · 첫 번째 +2점' : ''}${v.whale === planet ? ' · 고래 +5점' : ''}</span>`;
-    }
-    const techBody = (t) => `<b>${t.name}</b><span class="tx">${t.text}</span><span class="ft"><span>보너스 ${t.bonusText}</span>${t.firstVp ? `<span>첫 연구 +${t.firstVp}점</span>` : ''}</span>`;
-    const goalBody = (G, rate) => `<b>${G.name}</b><span class="tx">${G.kName}마다 ${rate}점${v.me >= 0 ? ` · 지금 ${me().m[G.k]}개라 ${me().m[G.k] * rate}점` : ''}</span>`;
-
-    /* ---------- 고르기: 서버가 준 선택지 하나를 단추로 ---------- */
-    function choiceBtn(C, o) {
-      const c = o.card && card(o.card), none = o.m.v === 'none';
-      if (none || o.m.v === 'deck') return btn({ m: o.m, cls: 'plain', h: `<b>${none ? o.label : '더미에서 1장'}</b>${none ? '' : '<span class="tx">무엇이 나올지 몰라요</span>'}` });
-      if (C.kind === 'income') return btn({ m: o.m, h: `<b>${esc(c.name)}</b><span class="tx">${esc(c.text)}</span><span class="ft"><span class="hi">지금과 라운드마다 ${c.incomeName} +1</span></span>` });
-      if (C.kind === 'rowsig' || C.kind === 't3') return btn({ m: o.m, h: `<b>${esc(c.name)}</b><span class="tx">${v.sectors.filter((S) => S.color === c.color).map((S) => `${S.name} ${S.marks.length}/${S.size}`).join(', ')}</span><span class="ft">${star(c.color, c.colorName)}</span>` });
-      if (c) return btn({ m: o.m, h: (C.kind === 'drop' ? '' : `<span class="cc">${costs({ cr: c.cost }, me()) || ic('cr') + '0'}</span>`) + body(c) });
-      if (C.kind === 'sig') { const S = v.sectors[o.sector]; return btn({ m: o.m, cls: 'sec', h: `<b>${star(S.color, `<i class="vh">${S.colorName} </i>`)}${S.name} ${S.vp}점</b><span class="pips">${pips(S)}</span>${S.echo || S.marks.length === S.size - 1 ? `<span class="ft">${S.echo ? '<span class="hi">공명 +2점</span>' : ''}${S.marks.length === S.size - 1 ? '<span class="hi">마지막 칸</span>' : ''}</span>` : ''}` }); }
-      if (o.step) return stepBtn(o.m, o.step, true);
-      if (C.kind === 'trace') { const [a, b] = o.label.split(': '); return btn({ m: o.m, h: `<b>${esc(a)}</b><span class="tx">${esc(b)}</span>` }); }
-      if (C.kind === 'color') return btn({ m: o.m, cls: 'step', h: `${ic(o.trace)}<b>${o.label}</b>` });
-      if (o.tech) return btn({ m: o.m, h: techBody(v.techs.find((t) => t.id === o.tech)) });
-      if (C.kind === 'goal') { const G = v.goals[o.goal]; return btn({ m: o.m, h: goalBody(G, G.rates[Math.min(2, G.by.length)]) }); }
-      if (o.planet) return btn({ m: o.m, h: visit(o.planet, o.to, C.kind === 'land') + (C.kind === 'land' ? `<span class="ft">${costs({ en: o.en }, me(), true)}</span>` : '') });
-      return btn({ m: o.m, cls: 'plain', h: `<b>${esc(o.label)}</b>` });
-    }
-    const two = (l) => l.every((o) => o.step || o.sector !== undefined && !o.card || o.trace) || (l.length === 2 && l.every((o) => o.alien !== undefined));
-
-    /* ---------- 아래 칸(dock): 내 자원 + 지금 할 일 ---------- */
-    const F = (a) => v.legal.free.filter((x) => x.a === a), M = (a) => v.legal.main.find((x) => x.a === a);
-    function valid(s) {
-      const [k, id] = s.split(':'), L = v.legal; if (!L || L.choice) return false;
-      if (k === 'main') return !!M(id);
-      if (k === 'free') return id ? !!F(id).length : true;
-      if (k === 'card') return v.hand.includes(id);
-      return !!M('tech') && M('tech').targets.some((t) => t.tech === id);   // tech:id
-    }
-    function panel() {   // {t 제목, s 설명, l 선택지 html, g 두 줄로, b 뒤로}
-      const L = v.legal, C = L.choice, p = me();
-      if (C) return { t: C.prompt + (v.phase === 'setup' && v.rounds === 3 ? ` (${p.tuck.length + 1}/2)` : ''), s: HINT[C.kind] || '', l: C.options.map((o) => choiceBtn(C, o)).join(''), g: two(C.options.filter((o) => o.m.v !== 'none')) };
-      const s = stack[stack.length - 1]; if (!s) return null;
-      const [k, id] = s.split(':');
-      if (k === 'card') {
-        const c = card(id), x = M('play') && M('play').targets.find((t) => t.card === id), k2 = F('corner').find((t) => t.card === id);
-        return { t: c.name, s: esc(c.text), b: 1, foot: (k2 ? `<button type="button" class="btn" data-m="${esc(JSON.stringify(k2.m))}">버리고 ${c.cornerText}</button>` : '') + (x ? `<button type="button" class="btn pri" data-m="${esc(JSON.stringify(x.m))}"${x.ok ? '' : ' disabled'}>사용 ${costs(x.cost, p) || '무료'}</button>` : ''), w: x ? x.why : '카드 사용은 주요 행동이라 다음 차례에 할 수 있어요' };
-      }
-      if (k === 'tech') { const t = v.techs.find((x) => x.id === id), x = M('tech').targets.find((y) => y.tech === id); return { t: t.name, s: `${t.text}. 보너스 ${t.bonusText}${t.firstVp ? ` · 첫 연구 +${t.firstVp}점` : ''}. 먼저 태양계가 돌아요.`, b: 1, w: x.why, foot: `<button type="button" class="btn pri" data-m="${esc(JSON.stringify(x.m))}"${x.ok ? '' : ' disabled'}>연구 ${costs(x.cost, p)}</button>` }; }
-      if (k === 'main') {
-        const a = M(id), D = MAIN[id];
-        if (D[2]) { const x = a.targets[0]; return { t: D[0], s: what(id), b: 1, w: x.why, foot: `<button type="button" class="btn pri" data-m="${esc(JSON.stringify(x.m))}"${x.ok ? '' : ' disabled'}>${D[2]} ${costs(x.cost, p)}</button>` }; }
-        const l = a.targets.map((x) => btn({ m: x.m, off: x.ok ? '' : x.why, h: id === 'play' ? `<span class="cc">${costs(x.cost, p) || ic('cr') + '0'}</span>` + body(card(x.card), { foot: false }) : id === 'tech' ? techBody(v.techs.find((t) => t.id === x.tech)) : visit(x.planet, x.to, id === 'land') + `<span class="ft">${costs(x.cost, p, true)}</span>` }));
-        return { t: D[0], s: D[1], b: 1, w: l.length ? '' : a.why, l: l.join('') };
-      }
-      if (!id) return { t: '자유 행동', s: '차례 동안 몇 번이든 할 수 있어요.', b: 1, g: 1, l: Object.keys(FREE).filter((a) => a !== 'sample' || v.aliens.some((x) => x.id === 'moss')).map((a) => { const l = F(a), D = FREE[a]; return btn({ ...(l.length && (a === 'buy' || a === 'sample') ? { m: l[0].m } : { go: 'free:' + a }), off: l.length ? '' : D[2](v, p), h: `<b>${D[0]}</b>${l.length ? `<span class="tx">${D[1]}</span>` : ''}` }); }).join('') };
-      const l = F(id);
-      return { t: { move: '탐사선을 어디로 옮길까요?', place: '데이터를 어디에 놓을까요?', trade: '무엇을 바꿀까요?', corner: '버릴 카드를 골라 주세요' }[id], b: 1, g: id !== 'corner' && id !== 'place',
-        l: l.map((x) => id === 'move' ? stepBtn(x.m, x.step) : id === 'trade' ? btn({ m: x.m, cls: 'swap', h: `<span class="co">${ic(x.give)}${NAME[x.give]} 2</span>${ic('arrow')}<span class="co">${ic(x.get)}${NAME[x.get]} 1</span>` }) : id === 'corner' ? btn({ m: x.m, h: `<b>${esc(card(x.card).name)}</b><span class="tx">${esc(card(x.card).text)}</span><span class="ft"><span class="hi">${card(x.card).cornerText}</span></span>` }) : btn({ m: x.m, cls: 'plain', h: `<b>${esc(x.label)}</b>` })).join('') };
-    }
-    function dock() {
-      if (v.over) return `<h3>최종 순위</h3><ol class="fin">${v.result.rows.map((r) => `<li class="${r.seat === v.me ? 'me' : ''}"><b>${r.rank}</b>${sh(r.seat)}<span class="nm">${nm(r.seat)}</span><b>${r.score}점</b></li>`).join('')}</ol><button type="button" class="btn" data-a="parts">점수 자세히 보기</button>`;
-      if (v.me < 0) return '';
-      const p = me(), res = `<ul class="res5">${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<li>${ic(k)}<b>${k === 'card' ? p.handN : p[k]}${k === 'data' ? `<small>/${v.computer.dataMax}</small>` : k === 'pub' ? '<small>/10</small>' : ''}</b><span>${NAME[k]}</span></li>`).join('')}</ul>`;
-      if (!v.legal) return res + (p.passed || (v.phase === 'setup' && p.ready) ? `<p class="cap">${p.passed ? '이번 라운드를 마쳤어요. 다음 라운드를 기다려요.' : '수입 카드를 깔았어요. 다른 사람을 기다려요.'}</p>` : '');
-      const P = panel(), help = `<button type="button" class="ico" data-a="help" aria-label="이번 차례에 할 수 있는 일">${ic('help')}</button>`, nf = new Set(v.legal.free.map((x) => x.a)).size;
-      if (P) return res + `<div class="hd">${P.b ? `<button type="button" class="ico" data-go="" aria-label="뒤로">${ic('back')}</button>` : ''}<h3 tabindex="-1">${esc(P.t)}</h3></div>${P.s ? `<p class="ds">${P.s}</p>` : ''}${P.w ? `<p class="warn">${esc(P.w)}</p>` : ''}${P.l ? `<div class="opts${P.g ? ' two' : ''}${stepsNow().length ? ' go' : ''}">${P.l}</div>` : ''}${P.foot ? `<div class="acts">${P.foot}</div>` : ''}`;
-      const free = `<button type="button" class="btn sm" data-go="free">자유 행동${nf ? `<span class="tg">${nf}<i class="vh">가지 가능</i></span>` : ''}</button>`;
-      if (v.legal.end) return res + `<div class="hd"><h3 tabindex="-1">자유 행동을 더 하거나 차례를 마쳐요</h3>${help}</div><div class="acts">${free}<button type="button" class="btn pri" data-m="${esc(JSON.stringify(v.legal.end.m))}">차례 마치기</button></div>`;
-      return res + `<div class="hd"><h3 tabindex="-1">주요 행동 1개를 골라요</h3>${free}${help}</div><div class="main8">${v.legal.main.map((a) => `<button type="button" class="act${a.ok ? '' : ' no'}" data-go="main:${a.a}"><b>${MAIN[a.a][0]}</b>${a.a === 'pass' ? '' : `<span class="cs">${a.a === 'play' ? `손패 ${v.hand.length}` : costs(costOf(a), p)}</span>`}${a.ok ? '' : `<span class="why">${esc(a.why)}</span><i class="vh">지금은 안 돼요</i>`}</button>`).join('')}</div>`;
-    }
-
-    /* ---------- 태양계 ---------- */
-    const stepsNow = () => { const L = v.legal; if (!L) return []; if (L.choice) return L.choice.kind === 'move' ? L.choice.options.filter((o) => o.step).map((o) => ({ m: o.m, ...o.step })) : []; return stack[stack.length - 1] === 'free:move' ? F('move').map((x) => ({ m: x.m, ...x.step })) : []; };
-    const sigNow = () => { const C = v.legal && v.legal.choice; return C && (C.kind === 'sig' || C.kind === 't2') ? C.options.filter((o) => o.sector !== undefined) : []; };
-    function lastCell(ev) {   // 방금 움직이거나 쏘거나 도착한 칸
-      const e = ev.filter((x) => ['move', 'launch', 'orbit', 'land'].includes(x.k)).pop(); if (!e || ev.some((x) => x.k === 'rotate')) return null;
-      if (e.k === 'move') return { r: e.r, s: e.sector }; if (e.k === 'launch') return { r: v.earth.ring, s: v.earth.sector };
-      const P = v.planets.find((x) => x.id === e.planet); return { r: P.ring, s: P.sector };
-    }
-    function sky() {
-      const go = stepsNow(), sig = sigNow(), ev = v.ev, mv = lastCell(ev), lit = new Set(ev.filter((e) => e.k === 'signal' || e.k === 'sector').map((e) => e.sector));
-      const ring = [1, 2, 3, 4].map((r) => `<g class="gl gl${r}">${v.spaces.slice((r - 1) * 8, r * 8).map(({ s, k }) => {
-        const [x, y] = pt(mid(r), s); let h = '';
-        if (k === 'rock') h = [[-7, -3, 4], [2, -7, 3], [7, 1, 4.500], [-2, 5, 3.500]].map((a) => `<circle class="rk" cx="${f1(x + a[0])}" cy="${f1(y + a[1])}" r="${a[2]}"/>`).join('');
-        else if (k === 'comet') h = `<path class="cm" d="M${f1(x - 1)} ${f1(y + 1)}l11-10-5 12z"/><circle class="cm" cx="${f1(x - 3)}" cy="${f1(y + 3)}" r="4.500"/>`;
-        else if (PLANET[k]) {
-          const P = v.planets.find((q) => q.id === k), [R, c] = PLANET[k], up = flip(r, s), cy = f1(up ? y + 6 : y - 5);
-          h = `<circle cx="${f1(x)}" cy="${cy}" r="${R}" fill="${c}"/>${k === 'saturn' ? `<ellipse class="or" cx="${f1(x)}" cy="${cy}" rx="14.500" ry="4"/>` : ''}${v.whale === k ? `<path class="wh" d="M${f1(x - 20)} ${f1(+cy - 4)}c3-6 11-5 12 0l4-3v7l-4-2c-2 4-9 4-12-2z"/>` : ''}<text x="${f1(x)}" y="${f1(up ? y - 9 : y + 15)}">${P ? P.name : '지구'}</text>`;
-        }
-        return h;
-      }).join('')}${v.seeds.filter((d) => d.r === r).map((d) => { const [x, y] = pt(mid(r), d.s); return `<path class="sd" d="M${f1(x)} ${f1(y + 8)}v-7c-6 1-8-2-8-6 5-1 8 1 8 5 0-5 3-7 8-7 0 5-3 7-8 8"/>`; }).join('')}${cells(r)}</g>`).join('');
-      const sec = v.sectors.map((S) => {
-        const low = S.i > 2 && S.i < 6, R = low ? 194 : 183.5, w = .48, d = low ? `M${xy(R, S.i + w)}A${R} ${R} 0 0 0 ${xy(R, S.i - w)}` : `M${xy(R, S.i - w)}A${R} ${R} 0 0 1 ${xy(R, S.i + w)}`;
-        return `<g class="sc s-${S.color}${sig.some((o) => o.sector === S.i) ? ' go' : ''}${lit.has(S.i) ? ' lit' : ''}"><path class="bg" d="${arc(165, 199, S.i, .485)}"/><path id="sga${S.i}" d="${d}" fill="none"/><text><textPath href="#sga${S.i}" startOffset="50%">${S.name} ${S.vp}점</textPath></text>${S.echo ? ((q) => `<g class="ec"><circle cx="${q[0]}" cy="${q[1]}" r="2.500"/><circle cx="${q[0]}" cy="${q[1]}" r="6"/></g>`)(pt(174, S.i - .4).map(f1)) : ''}${Array.from({ length: S.size }, (_, j) => { const [x, y] = pt(174, S.i + (j - (S.size - 1) / 2) * .118), o = S.marks[j]; return o === undefined ? `<circle class="hl" cx="${f1(x)}" cy="${f1(y)}" r="3.500"/>` : token(o, x, y, 11); }).join('')}</g>`;
-      }).join('');
-      function cells(r) {   // 탐사선: 같은 칸이면 옆으로 나란히
-        const at = {}; v.players.forEach((p, i) => p.probes.forEach((x, j) => { if (x.r === r) (at[x.s] = at[x.s] || []).push([i, j, p.probes.length]); }));
-        return Object.keys(at).map((s) => { const k = v.spaces[(r - 1) * 8 + +s].k, [x, y] = pt(mid(r), +s); return at[s].map(([i, j, n], q) => { const px = x + (q - (at[s].length - 1) / 2) * 13 + (k === 'empty' || at[s].length > 1 ? 0 : 11), py = y - (k === 'empty' ? 0 : flip(r, +s) ? -16 : 13); return token(i, px, py, 17, 'pb' + (i === v.me ? ' me' : '')) + (i === v.me && n > 1 ? `<text class="pn" x="${f1(px)}" y="${f1(py + 5)}">${j + 1}</text>` : ''); }).join(''); }).join('');
-      }
-      return `<div class="skyb"><svg class="sky${go.length || sig.length ? ' pick' : ''}" viewBox="-200 -200 400 400" role="img" aria-label="${skyLabel()}">${sec}<g class="rg">${[4, 3, 2, 1].map((r) => `<circle class="r${r}" r="${EDGE[r]}"/>`).join('')}</g><path class="grid" d="${[0, 1, 2, 3, 4, 5, 6, 7].map((s) => `M${xy(EDGE[0], s + .5)}L${xy(EDGE[4], s + .5)}`).join('')}"/><path class="see" d="M${xy(EDGE[2] - 2, v.earth.sector)}L${xy(164, v.earth.sector)}"/><circle class="next" r="${EDGE[v.nextRot]}"/><circle class="sun" r="13"/>${mv && !go.length ? `<path class="was" d="${arc(EDGE[mv.r - 1] + 1.500, EDGE[mv.r] - 1.500, mv.s, .47)}"/>` : ''}${go.map((x) => `<path class="tgt" d="${arc(EDGE[x.r - 1] + 1.500, EDGE[x.r] - 1.500, x.s, .47)}"/>`).join('')}${ring}</svg></div>
-        <div class="leg"><p class="cap">${v.over ? '탐사가 끝났어요.' : `다음에는 점선 안쪽 고리 ${v.nextRot}개가 반시계 방향으로 한 칸 돌아요. 지구에서 뻗은 점선이 닿는 곳이 지구 쪽 구역이에요.`}${v.echo === null ? '' : ` 겹친 동그라미가 있는 ${v.sectors[v.echo].name} 구역이 공명이에요(신호를 놓으면 +2점).`}${v.whale ? ` 유리고래는 ${v.planets.find((P) => P.id === v.whale).name}에 있어요(+5점).` : ''}${v.seeds.length ? ' 새싹은 홀씨예요(3점 · 데이터 +1).' : ''}</p><button type="button" class="btn sm" data-a="planets">행성 보상</button></div>`;
-    }
-    const flip = (r, s) => s % 4 === 2 && r % 2 === 1;   // 가로로 나란한 이름이 겹치지 않게 한 고리 걸러 위에 씀
-    const token = (i, x, y, z, c = '') => `<svg class="tk ${c}" x="${f1(x - z / 2)}" y="${f1(y - z / 2)}" width="${z}" height="${z}" viewBox="-3 -3 30 30" style="--c:${color(i)}">${SHAPE[i % 4]}</svg>`;
-    const skyLabel = () => '태양계 지도. ' + v.players.map((p, i) => p.probes.map((x) => `${nm(i)} 탐사선은 ${cellName(x.r, x.s)}, 고리 ${x.r}, ${v.sectors[x.s].name} 쪽`).join('. ')).filter(Boolean).join('. ');
-
-    /* ---------- 별 신호 · 기술 · 종족과 목표 · 내 카드 ---------- */
-    function stars() {
-      const sig = sigNow();
-      return `<p class="cap">칸이 다 차면 1등은 적힌 점수와 전파 흔적, 2등은 ${v.sectors[0].secondVp}점을 받아요. 신호를 놓을 때마다 데이터도 1개 받아요.</p><ul class="secs">${v.sectors.map((S) => {
-        const o = sig.find((x) => x.sector === S.i), h = `<b>${S.name}</b>${star(S.color, S.colorName)}<span class="pips">${pips(S)}</span><span class="tx">1등 ${S.vp}점${S.earth ? tag('지구 쪽', 'hi') : ''}${S.echo ? tag('공명 2점', 'hi') : ''}</span>`;
-        return `<li>${o ? btn({ m: o.m, cls: 'sec', h }) : `<div class="box sec">${h}</div>`}</li>`;
-      }).join('')}</ul><h3>펼친 카드</h3><ul class="cards">${v.row.map((id) => `<li class="box">${cardBox(id)}</li>`).join('')}</ul>${v.offer.length ? `<h3>라운드 마감 카드</h3><p class="cap">라운드를 마칠 때 1장을 골라 가져가요.</p><ul class="cards">${v.offer.map((id) => `<li class="box">${cardBox(id)}</li>`).join('')}</ul>` : ''}`;
-    }
-    const cardBox = (id, o) => `<span class="cc">${costs({ cr: card(id).cost }) || ic('cr') + '0'}</span>${body(card(id), o)}`;
-    function techs() {
-      const on = v.legal && v.legal.main.length;
-      return `<p class="cap">인지도 6으로 연구해요. 연구하기 전에 태양계가 한 번 돌아요.</p>${['p', 't', 'c'].map((f) => { const l = v.techs.filter((t) => t.fam === f); return `<h3>${l[0].famName}</h3><ul class="tl">${l.map((t) => { const own = v.me >= 0 && me().tech.includes(t.id), h = techBody(t) + `<span class="ft">${own ? tag('연구함', 'hi') : ''}${t.by.map((s) => sh(s)).join('')}<i class="vh">${t.by.map(nm).join(', ')}</i></span>`; return `<li>${on && !own ? btn({ go: 'tech:' + t.id, h }) : `<div class="box${own ? ' got' : ''}">${h}</div>`}</li>`; }).join('')}</ul>`; }).join('')}`;
-    }
-    function aliens() {
-      const C = v.legal && v.legal.choice;
-      return `<h3>외계 종족</h3><ul class="al">${v.aliens.map((a) => {
-        const o = C && C.kind === 'trace' && C.options.find((x) => x.alien === a.i), more = v.players.map((_, s) => [s, a.more.filter((x) => x.s === s).length]).filter((x) => x[1]);
-        const h = `<b>${a.name}</b><span class="tx">${a.rule}</span><span class="slots">${Object.keys(TRACE).map((c) => `<span class="${a.slots[c] < 0 ? 'no' : ''}">${ic(c)}${TRACE[c]}${a.slots[c] < 0 ? '<small>비었어요</small>' : `<small class="own">${sh(a.slots[c])}${nm(a.slots[c])}</small>`}</span>`).join('')}</span><span class="tx">${a.open ? '흔적을 남기면 ' + a.bonusText : a.bonusText}${a.open ? ` · 남은 종족 카드 ${a.deckN}장` : ''}</span>${more.length ? `<span class="ft">추가 흔적 ${more.map(([s, n]) => `<span>${sh(s)}${n}</span>`).join('')}</span>` : ''}`;
-        return `<li>${o ? btn({ m: o.m, h }) : `<div class="box">${h}</div>`}</li>`;
-      }).join('')}</ul><h3>최종 목표</h3><p class="cap">${v.miles.join('점 · ')}점이 될 때마다 하나씩 골라요. 먼저 고른 사람이 배율이 높아요.</p><ul class="tl">${v.goals.map((G) => { const o = C && C.kind === 'goal' && C.options.find((x) => x.goal === G.i), h = `<b>${G.name}</b><span class="tx">${G.text}${v.me >= 0 ? ` · 지금 ${me().m[G.k]}` : ''}</span><span class="ft">${G.by.map((s, i) => `<span class="own">${sh(s)}${nm(s)} ${G.rates[Math.min(2, i)]}점</span>`).join('') || '아직 고른 사람이 없어요'}</span>`; return `<li>${o ? btn({ m: o.m, h }) : `<div class="box">${h}</div>`}</li>`; }).join('')}</ul>`;
-    }
-    function mine() {
-      if (v.me < 0) return '';
-      const p = me(), L = v.legal, my = L && !L.choice, C = v.computer, put_ = (s) => my && F('place').find((x) => x.slot === s), slot = (on, m, t, off) => m ? `<button type="button" class="sl go" data-m="${esc(JSON.stringify(m.m))}" aria-label="${esc(m.label)}에 데이터 놓기">놓기</button>` : `<span class="sl${on ? ' on' : off ? ' off' : ''}">${on ? ic('data') + '<i class="vh">채움</i>' : ''}</span>`;
-      const list = (t, l, o) => l.length ? `<h3>${t}</h3><ul class="cards">${l.map((id) => `<li class="box">${body(card(id), o)}</li>`).join('')}</ul>` : '';
-      return `<h3>손패 ${v.hand.length}장</h3>${v.hand.length ? `<ul class="cards">${v.hand.map((id) => `<li>${my ? btn({ go: 'card:' + id, cls: stack[stack.length - 1] === 'card:' + id ? 'on' : '', h: cardBox(id, { prog: p }) }) : `<div class="box">${cardBox(id, { prog: p })}</div>`}</li>`).join('')}</ul>` : '<p class="cap">손패가 없어요.</p>'}
-        <h3>컴퓨터 ${p.up}/${C.up}</h3><p class="cap">윗줄 5칸을 다 채우면 분석해서 수식 흔적을 남길 수 있어요.</p><div class="pc">${C.upText.map((t, i) => { const lo = C.low.find((x) => x.under === i + 1), own = lo && p.tech.includes(lo.id); return `<div>${slot(i < p.up, i === p.up && put_('up'))}<small>${t || ''}</small>${lo ? slot(p.low.includes(lo.id), own && put_(lo.id), '', !own) + `<small>${own ? lo.text : '기술 필요'}</small>` : ''}</div>`; }).join('')}</div>
-        ${list('진행 중인 임무', p.mis, { prog: p, foot: false })}${list('끝 점수 카드', p.ends, { prog: p, foot: false })}
-        <h3>라운드 수입</h3>${v.round === v.rounds ? '<p class="cap">마지막 라운드라서 더 받지 않아요.</p>' : `<p>${have(p.inc)}</p>`}${p.tuck.length ? `<p class="cap">깔아 둔 카드: ${p.tuck.map((id) => `${esc(card(id).name)}(${card(id).incomeName})`).join(', ')}</p>` : ''}`;
-    }
-    const who = () => v.players.map((p, i) => `<button type="button" class="pl${v.turn === i ? ' on' : ''}${i === v.me ? ' me' : ''}" data-p="${i}" aria-label="${nm(i)}${v.turn === i ? ', 차례' : ''}${p.passed && !v.over ? ', 라운드 마침' : ''}, ${p.score}점, 자금 ${p.cr}, 에너지 ${p.en}, 자세히 보기"><span class="nm">${sh(i)}<span>${nm(i)}</span></span><b>${p.score}점${p.passed && !v.over ? tag('마침') : ''}</b><span class="rs">${ic('cr')}${p.cr}${ic('en')}${p.en}</span></button>`).join('');
-    const last = () => `<button type="button" data-a="log"><b>${v.round}/${v.rounds}라운드</b><span>${v.log.slice(-3).reverse().map((l) => `<span>${say(l.t)}</span>`).join('')}</span><u>기록</u></button>`;   // 폰은 맨 위 하나만 보임
-
-    /* ---------- 창 ---------- */
-    const open = (t, h, on) => { shut = ctx.sheet(t, `<div class="g-signal-sheet">${h}</div>`, on); };
-    const SHEET = {
-      log: () => open('기록', `<ol class="lg">${v.log.slice().reverse().map((l) => `<li>${l.s >= 0 ? sh(l.s) : '<i class="ic"></i>'}<span>${say(l.t)}</span></li>`).join('')}</ol>`),
-      planets: (id) => open(id ? KIND[id] || v.planets.find((P) => P.id === id).name : '행성 보상', `${KIND[id] ? '' : '<p class="cap">행성에 있는 탐사선이 궤도에 들어가거나 착륙할 수 있어요. 처음 들어가거나 내리면 2점을 더 받아요. 누구든 궤도선이 있으면 착륙이 에너지 1 싸요.</p>'}${v.planets.filter((P) => !id || P.id === id).map((P) => `<section><h3>${P.name} <small>고리 ${P.ring} · ${v.sectors[P.sector].name} 쪽${v.whale === P.id ? ' · 유리고래 +5점' : ''}</small></h3><dl><dt>궤도</dt><dd>${P.orbText} <span class="own">${names(P.orbiters)}</span></dd><dt>착륙</dt><dd>${P.landText} ${names(P.landers)}</dd>${P.moons.map((m) => `<dt>위성</dt><dd>${m.name}: ${m.text} ${m.by < 0 ? '' : names([m.by])}</dd>`).join('')}</dl></section>`).join('')}<h3>다른 칸</h3><dl><dt>혜성</dt><dd>들어가면 인지도 +1</dd><dt>소행성대</dt><dd>${v.me >= 0 && me().tech.includes('p2') ? '들어가면 인지도 +1, 떠날 때 에너지 1 (소행성 항법)' : '떠날 때 에너지 2'}</dd><dt>지구</dt><dd>탐사선이 출발하는 곳이에요. 들어가도 인지도는 오르지 않아요.</dd>${v.seeds.length ? '<dt>홀씨</dt><dd>들어가면 3점 · 데이터 +1</dd>' : ''}</dl>`),
-      parts: () => { const R = v.result.rows; open('점수 자세히', `<div class="tblw"><table class="tbl"><thead><tr><th></th>${R.map((r) => `<th class="n">${sh(r.seat)}<br>${nm(r.seat)}</th>`).join('')}</tr></thead><tbody>${R[0].parts.map((x, i) => `<tr><td>${x[0]}</td>${R.map((r) => `<td class="n">${r.parts[i][1]}</td>`).join('')}</tr>`).join('')}<tr><td><b>합계</b></td>${R.map((r) => `<td class="n"><b>${r.score}</b></td>`).join('')}</tr></tbody></table></div>`); },
-      help: () => {
-        const L = v.legal; if (!L) return; const line = (n, d, ok, w, c) => `<li><b>${n}</b> ${ok ? tag('지금 돼요', 'hi') : tag('안 돼요')}${c ? ` ${c}` : ''}<p>${d}</p>${ok ? '' : `<p class="warn">${esc(w)}</p>`}</li>`;
-        open('이번 차례에 할 수 있는 일', `<p class="cap">주요 행동은 딱 1개, 자유 행동은 앞뒤로 몇 번이든 할 수 있어요.</p><h3>점수를 얻는 길</h3>${WAYS}<h3>주요 행동</h3>${L.main.length ? `<ul class="hp">${L.main.map((a) => line(MAIN[a.a][0], what(a.a), a.ok, a.why, a.a === 'play' || a.a === 'pass' ? '' : costs(costOf(a), null, true))).join('')}</ul>` : '<p>이번 차례에는 이미 했어요. 차례를 마치면 돼요.</p>'}<h3>자유 행동</h3><ul class="hp">${Object.keys(FREE).filter((a) => a !== 'sample' || v.aliens.some((x) => x.id === 'moss')).map((a) => line(FREE[a][0], FREE[a][1], F(a).length, FREE[a][2](v, me()))).join('')}</ul>`);
-      },
-      player: (i) => {
-        const p = v.players[i], pn = (x) => { const P = v.planets.find((q) => q.id === x || q.moons.some((m) => m.id === x)); return P.id === x ? P.name : P.moons.find((m) => m.id === x).name; }, li = (l, e) => l.length ? l.join(', ') : e || '없음', cd = (l) => l.length ? `<ul>${l.map((id) => `<li><b>${esc(card(id).name)}</b> ${prog(card(id), p)}<br>${esc(card(id).text)}</li>`).join('')}</ul>` : '없음';
-        open(ctx.name(i), `<p class="big">${sh(i)}<b>${p.score}점</b>${p.mile ? `<small>다음 목표 고르기 ${p.mile}점</small>` : ''}${i === v.first && !v.over ? tag('이번 라운드 시작') : ''}</p><p class="cs">${have({ cr: p.cr, en: p.en, pub: p.pub, data: p.data, card: p.handN })}</p><dl>
-          <dt>라운드 수입</dt><dd>${v.round === v.rounds ? '마지막 라운드라서 더 받지 않아요' : p.inc ? `자금 ${p.inc.cr} · 에너지 ${p.inc.en} · 카드 ${p.inc.card}` : '모두 고르면 보여요'}</dd><dt>탐사선</dt><dd>${li(p.probes.map((x) => `${cellName(x.r, x.s)}(고리 ${x.r})`), '우주에 없음')} · 최대 ${p.probeMax}대</dd><dt>궤도선</dt><dd>${li(p.orb.map(pn))}</dd><dt>착륙선</dt><dd>${li(p.land.map(pn))}</dd><dt>차지한 구역</dt><dd>${li(p.wins.map((s) => v.sectors[s].name))}</dd><dt>생명 흔적</dt><dd>전파 ${p.traces.radio} · 생체 ${p.traces.bio} · 수식 ${p.traces.math}</dd><dt>컴퓨터</dt><dd>윗줄 ${p.up}/${v.computer.up}${p.low.length ? ` · 아랫줄 ${p.low.length}` : ''}</dd><dt>기술</dt><dd>${li(p.tech.map((t) => v.techs.find((x) => x.id === t).name))}</dd><dt>최종 목표</dt><dd>${li(p.goals.map((o) => { const G = v.goals[o.g]; return `${G.name}(${G.kName} ${p.m[G.k]} × ${o.rate} = ${p.m[G.k] * o.rate}점)`; }))}</dd>${p.samples ? `<dt>이끼 견본</dt><dd>${p.samples}개 · ${v.sampleVp[p.samples]}점</dd>` : ''}<dt>끝낸 임무</dt><dd>${li(p.done.map((id) => esc(card(id).name)))}</dd><dt>진행 중인 임무</dt><dd>${cd(p.mis)}</dd><dt>끝 점수 카드</dt><dd>${cd(p.ends)}</dd></dl>`);
-      }
-    };
-
-    /* ---------- 그리기 ---------- */
-    const focusOn = (el, show) => { el.focus({ preventScroll: true }); if (show && wide.matches) el.scrollIntoView({ block: 'nearest' }); };   // 넓은 화면은 아래 칸이 고정이 아니라서, 보이던 초점이 위 막대 뒤로 숨지 않게
-    const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-    function put(q, h) {   // 바뀐 칸만 다시 그림. 초점은 같은 단추로, 없으면 아래 칸 제목으로
-      if (html.get(q) === h) return false; const el = $(q), a = document.activeElement, had = el.contains(a) && a !== document.body ? [a.dataset.m, a.dataset.go, a.dataset.a, a.dataset.p] : null, was = had && inView(a);
-      html.set(q, h); el.innerHTML = h;
-      if (had) { const same = [...el.querySelectorAll('button')].find((b) => !b.disabled && had.some(Boolean) && [b.dataset.m, b.dataset.go, b.dataset.a, b.dataset.p].join('|') === had.join('|')) || $('.dock h3') || $('.dock:not([hidden])'); if (same) focusOn(same, was); }
-      return true;
-    }
-    function paint() {
-      while (stack.length && !valid(stack[stack.length - 1])) stack.pop();
-      const C = v.legal && v.legal.choice, s = stack[stack.length - 1] || '', key = C ? C.kind + (C.options[0].m.c || '') : s;
-      if (key !== lastKey) { const t = C ? TABOF[C.kind] : s.startsWith('tech:') ? 'tech' : TABOF[s.split(':')[1]]; if (t) tab = t; }
-      const see = v.me < 0 || wide.matches; if (see && tab === 'mine') tab = 'solar';
-      const sg = root.firstElementChild, cl = 'sg' + (v.me < 0 ? ' watch' : ''); if (sg.className !== cl) sg.className = cl;
-      put('.p-solar', sky()); put('.p-star', stars()); put('.p-tech', techs()); put('.p-alien', aliens()); put('.p-mine', mine()); put('.who', who()); put('.last', last());
-      const D = dock(), dk = $('.dock'); if ($('.who').style.getPropertyValue('--n') !== String(v.n)) $('.who').style.setProperty('--n', v.n); if (dk.hidden === !!D) dk.hidden = !D; put('.dock', D);
-      if (key !== lastKey) { const o = $('.dock .opts'); if (o) o.scrollTop = 0; } lastKey = key;
-      for (const [k] of TABS) { const on = k === tab, b = $('#sgt-' + k), pn = $('#sgp-' + k); if (b.getAttribute('aria-selected') !== String(on)) { b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; } if (pn.classList.contains('show') !== on) pn.classList.toggle('show', on); }
-    }
-    function update(nv) {
-      v = nv; const top = v.ev.length ? v.ev[v.ev.length - 1].n : 0, first = !lastEv, fresh = v.ev.filter((e) => e.n > lastEv); lastEv = Math.max(lastEv, top); paint();
-      if (first || !fresh.length) return;
-      const rot = fresh.find((e) => e.k === 'rotate'); if (rot && !ctx.reduced) for (let i = 1; i <= rot.rings; i++) $(`.gl${i}`).classList.add('spin');
-      const has = (...k) => fresh.some((e) => k.includes(e.k)); if (has('reveal', 'sector', 'mission')) ctx.sfx('win'); else if (has('launch', 'orbit', 'land', 'signal', 'trace', 'move', 'place', 'tech')) ctx.sfx('chip'); else if (has('play', 'draw', 'income', 'corner')) ctx.sfx('card');
-    }
-    function send(m) {
-      if (busy) return; busy = true; root.classList.add('busy');
-      const end = () => { busy = false; root.classList.remove('busy'); }; ctx.send(m).then(end, end);
-    }
-    function go(s) {
-      if (busy) return; if (!s) stack.pop(); else { if (/^(card|tech)/.test(s)) stack = stack.filter((x) => !/^(card|tech)/.test(x)); stack.push(s); }
-      paint(); const h = $('.dock h3'); if (h) focusOn(h, true);
-      if (!wide.matches && s && TABOF[s.split(':')[1]] === 'solar') $('.L .tabs').scrollIntoView({ block: 'start' });
-    }
-    function tapSky(e) {   // 칸이 손가락보다 작아서, 누른 곳에서 가장 가까운 것을 고름
-      const el = $('.sky'), q = new DOMPoint(e.clientX, e.clientY).matrixTransform(el.getScreenCTM().inverse()), near = (l, max) => { let b = null, d = max; for (const x of l) { const [a, c] = pt(x.R || mid(x.r), x.s), k = Math.hypot(a - q.x, c - q.y); if (k < d) { d = k; b = x; } } return b; };
-      const g = near(stepsNow(), 34); if (g) return stepsNow().filter((x) => x.r === g.r && x.s === g.s).length > 1 ? ctx.toast('어느 탐사선인지 아래에서 골라 주세요') : send(g.m);
-      const o = near(sigNow().map((x) => ({ m: x.m, R: 180, s: x.sector })), 60); if (o) return send(o.m);
-      if (stepsNow().length || sigNow().length) return;
-      if (v.legal && !v.legal.choice && F('move').length && near(me().probes, 20)) return go('free:move');
-      const P = near(v.spaces.filter((x) => x.k !== 'empty'), 24); if (P) return SHEET.planets(P.k);
-      if (near(v.sectors.map((S) => ({ R: 180, s: S.i })), 60)) { tab = 'star'; paint(); }
-    }
-    function click(e) {
-      const b = e.target.closest('button'); if (!b) { if (e.target.closest('.sky')) tapSky(e); return; }
-      const d = b.dataset; if (b.disabled) return;
-      if (d.tab) { tab = d.tab; paint(); } else if (d.m) send(JSON.parse(d.m)); else if (d.go !== undefined) go(d.go); else if (d.p) SHEET.player(+d.p); else if (d.a) SHEET[d.a]();
-    }
-    function keys(e) {   // 탭 줄은 화살표로 옮김
-      if (!e.target.dataset.tab || !/^Arrow(Left|Right)$/.test(e.key)) return;
-      const l = [...root.querySelectorAll('[data-tab]')].filter((x) => x.offsetWidth), i = l.indexOf(e.target), n = l[(i + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length]; n.click(); n.focus();
-    }
-    const resize = () => v && paint();
-    root.addEventListener('click', click); root.addEventListener('keydown', keys); wide.addEventListener('change', resize);
-    return { update, destroy() { wide.removeEventListener('change', resize); root.removeEventListener('click', click); root.removeEventListener('keydown', keys); if (shut) shut(); root.innerHTML = ''; } };
-  },
-
-  rules: () => `<p>탐사 기관을 이끌어 탐사선을 보내고, 별의 신호를 듣고, 외계 생명의 흔적을 찾아요. 5라운드(짧은 판은 3라운드) 뒤 점수가 가장 높은 사람이 이겨요.</p>
-  <h3>점수를 얻는 길</h3>${WAYS}
-  <h3>준비</h3><p>카드 5장(짧은 판은 6장)을 받고 1장(짧은 판은 2장)을 수입으로 깔아요. 자금 3 · 에너지 3 · 인지도 4에 깐 카드의 자원을 더해 시작하고, 시작 자리부터 0 · 1 · 2 · 3점을 받아요.</p>
-  <h3>내 차례</h3><p>주요 행동을 딱 1개 하고, 자유 행동은 그 앞뒤로 몇 번이든 해요. 그다음 차례를 마쳐요.</p>
-  <table><tr><th>주요 행동</th><th>비용</th><th>하는 일</th></tr>
-  <tr><td>발사</td><td>자금 2</td><td>지구에 탐사선을 놓아요. 우주에는 1대(기술이 있으면 2대)까지 둘 수 있어요.</td></tr>
-  <tr><td>궤도 진입</td><td>자금 1 · 에너지 1</td><td>행성의 탐사선이 궤도선이 돼요. 보상을 받고 손패 1장을 수입으로 깔아요. 깐 카드의 자원은 바로 1, 그 뒤 라운드마다 1씩 받아요. 그 행성의 첫 궤도선이면 +2점이에요.</td></tr>
-  <tr><td>착륙</td><td>에너지 3</td><td>보상과 생체 흔적을 받아요. 누구든 궤도선이 있으면 에너지 1 싸요. 그 행성의 첫 착륙이면 +2점이에요. 위성은 기술이 필요하고 한 번만 내릴 수 있어요.</td></tr>
-  <tr><td>별 스캔</td><td>자금 1 · 에너지 2</td><td>인지도 +1. 지구 쪽 구역에 신호 1개, 펼친 카드 1장을 버려 그 색 구역에 신호 1개를 놓아요.</td></tr>
-  <tr><td>분석</td><td>에너지 1</td><td>컴퓨터 윗줄 5칸이 찼을 때 해요. 컴퓨터를 비우고 수식 흔적을 남겨요.</td></tr>
-  <tr><td>카드 사용</td><td>카드의 자금</td><td>즉시 효과, 임무, 끝 점수 카드가 있어요. 임무는 조건을 채우면 저절로 끝나요.</td></tr>
-  <tr><td>기술 연구</td><td>인지도 6</td><td>태양계가 먼저 돌고, 기술과 보너스를 받아요. 그 기술을 처음 연구하면 +2점이에요.</td></tr>
-  <tr><td>라운드 마치기</td><td>없음</td><td>이번 라운드에서 빠져요. 처음 마친 사람은 태양계를 돌려요. 손패를 4장까지 줄이고 마감 카드 1장을 받아요. 마지막 라운드에는 둘 다 하지 않아요.</td></tr></table>
-  <h3>자유 행동</h3><ul><li>이동: 한 칸에 에너지 1, 소행성대를 떠날 때는 2예요. 지구 말고 다른 행성이나 혜성에 들어가면 인지도 +1이에요. 태양은 지나갈 수 없어요.</li><li>데이터 놓기: 컴퓨터 왼쪽 칸부터 채워요. 2번 칸은 인지도 +1, 4번 칸은 2점이에요. 컴퓨터 기술이 있으면 그 아래 칸도 채울 수 있어요.</li><li>교환: 자금 · 에너지 · 카드 중 같은 것 2개를 다른 것 1개로 바꿔요.</li><li>카드 받기: 인지도 3을 내고 펼친 카드나 더미에서 1장을 가져와요.</li><li>손패 버리기: 손패 1장을 버리고 카드에 적힌 데이터 1, 이동력 1, 인지도 1 중 하나를 받아요.</li></ul>
-  <p>데이터는 6개, 인지도는 10까지만 가질 수 있어요. 넘치면 사라져요.</p>
-  <h3>도는 태양계</h3><p>안쪽 고리 1개 → 2개 → 3개 → 다시 1개 순서로 반시계 방향으로 한 칸씩 돌아요. 고리 위의 탐사선도 함께 움직여요. 가장 바깥 고리와 별 구역은 돌지 않아요.</p>
-  <h3>별 신호</h3><p>신호를 놓을 때마다 데이터 1개를 받아요. 구역이 다 차면 신호가 가장 많은 사람이 구역 점수(5점 또는 7점)와 전파 흔적을 받고, 2등은 3점을 받고 신호 1개를 남겨요. 수가 같으면 나중에 놓은 사람이 앞서요.</p>
-  <h3>흔적과 외계 종족</h3><p>전파 · 생체 · 수식 흔적을 두 종족 중 하나에 남겨요. 빈 칸이면 5점과 인지도 +1, 이미 찬 칸이면 2점이에요. 세 칸이 다 차면 종족이 드러나고, 세 칸의 주인이 종족 카드를 1장씩 받아요. 그 뒤로는 흔적마다 2점, 종족 카드 1장(남아 있으면), 종족 보너스를 받아요.</p>
-  <ul><li>메아리새: 공명 구역에 신호를 놓으면 2점이에요. 공명은 다음 구역으로 옮겨 가요. 보너스는 데이터 1개예요.</li><li>홀씨방랑자: 홀씨가 있는 칸에 들어가면 3점과 데이터 1개예요. 라운드마다 2개씩 늘어요. 보너스는 이동력 2예요.</li><li>유리고래: 고래가 있는 행성에 궤도 진입하거나 착륙하면 +5점이에요. 태양계가 돌 때마다 다음 행성으로 가요. 보너스는 에너지 1이에요.</li><li>셈이끼: 자유 행동으로 데이터 2개를 내면 견본 1개예요. 견본 1~6개는 끝날 때 2 · 5 · 9 · 14 · 20 · 26점이에요. 보너스는 견본 1개예요.</li></ul>
-  <h3>라운드가 끝나면</h3><p>모두 마치면 자금 2 · 에너지 2 · 카드 1장에 깔아 둔 수입 카드 1장마다 1씩 더 받아요. 시작 자리는 한 칸 옮겨 가요. 마지막 라운드 뒤에는 수입이 없어요.</p>
-  <h3>끝 점수</h3><p>25점 · 50점 · 70점이 될 때마다 최종 목표를 1개 골라요. 먼저 고를수록 배율이 높아요. 끝나면 지금까지의 점수에 최종 목표, 끝 점수 카드, 이끼 견본을 더해요. 점수가 같으면 같은 순위예요.</p>`
+/* ── 태양계 좌표: 구역 s 의 가운데 = 12시에서 시계 방향 s×45°, 고리 r 의 안팎 = ED[r-1]..ED[r] ── */
+const ED = [25, 70, 113, 155, 197], SB = 203, SO = 257, mid = (r) => (ED[r - 1] + ED[r]) / 2, pt = (R, s) => [R * Math.sin(s * Math.PI / 4), -R * Math.cos(s * Math.PI / 4)], xy = (R, s) => pt(R, s).map(f1).join(' ');
+const arc = (a, b, s, w = .5) => `M${xy(b, s - w)}A${b} ${b} 0 0 1 ${xy(b, s + w)}L${xy(a, s + w)}A${a} ${a} 0 0 0 ${xy(a, s - w)}Z`;
+const BALL = { mercury: [13, '#CFC4B6', '#A89B8B'], venus: [14.5, '#F0CF86', '#CFA557'], earth: [15, '#8CC6F5', '#5DA56B'], mars: [14, '#F09A78', '#C9603F'], jupiter: [18, '#EBC49A', '#C28D5E'], saturn: [14.5, '#F0DCA6', '#CBAF6B'], uranus: [15.5, '#AEE6E8', '#74BFC6'], neptune: [15.5, '#A9BEFA', '#6D86DC'] };
+function ball(k, r) {
+  const [R0, a, b] = BALL[k], R = r || R0, q = R / R0, id = k;
+  const deco = { jupiter: `<path d="M${-R * .93} ${-R * .35}H${R * .93}M${-R * .99} ${R * .08}H${R * .99}M${-R * .88} ${R * .47}H${R * .88}" stroke="${b}" stroke-width="${2.6 * q}" fill="none"/>`, earth: `<path d="M${-R * .8} ${-R * .3}q${R * .5} ${-R * .6} ${R * .8} ${-R * .1}t${-R * .3} ${R * .6}zM${R * .1} ${R * .3}q${R * .6} ${-R * .5} ${R * .75} 0t${-R * .5} ${R * .5}z" fill="${b}"/>` }[id] || `<path d="M${R * .5} ${-R * .866}A${R} ${R} 0 0 1 ${-R * .7} ${R * .714}A${R * 1.25} ${R * 1.25} 0 0 0 ${R * .5} ${-R * .866}Z" fill="${b}"/>`;
+  return `<circle r="${R}" fill="${a}"/>${deco}${k === 'saturn' ? `<path d="M${-R * 1.55} ${R * .32}C${-R * 1.9} ${-R * .2} ${-R} ${-R * .3} ${-R * .9} ${-R * .3}M${R * .9} ${-R * .3}C${R * 1.9} ${-R * .5} ${R * 1.6} ${R * .5} 0 ${R * .55}S${-R * 1.7} ${R * .5} ${-R * 1.55} ${R * .32}" fill="none" stroke="#F7EBC8" stroke-width="${2.2 * q}"/>` : ''}`;
+}
+const WHALE = '<path class="wh" d="M-19 1C-17-11-2-14 8-5l9-7 1 12c-2 9-14 14-24 11-8-2-13-5-13-10z"/><path d="M-19 1c6 4 14 6 22 3" fill="none" stroke="#1C5566" stroke-width="1.600"/><circle cx="-11" cy="-2" r="1.700" fill="#0B2530"/>';
+const THING = { rock: '<path class="rk" d="M-14-3l5-5 6 2 1 6-7 4zM3-13l7 1 3 6-5 5-7-3zM2 4l8-2 5 6-4 6-8-1zM-11 7l5-2 4 4-3 5-6-1z"/>', comet: '<path class="tl" d="M-3-3 17-15 6 2 15 1 1 8z"/><circle class="cm" cx="-4" cy="4" r="6.500"/>' };
+/* 종족 그림 (직접 그림, 48칸) */
+const BEING = {
+  seed: '<path class="l" d="M24 46V26M24 26 8 14M24 26 14 6M24 26V4M24 26 34 6M24 26 40 14"/><circle cx="8" cy="13" r="3"/><circle cx="14" cy="5" r="3"/><circle cx="24" cy="3.500" r="3"/><circle cx="34" cy="5" r="3"/><circle cx="40" cy="13" r="3"/><path d="M18 32c4-3 8-3 12 0 0 8-3 12-6 14-3-2-6-6-6-14z"/>',
+  lamp: '<path class="l" d="M24 2v6M14 12h20M16 40h16M24 40v6"/><path fill-rule="evenodd" d="M14 14h20l3 12-3 12H14l-3-12zm10 5c-4 5-5 7-5 9a5 5 0 0 0 10 0c0-2-1-4-5-9z"/>',
+  whale: '<path fill-rule="evenodd" d="M3 24C5 10 22 6 33 15l10-9 1 15c-3 13-17 20-29 16C7 34 3 30 3 24zm10-4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/><path class="l" d="M10 6c0 3 4 3 4 6M18 3c0 3-4 4-4 8"/>',
+  echo: '<path d="M8 26c0-9 7-14 15-13l3-7 5 8c8 3 12 9 14 18-7-2-9 0-12 4-5 6-16 6-21 0-3-3-4-6-4-10z"/><circle cx="18" cy="21" r="2" fill="#101A33"/><path class="l" d="M3 20c-2 4-2 9 0 13M28 44v-4M20 44v-4"/>',
+  moss: '<path d="M4 40c0-7 4-10 8-10 0-7 5-12 11-12s10 4 11 10c6 0 10 5 10 12z"/><path class="l" d="M15 18c-1-5 1-9 4-12M24 15c0-5 2-8 6-11M33 21c2-4 5-6 9-7"/><circle cx="19" cy="31" r="2.200" fill="#101A33"/><circle cx="28" cy="31" r="2.200" fill="#101A33"/>',
 };
+/* 카드 그림: 효과의 첫 갈래로 고르는 작은 장면 */
+const ART = { launch: '<path d="M60 6c6 5 8 11 8 17l5 6v5l-8-3h-10l-8 3v-5l5-6c0-6 2-12 8-17z"/><path class="l" d="M56 36l-2 6M64 36l2 6"/>', move: '<path class="l" d="M12 34C36 8 70 6 104 16"/><path d="M104 8l8 9-11 5z"/><circle cx="20" cy="27" r="4"/>', orbit: '<circle cx="60" cy="23" r="12"/><path class="l" d="M34 32c-12-8 40-34 52-22S46 42 34 32z"/>', land: '<path d="M0 38q30-9 60-3t60-4v13H0z"/><path d="M52 12h16v10H52z"/><path class="l" d="M54 22l-7 12M66 22l7 12"/>', sig: '<path d="M44 8c0 16 13 28 29 28L44 8z"/><path class="l" d="M54 31l-6 11h17M70 16a8 8 0 0 0-7-7M80 16A18 18 0 0 0 64 1"/>', trace: '<path d="M38 38C36 18 52 6 82 6 83 26 68 40 48 35l16-16-20 15z"/>', tech: '<path fill-rule="evenodd" d="M46 10h28v26H46zm7 7v12h14V17z"/><path class="l" d="M53 4v6M67 4v6M53 36v6M67 36v6M38 17h8M38 29h8M74 17h8M74 29h8"/>', data: '<path class="l" d="M20 36l14-14 12 8 16-20 14 12 22-14"/><circle cx="34" cy="22" r="3"/><circle cx="62" cy="10" r="3"/><circle cx="76" cy="22" r="3"/>', star: '<path class="l" d="M60 22c0-8 14-8 14 2s-18 16-28 6 2-28 20-26 30 18 20 32"/><circle cx="60" cy="22" r="4"/>' };
+const artOf = (c) => { const k = [].concat(...(c.fx || []), ...(c.circ || []).map((x) => x.on || '')).join(' '); return /launch/.test(k) ? 'launch' : /land/.test(k) ? 'land' : /orbit/.test(k) ? 'orbit' : /sig|scan/.test(k) ? 'sig' : /move/.test(k) ? 'move' : /tech/.test(k) ? 'tech' : /trace/.test(k) ? 'trace' : /data/.test(k) ? 'data' : 'star'; };
+
+function mount(root, ctx) {
+  const { esc, color } = ctx, $ = (q) => root.querySelector(q), nm = (i) => esc(ctx.name(i)), say = (t) => esc(t).replace(/\{p(\d)\}/g, (_, i) => nm(+i));
+  let v = null, busy = false, dead = false, ctxKey = '', evN = -1, okAt = 0, shut = null, sel = [], first = true;
+  const S = { go: '', pick: null, tab: 'sky', see: null, sure: false, all: false }, acc = [0, 0, 0], pacc = {};
+  root.innerHTML = `<div class="sg"><ol class="who" aria-label="참가자"></ol>
+  <div class="skyb"><svg class="sky" viewBox="-260 -260 520 520" role="img"><g class="wd"><g class="base"></g><g class="over"></g></g></svg><p class="nx"></p><p class="news" role="status"></p><button type="button" class="zb" data-a="zoom"></button></div>
+  ${TABS.slice(1).map(([k, t]) => `<section class="pane p-${k}" aria-label="${t}"></section>`).join('')}<section class="pane p-pick" aria-label="고르기"></section><div class="fxl" aria-hidden="true"></div>
+  <nav class="tabs7" aria-label="볼 곳">${TABS.map(([k, t, i]) => `<button type="button" data-tab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</nav>
+  <div class="res" aria-label="내 자원"></div><section class="dock" aria-label="할 일"></section></div>`;
+  const sg = $('.sg'), sky = $('.sky'), wd = $('.wd');
+
+  /* 바뀐 곳만 다시 그림. 초점과 민 자리는 지킴 */
+  const seen = new Map();
+  function set(q, html) {
+    const el = $(q); if (seen.get(q) === html) return; seen.set(q, html);
+    const f = document.activeElement, k = f && el.contains(f) && (f.dataset.o ? `[data-o='${CSS.escape(f.dataset.o)}']` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : ''), top = el.scrollTop, sc = [...el.querySelectorAll('[data-sc]')].map((x) => [x.scrollLeft, x.scrollTop]);
+    const had = f && el.contains(f); el.innerHTML = html; el.scrollTop = top; el.querySelectorAll('[data-sc]').forEach((x, i) => { if (sc[i]) { x.scrollLeft = sc[i][0]; x.scrollTop = sc[i][1]; } });
+    if (had) { const n = (k && el.querySelector(k)) || $('.dock [data-k=ok]:not(:disabled)') || $('.dock button:not(:disabled)'); if (n) n.focus({ preventScroll: true }); }
+  }
+
+  /* ── 조각 ── */
+  const sh = (i, c = '') => `<svg class="ic sh ${c}" viewBox="-1 -1 26 26" style="--c:${color(i)}" aria-hidden="true">${SHAPE[i % 4]}</svg>`, tok = (i) => (i === -2 ? `<span class="nt" role="img" aria-label="다른 연구팀"></span>` : `<span role="img" class="tkw" aria-label="${nm(i)}">${sh(i)}</span>`);
+  const me = () => v.players[v.me], card = (id) => v.cards[id], P = (id) => v.planets.find((x) => x.id === id), Sx = (i) => v.sectors[i];
+  const star = (c, t = '') => `<span class="st s-${c}">${svg(STAR[c])}${t}</span>`;
+  const cost = (c, words) => Object.keys(c || {}).filter((k) => c[k]).map((k) => { const p = me(), bad = p && (k === 'card' ? p.handN : p[k]) < c[k]; return `<span class="co${bad ? ' bad' : ''}">${ic(k)}${words ? NAME[k] + ' ' : `<i class="vh">${NAME[k]} </i>`}${c[k]}</span>`; }).join('');
+  /* 보상을 그림으로. 모르는 것이 섞이면 글로 */
+  function fxs(fx, text) {
+    if (!fx) return '<span class="shut">닫힘</span>'; const out = [];
+    for (const [k, a] of fx) {
+      if (k === 'vp') out.push(`<b class="vp">${a}점</b>`); else if (['cr', 'en', 'pub', 'data', 'scale', 'card', 'acard'].includes(k)) out.push(`<span class="fi">${ic(k)}${a > 1 ? a : ''}</span>`); else if (k === 'draw') out.push(`<span class="fi">${ic('card', 'dk')}${a > 1 ? a : ''}</span>`); else if (k === 'income') out.push(`<span class="fi">${ic('income')}</span>`);
+      else if (k === 'sig') out.push(`<span class="fi">${ic('sig')}${CHAR[a] || ''}${STAR[a] ? svg(STAR[a], 's-' + a) : ''}</span>`); else if (k === 'trace') out.push(`<span class="fi">${ic(IC[a] ? a : 'any', 't-' + a)}</span>`); else return `<span class="tx">${esc(text || '')}</span>`;
+    }
+    return `<span class="fxs" role="img" aria-label="${esc(text || '')}">${out.join('')}</span>`;
+  }
+
+  /* ── 지금 고를 수 있는 것 ── */
+  const L = () => v.legal, mainOf = (a) => L().main.find((x) => x.a === a), freeOf = (a) => L().free.filter((x) => x.a === a);
+  const wrap = (o) => ({ ok: true, why: '', ...o, key: K(o.m) });
+  function valid(go) { if (!v.legal) return false; const [k, a] = go.split(':'); return k === 'main' ? !!mainOf(a) : k === 'free' ? (a ? freeOf(a).length > 0 : true) : k === 'card' ? v.hand.includes(a) : false; }
+  function now() {   // {a 종류, where 고르는 곳, verb, opts, none 그만두기, hint, title}
+    if (!v || !v.legal) return null; const [k, a] = S.go.split(':');
+    if (k === 'main') { const x = mainOf(a), w = { orbit: 'plan', land: 'plan', tech: 'tech' }[a] || (a === 'play' ? '' : 'sky'); return { a, main: x, where: w, verb: MAIN[a][1], opts: x.targets.map(wrap), hint: a === 'pass' && v.round === v.rounds ? '마지막 라운드예요. 이번 라운드에서 빠지고 끝나기를 기다려요.' : MAIN[a][2], title: a === 'pass' ? '라운드 마치기' : a === 'play' ? '쓸 카드를 골라 주세요' : a === 'tech' ? '연구할 기술을 골라 주세요' : a === 'land' ? '착륙할 곳을 골라 주세요' : a === 'orbit' ? '어느 궤도에 들어갈까요?' : x.name }; }
+    if (k === 'free' && a) return { a, free: 1, where: { move: 'sky', place: 'mine' }[a] ?? (a === 'buy' ? 'sky' : ''), verb: FREE[a][1], opts: freeOf(a).map(wrap), hint: '', title: { move: '탐사선을 어디로 옮길까요?', place: '데이터를 어디에 놓을까요?', mission: '완수할 임무를 골라 주세요', deliver: '전할 홀씨를 골라 주세요', trade: '무엇을 바꿀까요?', buy: '카드를 1장 살까요?', corner: '버릴 카드를 골라 주세요' }[a] };
+    if (S.go || !v.legal.choice) return null; const C = v.legal.choice, D = PICK[C.kind] || ['', '고르기', '', ''], all = C.options.map(wrap);
+    return { a: C.kind, choice: C, where: D[0], verb: D[1], hint: D[3], title: C.prompt, none: all.find((o) => o.m.v === 'none'), opts: all.filter((o) => o.m.v !== 'none') };
+  }
+  const paneOf = (N) => (N ? N.where || 'pick' : 'sky');
+  const find = (N, f) => N && (N.opts.filter(f).find((o) => o.ok) || N.opts.find(f)), on = (o) => !!o && o.key === S.pick;
+  /* 게임판 위의 자리: 고를 수 있으면 단추, 아니면 그냥 칸 */
+  const spot = (o, cls, html, label) => (o ? `<button type="button" class="${cls} can${on(o) ? ' on' : ''}${o.ok ? '' : ' no'}" data-o="${esc(o.key)}" aria-pressed="${on(o)}"${label ? ` aria-label="${esc(label)}${o.ok ? '' : ' · ' + esc(o.why)}"` : ''}>${html}</button>` : `<div class="${cls}">${html}</div>`);
+
+  /* ── 카드 ── */
+  const prog = (c, s) => { const p = v.players[s]; if (!p) return ''; if (c.type === 'm') return `<span class="pg">지금 ${Math.min(p.m[c.k] || 0, c.need)}/${c.need}</span>`; if (c.type === 't') { const t = p.trg[c.id] || []; return `<span class="pg">${c.circ.map((x, i) => `<i class="${t.includes(i) ? 'f' : ''}"></i>`).join('')}<span class="vh">${t.length}/${c.need}</span></span>`; } if (c.type === 'e' && p.m[c.k] !== undefined) return `<span class="pg">지금 ${Math.min(c.cap || 99, Math.floor(p.m[c.k] / (c.need || 1)) * (c.rate || 0))}점</span>`; return ''; };
+  const priceOf = (c) => (c.cost === undefined ? '' : `<span class="pr ${c.pay || 'cr'}">${ic(c.pay || 'cr')}${c.cost}</span>`);
+  function face(c, o = {}) {   // 큰 카드
+    return `<span class="ct">${priceOf(c)}<b>${esc(c.name)}</b></span><span class="ar s-${c.color || 'A'}"><svg viewBox="0 0 120 44" aria-hidden="true"><circle cx="14" cy="10" r="1.300"/><circle cx="98" cy="34" r="1.500"/><circle cx="30" cy="38" r="1"/><circle cx="108" cy="8" r="1"/>${ART[artOf(c)]}</svg><em>${TYPE[c.type] || ''}</em></span><span class="tx">${esc(c.text)}</span>${o.prog !== undefined ? prog(c, o.prog) : ''}${c.fact && !o.short ? `<span class="fa">${esc(c.fact)}</span>` : ''}${c.corner ? `<span class="ft"><span>${ic('corner')}버리면 ${esc(c.cornerText)}</span>${star(c.color, esc(c.colorName))}<span>${ic('income')}수입 ${esc(c.incomeName)}</span></span>` : ''}`;
+  }
+  const tile = (id, o = {}) => { const c = card(id); if (!c) return ''; return `<button type="button" class="tl s-${c.color || 'A'}${S.go === 'card:' + id || S.see === id ? ' on' : ''}" data-card="${id}" data-k="t${id}"><span class="ct">${priceOf(c)}<b>${esc(c.name)}</b></span><span class="tf">${c.color ? svg(STAR[c.color], 's-' + c.color) : ''}<em>${TYPE[c.type]}</em>${o.prog !== undefined ? prog(c, o.prog) : c.corner ? `<span class="fi">${ic(c.corner)}</span><span class="fi">${ic('income')}${ic(c.income)}</span>` : ''}</span></button>`; };
+
+  /* ── 판들 ── */
+  function whoHtml() {
+    return v.players.map((p, i) => `<li><button type="button" class="wc${v.pend.includes(i) ? ' trn' : ''}${i === v.me ? ' me' : ''}${p.passed ? ' ps' : ''}" style="--c:${color(i)}" data-who="${i}" aria-label="${nm(i)} ${p.score}점${p.passed ? ' · 라운드 마침' : ''}${i === v.first ? ' · 시작 사람' : ''}. 자세히 보기">${sh(i)}<span class="wn">${i === v.me ? '나' : nm(i)}${i === v.first ? '<em>선</em>' : ''}</span><b class="sc" data-s="${i}">${p.score}<i>점</i></b><span class="wr">${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<span>${ic(k)}${k === 'card' ? p.handN : p[k]}</span>`).join('')}</span>${p.passed ? '<span class="pz">마침</span>' : ''}</button></li>`).join('');
+  }
+  function resHtml() {
+    if (v.me < 0) return `<span class="rd">${v.round}/${v.rounds} 라운드</span>`; const p = me(), x = (k, n, m, i) => `<span class="ri" role="img" aria-label="${NAME[k] || m} ${n}${m && NAME[k] ? m : ''}">${ic(i || k)}<b>${n}</b>${m && NAME[k] ? `<small>${m}</small>` : ''}<em>${NAME[k] || m}</em></span>`;
+    return x('cr', p.cr) + x('en', p.en) + x('pub', p.pub, '/10') + x('data', p.data, '/' + v.computer.dataMax) + x('comp', p.up + '/' + v.computer.up, '컴퓨터', 'analyze') + (v.whale || p.scale ? x('scale', p.scale) : '') + `<span class="rd">${v.round}/${v.rounds}<span> 라운드</span></span>`;
+  }
+  function planHtml(N) {
+    const pick = N && N.where === 'plan' ? N : null;
+    return `<h3 class="ph3">행성<small><span>궤도</span><span>착륙</span></small></h3><div class="pls">${v.planets.map((p) => {
+      const o = pick && (N.a === 'orbit' ? find(N, (x) => x.planet === p.id) : null), l = pick && N.a === 'land' ? find(N, (x) => x.planet === p.id && x.to === p.id) : null;
+      return `<div class="pl"><button type="button" class="ph" data-see="p:${p.id}" data-k="p${p.id}"><svg viewBox="-24 -20 48 40" aria-hidden="true">${p.id === 'whale' ? WHALE : ball(p.id)}</svg><b>${p.name}</b><small>고리 ${p.ring} · ${Sx(p.sector).name}</small></button><div class="sps">
+      ${spot(o, 'sp', `<i>궤도</i>${fxs(p.orbFx, p.orbText)}${p.firstOrb ? `<span class="fs"><u>첫 </u>+${esc(p.firstOrb)}</span>` : ''}<span class="tks">${p.orbiters.map(tok).join('')}</span>`, `${p.name} 궤도: ${p.orbText}`)}
+      ${spot(l, 'sp', `<i>착륙</i>${fxs([...p.landFx, ['trace', 'bio']], p.landText)}${p.firstLand.map((d, i) => { const left = p.id === 'mercury' || p.firstLand.length === 1 ? p.firstLeft > 0 : i >= p.firstLand.length - (p.firstLeft ? p.firstLand.length - p.firstLand.indexOf(p.firstLeft) : 0); return `<span class="fs${left ? '' : ' x'}"><u>첫 </u>${ic('data')}${d}</span>`; }).join('')}<span class="tks">${p.landers.map(tok).join('')}</span>`, `${p.name} 착륙: ${p.landText}`)}
+      ${p.moons.map((m) => spot(pick && N.a === 'land' ? find(N, (x) => x.planet === p.id && x.to === m.id) : null, 'sp mo', `<i>${m.name}</i>${m.by >= 0 ? tok(m.by) : fxs(m.fx, m.text)}`, `${p.name} 위성 ${m.name}: ${m.text}`)).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+  const TG = { p1: 'launch', p2: 'move', p3: 'land', p4: 'orbit', t1: 'sig', t2: 'pub', t3: 'card', t4: 'launch', c1: 'cr', c2: 'en', c3: 'card', c4: 'pub' };
+  function techHtml(N) {
+    const pick = N && N.where === 'tech' ? N : null, fam = ['p', 't', 'c'].map((f) => v.techs.filter((t) => t.fam === f));
+    return `<h3>기술 <small>인지도 6 · 연구할 때 태양계가 먼저 돌아요</small></h3><div class="tcs">${fam.map((l) => `<div class="tr f-${l[0].fam}"><h4>${l[0].famName}</h4>${l.map((t) => {
+      const o = find(pick, (x) => x.tech === t.id), mine = v.me >= 0 && me().tech.includes(t.id), h = `<span class="tn">${ic(TG[t.id])}<b>${esc(t.name)}</b></span><span class="tb">${t.left ? `<span class="fxs">${fxs([t.bonus], '')}${t.firstVp ? `<span class="fs">첫 +${t.firstVp}</span>` : ''}</span>` : ''}<span class="lf">${t.left ? t.left + '장' : '없음'}</span></span><span class="tks">${t.by.map(tok).join('')}</span>`, lab = `${t.name}: ${t.text}. ${t.left}장 남음`;
+      return o ? spot(o, 'tc' + (mine ? ' mine' : ''), h, lab) : `<button type="button" class="tc${mine ? ' mine' : ''}${S.see === 't:' + t.id ? ' on' : ''}" data-see="t:${t.id}" data-k="t${t.id}" aria-label="${esc(lab)}">${h}</button>`;
+    }).join('')}</div>`).join('')}</div>`;
+  }
+  function alienHtml(N) {
+    const pick = N && N.where === 'alien' ? N : null, t = pick && N.choice.trace;
+    return `<h3>외계 종족 <small>흔적 세 가지가 모이면 드러나요</small></h3><div class="als">${v.aliens.map((a) => {
+      const f = (s, r) => (r2) => r2.alien === a.i && r2.spot === s && (r === undefined || r2.row === r);
+      return `<div class="al${a.open ? ' open a-' + a.id : ''}"><div class="ah"><span class="be"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${a.open ? BEING[a.id] : '<path class="l" d="M16 17c0-11 17-11 17 0 0 7-9 7-9 14M24 40v.5"/>'}</svg></span><b>${esc(a.name)}</b><button type="button" class="lk" data-see="a:${a.i}" data-k="a${a.i}">규칙</button>${a.face ? `<button type="button" class="lk" data-card="${a.face}" data-k="af${a.i}">카드 · 더미 ${a.deckN}</button>` : ''}</div>
+      <div class="cols">${TK.map((c) => {
+        const so = t === c ? find(pick, f('slot')) : null, s = a.slots[c], ov = a.over.filter((x) => x.c === c), oo = t === c ? find(pick, f('over')) : null;
+        const shutN = a.cells ? a.cells[c].filter((x) => !x.fx).length : 0, cells = (shutN ? `<div class="cel cl">닫힌 칸 ${shutN}</div>` : '') + (a.cells ? a.cells[c].map((x, r) => ({ x, r })).filter((q) => q.x.fx).reverse().map(({ x, r }) => spot(t === c && x.fx ? find(pick, f('cell', r)) : null, 'cel' + (x.fx ? '' : ' cl'), `${x.cost ? `<span class="pay">${Object.keys(x.cost).map((k) => ic(k) + x.cost[k]).join('')}</span>` : ''}${fxs(x.fx, x.text)}${x.risk ? `<span class="rs" role="img" aria-label="번짐 ${x.risk}">${ic('moss')}${x.risk}</span>` : ''}${x.many ? '<span class="mny" role="img" aria-label="여럿이 놓을 수 있음">∞</span>' : ''}<span class="tks">${x.by.map(tok).join('')}</span>`, `${TR[c]} ${r + 1}번째 칸: ${x.text}`)).join('') : '');
+        return `<div class="co3 t-${c}">${cells}${spot(so, 'dis', `<span class="tt">${ic(c)}${TR[c]}</span>${s === -1 ? fxs(a.slotFx, a.slotText) : tok(s)}`, `${TR[c]} 발견 칸: ${a.slotText}`)}${spot(oo, 'ovr', `<span>추가 ${a.overText}</span><span class="tks">${ov.map((x) => tok(x.s)).join('')}</span>`, `추가 ${TR[c]} 흔적: ${a.overText}`)}</div>`;
+      }).join('')}</div>${a.open && a.id === 'seed' && v.samples ? `<p class="sn">숨은 홀씨: 목성 ${v.samples.jupiter} · 토성 ${v.samples.saturn}</p>` : ''}${a.open && a.id === 'echo' && v.gifts ? `<p class="sn">남은 선물: ${v.gifts.map((g) => esc(typeof g === 'string' ? g : g.text || '')).join(' / ') || '없음'}</p>` : ''}${a.open && a.id === 'lamp' ? `<p class="sn">등불: ${v.lamps.map((x) => `${TR[x.c]} ${esc(x.text)}`).join(' · ')}</p>` : ''}${a.open && a.id === 'moss' ? `<p class="sn">번짐 합: ${v.players.map((p, i) => `${sh(i)}${p.danger}`).join(' ')}</p>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
+  function goalHtml(N) {
+    const pick = N && N.where === 'goal' ? N : null;
+    return `<h3>황금 목표판 <small>25 · 50 · 70점을 지나면 하나씩 골라요</small></h3><div class="gls">${v.goals.map((g) => {
+      const o = find(pick, (x) => x.goal === g.i), n = v.me >= 0 ? me().gc[g.i] : null, my = v.me >= 0 && me().goals.find((x) => x.g === g.i);
+      return spot(o, 'gt', `<b>${esc(g.name)}</b>${n === null ? '' : `<span class="ng"><u>지금 </u>${n}묶음${my ? ` · ${n * my.rate}점` : ''}</span>`}<span class="tx">${esc(g.text)}</span><span class="rt">${[0, 1, 2].map((i) => `<span>${g.rates[i]}점${i < 2 ? (g.by[i] === undefined ? '' : tok(g.by[i])) : g.by.slice(2).map(tok).join('')}</span>`).join('')}</span>`, `${g.name}: ${g.text}`);
+    }).join('')}</div>`;
+  }
+  function boardHtml(i, N) {   // 개인판. N 은 내 판에서 고를 때만
+    const p = v.players[i], pick = N && N.where === 'mine' ? N : null, at = (n) => find(pick, (x) => (x.slot === n || (x.a === 'place' && x.slot !== 'up' && p.comp[n] === x.slot)));
+    const up = find(pick, (x) => x.slot === 'up'), letters = (l) => l.map((x) => `<span class="pc">${CHAR[x] || (x === 'whale' ? '고래' : (v.planets.flatMap((q) => q.moons).find((m) => m.id === x) || {}).name || x)}</span>`).join('') || '없음';
+    return `<div class="cmp" role="group" aria-label="컴퓨터">${Array.from({ length: v.computer.up }, (_, k) => {
+      const n = k + 1, full = n <= p.up, lowOk = v.computer.lowAt.includes(n), t = p.comp[n], tl = t && v.computer.low.find((x) => x.id === t), tx = v.computer.upText[k] || '', filled = t && p.low.includes(t);
+      const top = `<small>${n}</small>${full ? `<span class="dt">${ic('data')}</span>` : t ? `<b>${v.computer.slotVp}점</b>` : tx ? fxs(/인지도/.test(tx) ? [['pub', 1]] : [['income']], tx) : '<span class="ho"></span>'}`;
+      return `<div class="cc">${spot(up && up.at === n ? up : null, 'cu' + (full ? ' f' : ''), top, `윗줄 ${n}번 ${tx}`)}${lowOk ? spot(at(n), 'cw' + (t ? ' h' : '') + (filled ? ' f' : ''), t ? (filled ? `<span class="dt">${ic('data')}</span>` : esc(tl ? tl.text : '')) : '<span class="ho">기술</span>', t ? `아랫줄 ${n}번 ${tl ? tl.text : ''}` : `${n}번 밑 빈자리`) : '<span></span>'}</div>`;
+    }).join('')}</div><dl class="mi"><div><dt>수입</dt><dd>${['cr', 'en', 'card'].map((k) => `<span class="fi">${ic(k)}+${p.inc ? p.inc[k] : '?'}</span>`).join('')}</dd></div><div><dt>우주</dt><dd>탐사선 ${p.probes.filter((x) => !x.cap).length}/${p.probeMax}${p.probes.some((x) => x.cap) ? ' · 홀씨 주머니 ' + p.probes.filter((x) => x.cap).length : ''}</dd></div><div><dt>궤도선</dt><dd>${letters(p.orb)}</dd></div><div><dt>착륙선</dt><dd>${letters(p.land)}</dd></div>
+    <div><dt>흔적</dt><dd>${TK.map((c) => `<span class="fi t-${c}">${ic(c)}${p.traces[c]}</span>`).join('')}</dd></div><div><dt>이긴 구역</dt><dd>${p.wins.map((w) => { const s = v.sectors.find((x) => x.id === w); return s ? star(s.color, s.name) : ''; }).join(' ') || '없음'}</dd></div><div><dt>기술</dt><dd>${p.tech.map((t) => esc((v.techs.find((x) => x.id === t) || {}).name || t)).join(', ') || '없음'}</dd></div><div><dt>임무</dt><dd>끝냄 ${p.done.length} · 끝 점수 ${p.ends.length}</dd></div></dl>`;
+  }
+  function cardsHtml() {
+    const mis = v.me >= 0 ? [...me().mis, ...me().ends, ...(me().msgs || []).map((x) => (typeof x === 'string' ? x : x.card)), ...(v.risk || [])] : [], buy = v.legal && freeOf('buy')[0];
+    const row = `<div class="cs"><h3>펼친 카드 <small>더미 ${v.deckN}장</small></h3><div class="tls" data-sc>${v.row.map((x) => tile(x)).join('')}${buy ? `<button type="button" class="tl bk" data-go="free:buy" data-k="buy"><b>카드 사기</b><span>${ic('pub')}3</span></button>` : ''}</div></div>`;
+    if (v.me < 0) return row;
+    return `<div class="cs mh"><h3>내 손패 <small>${v.hand.length}장</small></h3><div class="tls" data-sc>${v.hand.map((x) => tile(x)).join('') || '<p class="no">손패가 없어요</p>'}</div></div>${row}<div class="cs ms"><h3>내 임무 · 끝 점수${(v.risk || []).length ? ' · 이끼' : ''} <small>${mis.length}장</small></h3><div class="tls" data-sc>${mis.filter((x) => card(x)).map((x) => tile(x, { prog: v.me })).join('') || '<p class="no">아직 없어요</p>'}</div></div>`;
+  }
+  function pickHtml(N) {   // 목록으로 고르는 창
+    if (!N || N.where) return ''; const big = N.opts.some((o) => o.card || o.risk) && N.a !== 'hit';
+    return `<div class="pk${big ? '' : ' s'}">${N.opts.map((o) => {
+      const c = card(o.card || o.risk || ''), a = `data-o="${esc(o.key)}" aria-pressed="${on(o)}"`, k = on(o) ? ' on' : '', w = o.ok ? '' : `<span class="wy">${esc(o.why)}</span>`;
+      if (c && N.a !== 'hit') return `<button type="button" class="cd${k}${o.ok ? '' : ' no'}" ${a}>${face(c, { short: 1, prog: N.a === 'mission' ? v.me : undefined })}${N.a === 'income' ? `<span class="hi">${ic('income')}지금 · 라운드마다 ${esc(c.incomeName)} +1</span>` : N.a === 'corner' ? `<span class="hi">${esc(c.cornerText)} 받기</span>` : N.a === 'risk' ? `<span class="hi">번짐 ${c.risk}</span>` : ''}${w}</button>`;
+      if (o.m.v === 'deck') return `<button type="button" class="cd bk${k}" ${a}>${svg(BEING.seed.replace(/48/g, '48'), 'bkc')}<b>더미에서 1장</b><span class="tx">무엇이 나올지 몰라요</span></button>`;
+      if (N.a === 'trade') return `<button type="button" class="ob${k}" ${a} aria-label="${esc(o.label)}"><span class="fi">${ic(o.give)}2</span>${ic('move')}<span class="fi">${ic(o.get)}1</span><small>${NAME[o.give]} → ${NAME[o.get]}</small></button>`;
+      return `<button type="button" class="ob${k}${o.trace ? ' t-' + o.trace : ''}" ${a}>${o.trace ? ic(o.trace) : ''}<b>${esc(o.label)}</b></button>`;
+    }).join('')}</div>`;
+  }
+
+  /* ── 아래 칸: 할 일 ── */
+  const cellName = (r, s) => { const c = v.spaces[(r - 1) * 8 + s]; return KIND[c.k] || (P(c.k) || { name: '?' }).name; };
+  function chip(N, o) {   // 지도에서 고르는 것의 목록 단추
+    let a = esc(o.label), b = ''; const s = o.step, S1 = o.sector !== undefined && Sx(o.sector);
+    if (s) { const many = me().probes.length > 1; a = `${cellName(s.r, s.s)}`; b = `${many ? `탐사선 ${s.p + 1} · ` : ''}고리 ${s.r} · ${Sx(s.s).name} · ${N.a === 'move' && N.choice ? '이동력' : '에너지'} ${s.cost}`; }
+    else if (S1) { a = (o.whale ? '유리고래' : star(S1.color, S1.name)); b = o.part === 'earth' ? '지구 쪽 신호' : o.part === 't2' ? '인지도 1 · 수성 쪽' : o.card ? `'${esc(card(o.card).name)}' 버리기` : `신호 ${o.whale ? v.whale.marks.length + '/' + v.whale.size : S1.marks.length + '/' + S1.size}`; }
+    else if (o.m.v === 'L') { a = '탐사선 발사'; b = '에너지 1'; } else if (o.m.v === 'V') { a = '무료 이동'; b = '이동력 1'; }
+    return `<button type="button" class="ch${on(o) ? ' on' : ''}" data-o="${esc(o.key)}" aria-pressed="${on(o)}"><b>${a}</b><small>${b}</small></button>`;
+  }
+  function effect(N, o) {   // 비용 → 얻는 것 한 줄
+    let g = o.gain || ''; const c = o.cost && Object.keys(o.cost).some((k) => o.cost[k]) ? cost(o.cost, 1) : o.en ? cost({ en: o.en }, 1) : '';
+    if (o.step) { const k = v.spaces[(o.step.r - 1) * 8 + o.step.s].k, p = me(); g = cellName(o.step.r, o.step.s) + '까지' + (k !== 'empty' && k !== 'earth' && (k !== 'rock' || p.tech.includes('p2')) && p.pub < 10 ? ' · 인지도 +1' : ''); }
+    else if (N.a === 'corner') g = card(o.card).cornerText; else if (N.a === 'trade') g = `${NAME[o.get]} 1`; else if (N.a === 'buy') g = '카드 1장'; else if (N.a === 'mission' || N.a === 'deliver') g = card(o.card).text; else if (N.a === 'income') g = `${card(o.card).incomeName} +1`;
+    else if (o.sector !== undefined) { const s = Sx(o.sector), m = o.whale ? v.whale : s, n = m.marks.length; g = `${o.whale ? '유리고래' : s.name}${N.a === 'order' ? '부터' : `에 신호${n < m.size ? ' · 데이터 +1' : ''}${!o.whale && n === 1 ? ' · 2점' : ''}${n + 1 === m.size ? ' · 구역이 다 차요' : ''}`}`; } else if (N.a === 'trace' || N.a === 'goal' || N.a === 'slot' || (!g && !o.card)) g = o.label; else if (!g && o.card) g = card(o.card).name;
+    if (N.a === 'place') g = o.label + (o.fx && o.fx.length ? '' : ''); if (o.rot) g += ` · 원반 ${o.rot}장이 돌아요`;
+    return [c, esc(g)];
+  }
+  const bk = (t = '뒤로') => `<button type="button" class="ib" data-back data-k="back" aria-label="${t}">${ic('back')}</button>`, head = (t, back, right = '') => `<div class="hd">${back ? bk() : ''}<h2>${t}</h2>${right}</div>`;
+  const freeBtn = () => { const n = new Set(v.legal.free.map((x) => x.a)).size; return `<button type="button" class="btn sm fr" data-go="free" data-k="free"${n ? '' : ' disabled'}>자유 행동${n ? ` <b>${n}</b>` : ''}</button>`; };
+  const hintBtn = () => (ctx.hint ? `<button type="button" class="ib" data-a="hint" data-k="hint" aria-label="추천 보기">${ic('bulb')}</button>` : '');
+  const okBtn = (N, o) => { if (!o) return `<button type="button" class="btn pri okb" data-k="ok" disabled><b>${N.verb}</b><small>먼저 골라 주세요</small></button>`; const [c, g] = effect(N, o); return `<button type="button" class="btn pri okb" data-ok data-k="ok"${o.ok ? '' : ' disabled'}><b>${N.verb}${c ? ` <span class="cs0">${c}</span>` : ''}</b><small>${o.ok ? g : esc(o.why)}</small></button>`; };
+  const act = (k, D, okk, why, sub) => `<button type="button" class="ac${okk ? '' : ' no'}" data-act="${k}" data-k="${k}"${okk ? '' : ` data-why="${esc(why)}"`} aria-label="${D[0]}${okk ? '' : ' · ' + esc(why)}">${ic(k.slice(2))}<b>${D[0]}</b><small>${sub || '&nbsp;'}</small></button>`;
+  function info() {   // 눌러 본 것 설명
+    const s = S.see; if (!s) return ''; const [k, id] = s.split(':');
+    if (card(s)) return ''; if (k === 't') { const t = v.techs.find((x) => x.id === id); return `<b>${esc(t.name)}</b> ${esc(t.text)}. 보너스 ${esc(t.gain)} · ${t.left}장 남음`; }
+    if (k === 'p') { const p = P(id); return p ? `<b>${p.name}</b> 궤도: ${esc(p.orbText)} / 착륙: ${esc(p.landText)}` : ''; }
+    if (k === 's') { const q = Sx(+id); return `<b>${q.name}</b> ${q.colorName} · 신호 ${q.marks.length}/${q.size}${q.rank.length ? ` · 앞선 사람 ${nm(q.rank[0])}` : ''} · 1등: ${esc(q.winText)}`; }
+    if (k === 'c') { const [r, q] = id.split('-').map(Number), c = v.spaces[(r - 1) * 8 + q]; const T = { rock: '나갈 때 에너지가 1 더 들어요', comet: '들어가면 인지도 +1', earth: '탐사선이 출발하는 곳', empty: '지나갈 수 있어요' }[c.k]; return P(c.k) ? (S.see = 'p:' + c.k, info()) : `<b>${KIND[c.k]}</b> 고리 ${r} · ${Sx(q).name} 쪽 · ${T}`; }
+    return '';
+  }
+  function dockHtml(N) {
+    const inf = info();
+    if (v.over) return head('게임이 끝났어요', 0) + `<ol class="fin">${v.result.rows.map((r) => `<li>${r.rank}등 ${sh(r.seat)}<span>${nm(r.seat)}</span><b>${r.score}점</b></li>`).join('')}</ol><button type="button" class="btn" data-a="parts" data-k="parts">점수 자세히</button>`;
+    const c = S.see && card(S.see);
+    if (!v.legal || v.me < 0) {
+      const w = v.wait, who = w ? w.seat : v.pend.find((x) => x !== v.me), t = v.me >= 0 && v.phase === 'setup' ? '다른 사람이 수입 카드를 고르고 있어요' : who === undefined ? '잠시 기다려 주세요' : `${nm(who)}님${w && PICK[w.kind] ? `이 ${PICK[w.kind][2]} 고르고 있어요` : ' 차례예요'}`;
+      return head(t, 0) + (c ? `<p class="ds">${priceOf(c)} <b>${esc(c.name)}</b> ${esc(c.text)}</p>` : inf ? `<p class="ds">${inf}</p>` : `<ol class="lg">${v.log.slice(-4).reverse().map((x) => `<li>${say(x.t)}</li>`).join('')}</ol>`);
+    }
+    if (S.go.startsWith('card:')) {
+      const id = S.go.slice(5), k = card(id), x = mainOf('play') && find({ opts: mainOf('play').targets.map(wrap) }, (o) => o.card === id), y = find({ opts: freeOf('corner').map(wrap) }, (o) => o.card === id);
+      return head(esc(k.name), 1) + `<p class="ds">${esc(k.text)}</p><div class="bt">${y ? `<button type="button" class="btn" data-say="${esc(y.key)}" data-k="cor"><b>버리기</b><small>${esc(k.cornerText)}</small></button>` : ''}${x ? `<button type="button" class="btn pri" data-say="${esc(x.key)}" data-k="ok"${x.ok ? '' : ' disabled'}><b>쓰기 ${cost(x.cost, 1)}</b><small>${x.ok ? TYPE[k.type] : esc(x.why)}</small></button>` : '<button type="button" class="btn" disabled><b>쓰기</b><small>주요 행동 때 쓸 수 있어요</small></button>'}</div>`;
+    }
+    if (S.go === 'free') return head(S.why ? `<span class="wy">${esc(S.why)}</span>` : '자유 행동 <small>몇 번이든 할 수 있어요</small>', 1) + `<div class="acg">${Object.keys(FREE).filter((a) => a !== 'deliver' || v.samples).map((a) => { const n = freeOf(a).length; return act('f:' + a, FREE[a], n, FREE[a][3](me()), FREE[a][2]); }).join('')}</div>`;
+    if (N) {
+      const o = N.opts.find((x) => x.key === S.pick), right = (N.choice && v.legal.free.length ? freeBtn() : '') + hintBtn(), sky0 = N.where === 'sky' && (N.choice || N.a === 'move'), no = N.none ? `<button type="button" class="btn" data-none data-k="none">${esc(N.none.label)}</button>` : '';
+      const why = N.main && !N.opts.length ? N.main.why : '';
+      return head(`${esc(N.title)}`, !!S.go, right) + (sky0 ? `<div class="chs" data-sc role="group" aria-label="고를 수 있는 곳">${N.opts.map((x) => chip(N, x)).join('')}</div>` : `<p class="ds">${why ? `<span class="wy">${esc(why)}</span>` : o && (o.label || o.gain) && N.a !== 'buy' && !(N.main && N.where === 'sky') ? `<b>${esc(o.tech ? v.techs.find((t) => t.id === o.tech).name : (o.label || '').split(/[:(]/)[0])}</b> ${esc(o.tech ? v.techs.find((t) => t.id === o.tech).text : o.gain || (o.card && card(o.card) ? card(o.card).text : (o.label || '').split(': ').slice(1).join(': ')))}` : N.hint}</p>`) + `<div class="bt">${no}${okBtn(N, o || (N.main && N.main.targets.length === 1 && N.opts[0]))}</div>`;
+    }
+    const E = v.legal.end;
+    if (E) { const r = E.ready || []; return head(S.sure ? '아직 완수하지 않은 임무가 있어요' : '주요 행동을 마쳤어요', 0, freeBtn() + hintBtn()) + `<p class="ds">${r.length ? `완수할 수 있는 임무: <b>${r.map((x) => esc((card(x) || { name: '' }).name)).join(', ')}</b>` : inf || '자유 행동을 더 하거나 차례를 마쳐 주세요.'}</p><div class="bt">${r.length ? '<button type="button" class="btn" data-go="free:mission" data-k="mis">임무 완수</button>' : ''}<button type="button" class="btn pri" data-end data-k="ok"><b>${S.sure ? '그래도 차례 마치기' : '차례 마치기'}</b></button></div>`; }
+    return head(S.why ? `<span class="wy">${esc(S.why)}</span>` : inf ? `<span class="inf">${inf}</span>` : '주요 행동을 하나 골라 주세요', 0, freeBtn() + hintBtn()) + `<div class="acg">${v.legal.main.map((x) => act('m:' + x.a, MAIN[x.a], x.ok, x.why, x.a === 'pass' ? '라운드' : x.a === 'play' ? `손패 ${v.hand.length}` : cost(x.a === 'land' && !Object.keys(x.cost).length ? { en: me().tech.includes('p3') ? 2 : 3 } : x.cost))).join('')}</div>`;
+  }
+
+  /* ── 태양계 그림 ── */
+  let baseKey = '', lab = '';
+  const sym = (k) => (BALL[k] ? `${ball(k)}<text class="pn">${CHAR[k]}</text>` : THING[k] || '');
+  function disc(w) {   // 원반 하나: 구멍(null)은 비워 두어 아래가 보이게, 가장자리에 그늘
+    const W = v.wheel[w], cells = []; let up = '';
+    for (const r of Object.keys(W)) W[r].forEach((k, i) => { if (k === null) return; cells.push(arc(ED[r - 1], ED[r], i)); if (k) { const [x, y] = pt(mid(+r), i); up += `<g class="up" data-w="${w}" data-x="${f1(x)}" data-y="${f1(y)}">${sym(k)}</g>`; } });
+    const d = cells.join('');
+    return `<g class="dc d${w}" data-w="${w}">${w < 4 ? `<path class="sd" d="${d}"/>` : ''}<path class="fc" d="${d}"/>${up}${w === 3 ? '<g class="wt"></g>' : ''}</g>`;
+  }
+  function buildBase() {
+    const k = JSON.stringify(v.wheel); if (k === baseKey) return; baseKey = k; let st = 7; const rn = () => (st = (st * 16807) % 2147483647) / 2147483647;
+    $('.base').innerHTML = `<g class="bg">${Array.from({ length: 60 }, () => { const x = rn() * 520 - 260, y = rn() * 520 - 260; return Math.hypot(x, y) > 262 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(.6 + rn())}"/>` : ''; }).join('')}</g>${disc(4)}${disc(3)}${disc(2)}${disc(1)}<circle class="sun2" r="${ED[0] + 1}"/><circle class="sun" r="${ED[0] - 4}"/>`;
+  }
+  function turnDiscs(jump) {
+    for (let w = 1; w <= 3; w++) { const t = v.rot[w - 1] * 45, d = ((t - acc[w - 1]) % 360 + 540) % 360 - 180; acc[w - 1] += d; }
+    sky.classList.toggle('jump', !!jump);
+    root.querySelectorAll('.dc').forEach((g) => { const w = +g.dataset.w; g.style.transform = w === 4 ? '' : `rotate(${acc[w - 1]}deg)`; });
+    root.querySelectorAll('.up').forEach((g) => { const w = +g.dataset.w; g.style.transform = `translate(${g.dataset.x}px,${g.dataset.y}px) rotate(${w === 4 ? 0 : -acc[w - 1]}deg)`; });
+  }
+  function whaleTile() {   // 고래는 원반 3 의 구멍 위에 얹은 조각: 원반과 함께 돔
+    const g = $('.wt'), W = v.whale, n = W ? (W.sector - v.rot[2] + 8) % 8 : -1, h = W ? `<path class="fc wf" d="${arc(ED[2], ED[3], n)}"/><g class="up" data-w="3" data-x="${f1(pt(mid(3), n)[0])}" data-y="${f1(pt(mid(3), n)[1])}">${WHALE}<g class="wm">${Array.from({ length: W.size }, (_, i) => `<g transform="translate(${(i - 1) * 11} 16)">${W.marks[i] === undefined ? '<path class="dq" d="M-3.600-3.600h7.200v7.200h-7.200z"/>' : `<svg x="-5" y="-5" width="10" height="10" viewBox="-2 -2 28 28" class="tk" style="--c:${color(W.marks[i])}">${SHAPE[W.marks[i] % 4]}</svg>`}</g>`).join('')}</g></g>` : '';
+    if (seen.get('wt') !== h) { seen.set('wt', h); g.innerHTML = h; }
+  }
+  const px = () => V.w && Math.min(V.w, V.h) / 520 * V.k;   // 그림 1칸이 화면 몇 px 인지
+  const tokAt = (i, x, y, z, c = '') => `<svg class="tk ${c}" x="${f1(x - z / 2)}" y="${f1(y - z / 2)}" width="${f1(z)}" height="${f1(z)}" viewBox="-3 -3 30 30" style="--c:${color(i)}">${SHAPE[i % 4]}</svg>`;
+  function overHtml(N) {
+    const q = px() || .7, fs = Math.min(27, Math.max(13, 12.4 / q)), tz = Math.min(30, Math.max(20, 15 / q)), small = q < .62, fresh = v.ev.filter((e) => e.k === 'signal').map((e) => e.sector), O = N && N.where === 'sky' ? N.opts : [];
+    let h = `<path class="ray" d="M${xy(ED[v.earth.ring] - 4, v.earth.sector)}L${xy(SB, v.earth.sector)}"/><circle class="nr" r="${ED[v.nextRot]}"/>`;
+    h += v.sectors.map((x) => {
+      const i = x.i, low = i > 2 && i < 6, os = O.filter((o) => o.sector === i && !o.whale), hit = os.length, R = low ? 246 : 236, w = .46, d = low ? `M${xy(R, i + w)}A${R} ${R} 0 0 0 ${xy(R, i - w)}` : `M${xy(R, i - w)}A${R} ${R} 0 0 1 ${xy(R, i + w)}`, rw = x.winFx.map(([k, a]) => (k === 'vp' ? a + '점' : '흔적')).join('+');
+      const L0 = i % 2 ? .5 : .488, R0 = i % 2 ? .488 : .5, band = `M${xy(SO, i - L0)}A${SO} ${SO} 0 0 1 ${xy(SO, i + R0)}L${xy(SB, i + R0)}A${SB} ${SB} 0 0 0 ${xy(SB, i - L0)}Z`;
+      const n = x.size, step = Math.min(.135, .8 / n), pos = (j) => pt(217, i + (j - (n - 1) / 2) * step), z = Math.min(23, tz * .85);
+      const pips = Array.from({ length: n }, (_, j) => { const [a, b] = pos(j), m = x.marks[j]; return m === undefined ? `<g transform="translate(${f1(a)} ${f1(b)}) rotate(${i * 45})"><circle class="hl" r="${f1(z / 2)}"/>${j === 1 ? `<text class="p2" style="font-size:${f1(z * .72)}px" transform="rotate(${-i * 45})">2</text>` : '<path class="dq" d="M-4-4h8v8h-8z"/>'}</g>` : tokAt(m, a, b, z, j === x.marks.length - 1 && fresh.includes(i) ? 'new' : ''); }).join('');
+      const more = x.marks.length - n, wins = x.winners.map((s, j) => { const [a, b] = pt(247, i + (low ? 1 : -1) * (.44 - j * .06)); return tokAt(s, a, b, 13); }).join('');
+      return `<g class="sc s-${x.color}${hit ? ' can' : ''}${os.some(on) ? ' on' : ''}${x.earth ? ' ea' : ''}"><path class="bd" d="${band}"/><path id="sgp${i}" d="${d}" fill="none" stroke="none"/><text class="sn" style="font-size:${f1(fs)}px"><textPath href="#sgp${i}" startOffset="50%">${{ R: '★', Y: '✦', B: '✶', K: '◎' }[x.color]} ${x.name}${small ? '' : ` <tspan class="rw">${rw}</tspan>`}</textPath></text>${pips}${more > 0 ? (([a, b]) => `<text class="mr" style="font-size:${f1(fs)}px" x="${f1(a)}" y="${f1(b)}">+${more}</text>`)(pt(217, i + n / 2 * step + .06)) : ''}${wins}</g>`;
+    }).join('');
+    h += v.lamps.map((l) => { const [x, y] = pt(SB - 5, l.s); return `<g class="lp t-${l.c}" transform="translate(${f1(x)} ${f1(y)})"><circle r="11"/><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 24 24" class="ic">${IC[l.c]}</svg></g>`; }).join('');
+    const cells = {}; O.forEach((o) => { if (o.step) { const k = o.step.r + '-' + o.step.s; (cells[k] = cells[k] || []).push(o); } });
+    h += Object.keys(cells).map((k) => { const [r, s] = k.split('-').map(Number), l = cells[k], [x, y] = pt(ED[r] - 8, s); return `<g class="tg${l.some(on) ? ' on' : ''}"><path d="${arc(ED[r - 1] + 1.5, ED[r] - 1.5, s, .48)}"/>${small ? '' : `<circle cx="${f1(x)}" cy="${f1(y)}" r="8"/><text x="${f1(x)}" y="${f1(y)}">${Math.min(...l.map((o) => o.step.cost))}</text>`}</g>`; }).join('');
+    if (N && N.a === 'launch') h += `<g class="tg on"><path d="${arc(ED[v.earth.ring - 1] + 1.5, ED[v.earth.ring] - 1.5, v.earth.sector, .48)}"/></g>`;
+    if (N && N.a === 'scan' && N.main) h += `<g class="tg on"><path d="${arc(SB, SO, v.earth.sector, .48)}"/></g>`;
+    h += O.filter((o) => o.whale).length && v.whale ? `<g class="tg${O.some((o) => o.whale && on(o)) ? ' on' : ''}"><path d="${arc(ED[2] + 1.5, ED[3] - 1.5, v.whale.sector, .48)}"/></g>` : '';
+    return h;
+  }
+  /* 탐사선: 지우지 않고 자리만 옮겨 원반을 따라 돌게 함 */
+  function probes() {
+    let g = $('.prs'); if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'prs'); wd.appendChild(g); }
+    const q = px() || .7, z = Math.min(32, Math.max(21, 16 / q)), at = {}, keep = new Set(); v.players.forEach((p, i) => p.probes.forEach((x, j) => { const k = x.r + '-' + x.s; (at[k] = at[k] || []).push([i, j, x]); }));
+    for (const k of Object.keys(at)) at[k].forEach(([i, j, x], n) => {
+      const id = i + '-' + j, sp = v.spaces[(x.r - 1) * 8 + x.s], bare = sp.k === 'empty', len = at[k].length, R = bare ? mid(x.r) : ED[x.r] - 5, off = (n - (len - 1) / 2) * Math.min(15, (R * .78 - 16) / Math.max(1, len - 1)), ang = x.s * 45 + off / R * 57.3, old = pacc[id], a = old === undefined ? ang : old + ((ang - old) % 360 + 540) % 360 - 180; pacc[id] = a; keep.add(id);
+      let e = g.querySelector(`[data-p="${id}"]`); if (!e) { e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.dataset.p = id; g.appendChild(e); }
+      const h = `<g transform="scale(${(z / 24).toFixed(2)})" class="pb${i === v.me ? ' me' : ''}" style="--c:${color(i)}">${x.cap ? '<path class="cp" d="M0-15C9-15 13-9 13-3S8 13 0 15C-8 13-13 3-13-3S-9-15 0-15z"/>' : len > 1 ? '' : '<path class="wg" d="M-17-3h7v6h-7zM10-3h7v6h-7zM-10 0h20"/>'}<g transform="translate(-9.6 -9.6) scale(.8)">${SHAPE[i % 4]}</g>${i === v.me && v.players[i].probes.length > 1 ? `<text>${j + 1}</text>` : ''}</g>`;
+      if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } e.style.transform = `rotate(${a.toFixed(2)}deg) translate(0px,${-R}px) rotate(${(-a).toFixed(2)}deg)`;
+    });
+    g.querySelectorAll('[data-p]').forEach((e) => { if (!keep.has(e.dataset.p)) { delete pacc[e.dataset.p]; e.remove(); } });
+  }
+  function drawSky(N) {
+    const base = v.wheel && baseKey === '' ; buildBase(); whaleTile(); turnDiscs(base || first); const h = overHtml(N); if (seen.get('over') !== h) { seen.set('over', h); $('.over').innerHTML = h; } probes();
+    const q = px(); if (q) wd.style.setProperty('--pf', f1(Math.min(24, Math.max(15, 12.4 / q))) + 'px');
+    const l = `태양계. 지구는 ${Sx(v.earth.sector).name} 쪽. ${v.planets.map((p) => `${p.name} 고리 ${p.ring} ${Sx(p.sector).name} 쪽`).join(', ')}`; if (l !== lab) { lab = l; sky.setAttribute('aria-label', l); }
+    set('.nx', `${ic('spin')}다음 회전 <b>원반 ${v.nextRot}장</b>`); const t = v.log[v.log.length - 1]; set('.news', t ? say(t.t) : '');
+    const z = $('.zb'), zl = V.k > 1.01 ? '전체 보기' : '크게 보기'; if (z.getAttribute('aria-label') !== zl) { z.innerHTML = ic(V.k > 1.01 ? 'all' : 'plus'); z.setAttribute('aria-label', zl); }
+  }
+
+  /* ── 지도 크게 보기: 두 손가락 · 휠 · 두 번 누르기 ── */
+  const V = { k: 1, x: 0, y: 0, w: 0, h: 0 }, ptr = new Map(); let moved = false, start = null, last = 0;
+  const unit = () => Math.min(V.w, V.h) / 520;
+  function put() { V.k = Math.min(3.2, Math.max(1, V.k)); const m = 260 * (V.k - 1); V.x = Math.min(m, Math.max(-m, V.x)); V.y = Math.min(m, Math.max(-m, V.y)); wd.setAttribute('transform', `translate(${f1(V.x)} ${f1(V.y)}) scale(${V.k.toFixed(3)})`); if (v) drawSky(now()); }
+  function zoomAt(k, x, y) { const r = Math.min(3.2, Math.max(1, k)) / V.k; V.x = x - (x - V.x) * r; V.y = y - (y - V.y) * r; V.k *= r; put(); }
+  const loc = (e) => { const b = sky.getBoundingClientRect(), u = unit() || 1; return [(e.clientX - b.left - b.width / 2) / u, (e.clientY - b.top - b.height / 2) / u]; };
+  sky.addEventListener('pointerdown', (e) => { if (e.button) return; ptr.set(e.pointerId, loc(e)); if (ptr.size === 1) { moved = false; start = loc(e); } else moved = true; });
+  const mv = (e) => { const o = ptr.get(e.pointerId); if (!o) return; const p = loc(e); if (ptr.size === 1) { if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) * unit() < 9) return; moved = true; if (V.k > 1) { V.x += p[0] - o[0]; V.y += p[1] - o[1]; ptr.set(e.pointerId, p); put(); } return; } const b = [...ptr].find(([i]) => i !== e.pointerId)[1], d0 = Math.hypot(o[0] - b[0], o[1] - b[1]), d1 = Math.hypot(p[0] - b[0], p[1] - b[1]); ptr.set(e.pointerId, p); zoomAt(V.k * d1 / Math.max(1, d0), (p[0] + b[0]) / 2, (p[1] + b[1]) / 2); };
+  const upp = (e) => { if (!ptr.delete(e.pointerId) || moved || ptr.size || e.type === 'pointercancel') return; const p = loc(e), t = performance.now(); if (t - last < 280) { last = 0; if (V.k > 1.01) { V.k = 1; V.x = V.y = 0; put(); } else zoomAt(2, p[0], p[1]); return; } last = t; tapSky((p[0] - V.x) / V.k, (p[1] - V.y) / V.k); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', upp); addEventListener('pointercancel', upp);
+  sky.addEventListener('wheel', (e) => { e.preventDefault(); const p = loc(e); zoomAt(V.k * (e.deltaY < 0 ? 1.2 : 1 / 1.2), p[0], p[1]); }, { passive: false });
+  const size = () => { const w = sky.clientWidth, h = sky.clientHeight; if (!w || (w === V.w && h === V.h)) return false; V.w = w; V.h = h; return true; };   // 크기 알림이 안 오는 때가 있어 그릴 때도 직접 잼
+  const fitSky = () => { if (size()) put(); }, ro = new ResizeObserver(fitSky); ro.observe(sky); addEventListener('resize', fitSky);
+  function tapSky(x, y) {
+    if (!v) return; const N = now(), R = Math.hypot(x, y), s = Math.round((Math.atan2(x, -y) * 4 / Math.PI + 8)) % 8, q = px() || 1;
+    if (N && N.where === 'sky' && N.opts.some((o) => o.step || o.sector !== undefined)) {   // 가장 가까운 고를 곳으로 붙음
+      const c = N.opts.map((o) => { const p = o.step ? pt(mid(o.step.r), o.step.s) : o.whale ? pt(mid(3), v.whale.sector) : o.sector !== undefined ? pt(Math.min(SO - 4, Math.max(SB + 4, R)), Math.abs(((Math.atan2(x, -y) * 4 / Math.PI - o.sector + 12) % 8) - 4) < .5 ? Math.atan2(x, -y) * 4 / Math.PI : o.sector) : null; return p ? [Math.hypot(p[0] - x, p[1] - y) * q, o] : [999, o]; }).sort((a, b) => a[0] - b[0]);
+      if (c[0][0] < 34) { const same = c.filter((z) => Math.abs(z[0] - c[0][0]) < .5).map((z) => z[1]), i = same.findIndex(on); return choose(same[(i + 1) % same.length].key); }
+    }
+    if (R > SO + 6) return; if (R >= SB) S.see = 's:' + s; else if (R > ED[0]) { const r = ED.findIndex((e, i) => i && R <= e); if (r > 0) { if (v.legal && !S.go && v.me >= 0 && me().probes.some((p) => p.r === r && p.s === s) && freeOf('move').length) return go('free:move'); S.see = `c:${r}-${s}`; } } else return;
+    S.why = ''; paint(); if (S.go || (v.legal && v.legal.choice)) ctx.toast(root.querySelector('.dock') ? strip(info()) : '');
+  }
+  const strip = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
+
+  /* ── 누르기 ── */
+  function choose(key) { const N = now(), o = N && N.opts.find((x) => x.key === key); if (!o) return; S.pick = key; S.see = null; okAt = performance.now(); paint(); }
+  function go(s) { S.go = valid(s) || !s ? s : ''; S.pick = null; S.why = ''; S.see = null; S.sure = false; okAt = performance.now(); auto(); paint(); }
+  function auto() { const N = now(); if (N) { const ok = N.opts.filter((o) => o.ok); S.pick = N.opts.some((o) => o.key === S.pick) ? S.pick : ok.length === 1 && !N.none ? ok[0].key : null; } S.tab = N ? paneOf(N) : S.go.startsWith('card:') ? 'cards' : 'sky'; }
+  function send(m) {
+    if (busy) return; busy = true; const g = S.go; sg.classList.add('busy');
+    ctx.send(m).then(() => { busy = false; if (g.startsWith('card:') || (g && S.go === g && !valid(g)) || (g.startsWith('free:') && !['free:move', 'free:place'].includes(g) && S.go === g)) S.go = ''; S.pick = null; S.sure = false; auto(); }, () => { busy = false; }).then(() => { sg.classList.remove('busy'); if (!dead && v) paint(); });
+  }
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !v || !root.contains(b)) return; const d = b.dataset, early = performance.now() - okAt < 300;
+    if (d.tab) { S.tab = d.tab; return paint(); }
+    if (d.who) return whoSheet(+d.who);
+    if (d.a === 'zoom') { if (V.k > 1.01) { V.k = 1; V.x = V.y = 0; } else { V.k = 1.8; } return put(); }
+    if (d.a === 'parts') return parts();
+    if (d.a === 'hint') return hint();
+    if (d.o) return choose(d.o);
+    if ('back' in d) return go(S.go.startsWith('free:') ? 'free' : '');
+    if (d.go) return go(d.go);
+    if (d.act) { const [k, a] = d.act.split(':'); if (d.why) { S.why = `${(k === 'm' ? MAIN : FREE)[a][0]}: ${d.why}`; ctx.haptic && ctx.haptic('bad'); return paint(); } return go((k === 'm' ? 'main:' : 'free:') + a); }
+    if (d.card) { if (v.hand && v.hand.includes(d.card) && v.legal && !v.legal.choice) return S.go === 'card:' + d.card ? go('') : go('card:' + d.card); const c = card(d.card); if (c) { shut = ctx.sheet(c.name, `<div class="g-signal sgs"><div class="cd one">${face(c, { prog: v.me >= 0 && (me().mis.includes(d.card) || me().ends.includes(d.card)) ? v.me : undefined })}</div></div>`); } return; }
+    if (d.see) { if (d.see[0] === 'a') { const a = v.aliens[+d.see.slice(2)]; shut = ctx.sheet(a.name, `<div class="g-signal sgs">${a.open ? `<svg class="bg1" viewBox="0 0 48 48" aria-hidden="true">${BEING[a.id]}</svg>` : ''}<p>${esc(a.rule)}</p></div>`); return; } S.see = S.see === d.see ? null : d.see; S.why = ''; paint(); if (S.see && (!v.legal ? false : S.go || v.legal.choice || v.legal.end)) ctx.toast(strip(info())); return; }
+    if (busy || early) return;
+    if ('ok' in d) { const N = now(), o = N && (N.opts.find((x) => x.key === S.pick) || (N.main && N.opts.length === 1 && N.opts[0])); if (o && o.ok) send(o.m); return; }
+    if (d.say) return send(JSON.parse(d.say));
+    if ('none' in d) { const N = now(); if (N && N.none) send(N.none.m); return; }
+    if ('end' in d) { const E = v.legal && v.legal.end; if (!E) return; if ((E.ready || []).length && !S.sure) { S.sure = true; okAt = performance.now(); return paint(); } return send(E.m); }
+  });
+  async function hint() {
+    if (busy || !ctx.hint) return; busy = true; let m = null; try { m = await ctx.hint(); } catch (e) { ctx.toast('추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.', true); } busy = false; if (!m || !v.legal || dead) return;
+    if (m.t === 'end') return ctx.toast('추천: 차례 마치기'); const g = m.t === 'pick' ? '' : MAIN[m.t] ? 'main:' + m.t : 'free:' + m.t; go(g); const N = now(), k = N && [...N.opts, ...(N.none ? [N.none] : [])].find((o) => K(o.m) === K(m)); if (N && N.none && k === N.none) return ctx.toast(`추천: ${N.none.label}`); if (k) choose(k.key);
+  }
+  function whoSheet(i) { const p = v.players[i], pub = [...p.mis, ...p.ends].map((x) => v.cards[x]).filter(Boolean); shut = ctx.sheet(ctx.name(i), `<div class="g-signal sgs"><p class="wl"><b>${p.score}점</b>${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<span class="fi">${ic(k)}${NAME[k]} ${k === 'card' ? p.handN : p[k]}</span>`).join('')}</p>${boardHtml(i)}${pub.length ? `<h3>낸 임무 · 끝 점수 카드</h3><ul class="pu">${pub.map((c) => `<li><b>${esc(c.name)}</b> ${esc(c.text)} ${prog(c, i)}</li>`).join('')}</ul>` : ''}</div>`); }
+  function parts() { const R = v.result.rows, names = R[0].parts.map((x) => x[0]); shut = ctx.sheet('점수 자세히', `<div class="tblw"><table class="tbl"><thead><tr><th>항목</th>${R.map((r) => `<th class="n">${nm(r.seat)}</th>`).join('')}</tr></thead><tbody>${names.map((n, i) => `<tr><td>${esc(n)}</td>${R.map((r) => `<td class="n">${r.parts[i][1]}</td>`).join('')}</tr>`).join('')}<tr><td><b>합계</b></td>${R.map((r) => `<td class="n"><b>${r.score}</b></td>`).join('')}</tr></tbody></table></div>`); }
+
+  /* ── 움직임: 새 사건만, 누르기를 막지 않음 ── */
+  function banner(html, ms = 1100) { const b = document.createElement('div'); b.className = 'bn'; b.innerHTML = html; const l = $('.fxl'); while (l.children.length > 1) l.firstChild.remove(); l.appendChild(b); setTimeout(() => b.remove(), ms); }
+  function events() {
+    const N = v.ev.reduce((a, e) => Math.max(a, e.n || 0), evN), list = evN < 0 ? [] : v.ev.filter((e) => e.n > evN); evN = N; if (!list.length) return; const gainOf = {}; let snd = '';
+    for (const e of list) {
+      if (e.k === 'vp') gainOf[e.s] = (gainOf[e.s] || 0) + e.v; if (e.k === 'rotate') snd = snd || 'tick'; if (e.k === 'signal' || e.k === 'trace' || e.k === 'place') snd = snd || 'chip'; if (['launch', 'land', 'orbit'].includes(e.k)) snd = 'card';
+      if (ctx.reduced) continue;
+      if (e.k === 'sector' && Sx(e.sector)) banner(`${star(Sx(e.sector).color)}<b>${Sx(e.sector).name}</b><span>${sh(e.s)}${nm(e.s)} 차지</span>`);
+      if (e.k === 'reveal') { const a = v.aliens[e.alien]; snd = 'win'; banner(`<svg class="bg1" viewBox="0 0 48 48">${BEING[e.id]}</svg><b>${esc(a.name)}</b><span>새로운 종족이 드러났어요</span>`, 1900); }
+      if (e.k === 'land' && P(e.planet)) banner(`<svg class="bp" viewBox="-24 -20 48 40">${e.planet === 'whale' ? WHALE : ball(e.planet)}</svg><b>${P(e.planet).name} 착륙</b><span>${sh(e.s)}${nm(e.s)}</span>`, 1000);
+      if (e.k === 'round') banner(`<b>${e.round}라운드</b><span>수입을 받았어요</span>`);
+    }
+    if (snd) ctx.sfx(snd); if (!ctx.reduced) for (const s of Object.keys(gainOf)) { const b = $(`.sc[data-s="${s}"]`); if (b && gainOf[s] > 0) { const f = document.createElement('em'); f.className = 'pf'; f.textContent = '+' + gainOf[s]; b.parentNode.appendChild(f); setTimeout(() => f.remove(), 1000); } }
+  }
+
+  function paint() {
+    if (!v || dead) return; if (S.go && !valid(S.go)) { S.go = ''; S.pick = null; auto(); } const N = now(); sg.dataset.tab = S.tab; sg.classList.toggle('mine', !!v.legal); sg.classList.toggle('picking', !!N && !N.where && N.opts.length > 0); sg.classList.toggle('chosen', !!S.pick);
+    const jump = N && S.at !== ctxKey + S.go; S.at = ctxKey + S.go;
+    set('.who', whoHtml()); set('.res', resHtml()); set('.p-plan', planHtml(N)); set('.p-tech', techHtml(N)); set('.p-alien', alienHtml(N)); set('.p-goal', goalHtml(N)); set('.p-mine', v.me < 0 ? '' : `<h3>내 개인판${me().mile ? ` <small>다음 이정표 ${me().mile}점</small>` : ''}</h3>` + boardHtml(v.me, N)); set('.p-cards', cardsHtml()); set('.p-pick', pickHtml(N)); set('.dock', dockHtml(N) + (v.legal && !v.over && v.log.length ? `<p class="nw">방금: ${say(v.log[v.log.length - 1].t)}</p>` : ''));
+    const want = N ? paneOf(N) : ''; root.querySelectorAll('.tabs7 button').forEach((b) => { const k = b.dataset.tab, o = k === S.tab || (k === 'sky' && S.tab === 'pick'); b.setAttribute('aria-current', k === S.tab ? 'true' : 'false'); b.classList.toggle('on', o && k === S.tab); b.classList.toggle('dot', k === want && k !== S.tab); });
+    if (jump && N.where !== 'sky') { const c = root.querySelector('.pane .can:not(.no)'); if (c && c.offsetParent) c.scrollIntoView({ block: 'nearest' }); }
+    if (size()) put(); else drawSky(N);
+  }
+  return {
+    update(nv) {
+      const old = v; v = nv; const C = v.legal && v.legal.choice, k = v.legal ? (C ? 'c' + C.options[0].m.c + C.kind : v.legal.end ? 'end' : 'main') + v.turn : 'w' + v.turn;
+      if (k !== ctxKey) { const keep = ctxKey && ctxKey[0] !== 'w' && v.legal && !C && /^free:(move|place)$/.test(S.go) && valid(S.go); ctxKey = k; if (!keep) S.go = ''; S.pick = null; S.why = ''; S.sure = false; S.see = v.legal ? null : S.see; okAt = performance.now(); auto(); if (shut && v.legal && old && !old.legal) { try { shut(); } catch (e) {} shut = null; } }
+      else if (S.pick) { const N = now(); if (!N || !N.opts.some((o) => o.key === S.pick)) S.pick = null; }
+      paint(); events(); first = false;
+    },
+    destroy() { dead = true; ro.disconnect(); removeEventListener('resize', fitSky); removeEventListener('pointermove', mv); removeEventListener('pointerup', upp); removeEventListener('pointercancel', upp); root.innerHTML = ''; }
+  };
+}
+
+const rules = () => `<h3>목표</h3><p>태양계를 탐사하고 별의 신호를 들어 외계 생명의 흔적을 찾아요. 5라운드 뒤 점수가 가장 높은 사람이 이겨요.</p>
+<h3>내 차례</h3><p>주요 행동을 꼭 1개 하고, 자유 행동은 앞뒤로 몇 번이든 해요. 다 했으면 '차례 마치기'를 눌러요.</p>
+<table><tr><th>주요 행동</th><th>비용</th><th>하는 일</th></tr><tr><td>발사</td><td>자금 2</td><td>지구에 탐사선 1대</td></tr><tr><td>궤도</td><td>자금 1 · 에너지 1</td><td>행성에 있는 탐사선이 궤도선이 돼요. 첫 궤도는 3점 더</td></tr><tr><td>착륙</td><td>에너지 3</td><td>점수와 생체 흔적. 궤도선이 있으면 1 싸요</td></tr><tr><td>스캔</td><td>자금 1 · 에너지 2</td><td>지구 쪽 구역에 신호 1개, 펼친 카드 1장을 버리고 그 색 구역에 신호 1개</td></tr><tr><td>분석</td><td>에너지 1</td><td>윗줄 6칸이 찬 컴퓨터를 비우고 수식 흔적</td></tr><tr><td>카드</td><td>적힌 비용</td><td>손패 1장 쓰기</td></tr><tr><td>기술</td><td>인지도 6</td><td>태양계가 돌고 기술 1개</td></tr><tr><td>마치기</td><td>없음</td><td>이번 라운드에서 빠지기</td></tr></table>
+<h3>자유 행동</h3><ul><li>이동: 에너지 1에 한 칸. 소행성에서 나갈 때는 2</li><li>데이터: 컴퓨터 칸에 놓기</li><li>임무: 조건을 채운 임무 완수</li><li>교환: 같은 것 2개를 다른 것 1개로</li><li>카드 사기: 인지도 3</li><li>버리기: 손패 1장을 버리고 모서리 보너스</li></ul>
+<h3>도는 태양계</h3><p>구멍 뚫린 원반 3장이 겹쳐 있어요. 기술을 연구할 때와 라운드에서 처음 마칠 때 시계 반대 방향으로 한 칸 돌아요. 1장, 2장, 3장이 차례로 돌아가며 움직여요. 행성이나 혜성에 들어가면 인지도 +1.</p>
+<h3>별 구역</h3><p>신호를 놓으면 데이터 1개를 받아요. 두 번째 자리는 2점. 칸이 다 차면 신호가 가장 많은 사람이 적힌 보상을 받고, 2등은 신호 1개를 남겨요.</p>
+<h3>컴퓨터</h3><p>데이터를 왼쪽부터 6칸 채우면 분석할 수 있어요. 연산 보드 기술을 넣은 자리는 윗칸 2점과 아랫칸 보상이 생겨요.</p>
+<h3>외계 종족</h3><p>전파 · 생체 · 수식 흔적이 모두 모이면 숨은 종족이 드러나고, 종족마다 다른 규칙과 카드가 생겨요. 한 판에 다섯 종족 중 둘이 나와요.</p>
+<h3>황금 목표판</h3><p>25 · 50 · 70점을 지날 때마다 하나를 골라요. 먼저 고를수록 점수가 커요. 게임이 끝날 때 끝 점수 카드와 함께 계산해요.</p>
+<p>카드와 종족은 잠만보에서 새로 만들었어요.</p>`;
+
+export default { fit: true, mount, rules };

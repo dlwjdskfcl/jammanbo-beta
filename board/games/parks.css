@@ -141,6 +141,8 @@ html[data-fit] .g-parks{overflow:hidden auto}
 .g-parks :is(.sel,.pk1){box-shadow:0 0 0 2px #fff,0 0 0 5px var(--color-primary);z-index:3}
 .g-parks .sel:not(.tk,.fk,.gl)::after{content:"";position:absolute;z-index:2;top:50%;left:50%;width:9px;height:16px;margin:-14px 0 0 -6px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg);filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);pointer-events:none}
 .g-parks .gc.sel::after{top:72%;left:25%}
+/* 지금 할 일과 상관없는 칸은 옅게 (parks.js focus) */
+.g-parks .dz{opacity:.48;filter:saturate(.3)}.g-parks :is(.tray,.cd,.sz,.nt,.pls,.pks,.grs,.tr,.tks,.grp,.rs){transition:opacity .2s,filter .2s}@media (prefers-reduced-motion:reduce){.g-parks *{transition:none!important}}
 .g-parks .dim>.scn{filter:saturate(.35) brightness(.62)}
 .g-parks .busy button{cursor:progress}
 @media (hover:hover){.g-parks .can:hover{filter:brightness(1.06)}}

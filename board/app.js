@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.3.0';
+const VER = '1.4.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -12,13 +12,21 @@ const FX = window.JMB_FX || {}, REDUCED = matchMedia('(prefers-reduced-motion: r
 
 /* 게임 소개 (인원 · 시간 · 고를 것은 서버가 알려 줌) */
 const INFO = {
-  skull: { name: '해골 해적단', like: '스컬킹 규칙', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
-  rail: { name: '기차여행', like: '티켓 투 라이드 규칙', desc: '기차 카드를 모아 도시를 잇고, 비밀 목적지 카드를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
-  parks: { name: '국립공원 한 바퀴', like: '파크스 1판 규칙', desc: '하이커 둘이 트레일을 걸으며 토큰을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
-  signal: { name: '외계 신호 탐사', like: '세티 방식', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
-  tichu: { name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
+  skull: { t: 'light', name: '해골 해적단', like: '스컬킹 규칙', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
+  rail: { t: 'plan', name: '기차여행', like: '티켓 투 라이드 규칙', desc: '기차 카드를 모아 도시를 잇고, 비밀 목적지 카드를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
+  parks: { t: 'plan', name: '국립공원 한 바퀴', like: '파크스 1판 규칙', desc: '하이커 둘이 트레일을 걸으며 토큰을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
+  wolf: { t: 'guess', team: 1, name: '하룻밤 늑대마을', like: '한밤의 늑대인간 규칙', desc: '하룻밤 사이 바뀐 역할을 추리해 늑대인간을 찾아요', c: '#2F6673', ic: '<path d="M4 4l5 4h6l5-4-1 9-7 8-7-8z"/><path d="M9 12h.01M15 12h.01M11 16h2"/>' },
+  tiles: { t: 'plan', name: '타일 공방', like: '아줄 규칙', desc: '접시에서 타일을 가져와 내 벽을 무늬로 채워요', c: '#0b7285', ic: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 13l3.5 3.5-3.5 3.5-3.5-3.5z"/>' },
+  bulls: { t: 'light', name: '워낭 목장', like: '젝스님트 규칙', desc: '동시에 한 장씩 내고, 줄의 여섯 번째만 피하는 카드게임', c: '#8a4b12', ic: '<path d="M9 5a3 3 0 0 1 6 0"/><path d="M7.5 6h9l3 11h-15z"/><path d="M10.5 20h3"/>' },
+  flip: { t: 'light', name: '두근두근 뽑기판', like: '플립 7 규칙', desc: '한 장 더? 같은 숫자가 나오면 꽝이에요', c: '#0b6e7a', ic: '<path d="M5 4h14v16H5z"/><path d="M9 8h6l-4 8"/>' },
+  quest: { t: 'guess', team: 1, name: '원탁의 원정대', like: '아발론 규칙', desc: '정체를 숨긴 채 원정대를 뽑고 투표해 악의 편을 찾는 추리 게임', c: '#8a5a14', ic: '<path d="M12 3l7 2.6v5.6c0 4.6-2.8 7.6-7 9.8-4.2-2.2-7-5.2-7-9.8V5.6z"/><path d="M12 7v9M9 10h6"/>' },
+  sparrow: { t: 'light', name: '참새 마작', like: '참새작 규칙', desc: '패 여섯 개로 하는 작은 마작. 세 개씩 두 묶음을 먼저 만들어요', c: '#495057', ic: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9.5 7v4M14.5 7v4M9.5 13.5v4M14.5 13.5v4"/>' },
+  brass: { t: 'plan', name: '운하와 철길', like: '브라스 버밍엄 규칙', desc: '도시에 산업을 짓고 운하와 철길을 이어 두 시대 동안 점수를 모아요', c: '#8a4b1f', ic: '<path d="M3 20h18M5 20V10l5 3v-3l5 3V5h4v15M8 16h2M13 16h2"/>' },
+  signal: { t: 'plan', name: '외계 신호 탐사', like: '세티 방식', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
+  tichu: { t: 'light', name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
 };
 const IDS = Object.keys(INFO).filter((k) => k !== 'tichu');
+const KIND = [['light', '가볍게'], ['guess', '속이고 맞히기'], ['plan', '느긋하게 전략']];   // INFO 의 t: 로비에서 묶는 갈래
 const LV = ['쉬움', '보통', '어려움'];
 
 const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
@@ -225,9 +233,9 @@ function route() {
 /* ---------- 놀기 ---------- */
 function renderHome() {
   head('온라인 보드게임', S.me ? S.me.name : '', true);
-  V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2><div class="games">' +
-    IDS.concat('tichu').map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') +
-    '</div></section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
+  V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2>' + KIND.map(([t, tn]) => { const ks = Object.keys(INFO).filter((k) => INFO[k].t === t); return ks.length ? '<h3 class="gk">' + tn + '</h3><div class="games">' +
+    ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
+    '</section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
   $$('[data-fb]', V).forEach((b) => { b.onclick = () => openFeedback(b.dataset.fb); });
   paintRooms();
 }
@@ -307,7 +315,7 @@ function readOpt(el) {
 function renderGame(id) {
   const g = INFO[id], m = S.games && S.games[id]; head(g.name, g.like, false);
   if (!m) { V.innerHTML = S.games ? '<p class="empty">아직 서버에 없는 게임이에요. 잠시 뒤 다시 열어 주세요.</p>' : skel(); return; }
-  const sv = (lsJSON(LS.opt) || {})[id] || {}, o = { cap: sv.cap >= m.min && sv.cap <= m.max ? sv.cap : Math.min(4, m.max), timer: sv.timer == null ? m.timer : sv.timer, lv: sv.lv == null ? 1 : sv.lv, g: {} };
+  const sv = (lsJSON(LS.opt) || {})[id] || {}, o = { cap: sv.cap >= m.min && sv.cap <= m.max ? sv.cap : Math.max(m.min, Math.min(4, m.max)), timer: sv.timer == null ? m.timer : sv.timer, lv: sv.lv == null ? 1 : sv.lv, g: {} };
   m.opts.forEach((x) => { const v = (sv.g || {})[x.k]; o.g[x.k] = x.vals.some((y) => String(y[0]) === String(v)) ? v : x.def; });
   V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(id, 56) + '<div><h2>' + g.name + '</h2><p>' + g.desc + '</p><small>' + m.min + '~' + m.max + '명 · 약 ' + m.minutes + '분 · 시즌 점수 ' + m.weight + '배</small></div></div>' + optForm(id, o) +
     '<div class="acts cta"><button type="button" class="btn" id="solo">AI와 연습</button><button type="button" class="btn pri" id="make">방 만들기</button></div><p class="cap">AI와 연습한 판은 내 기록에만 남고 순위에는 들어가지 않아요.</p></section><section class="card rules" id="rules"><h2>규칙</h2>' + skel() + '</section></div>';
@@ -347,7 +355,7 @@ function exitRoom() {
   clearTimeout(rmT); wait.clear(); leaveScreen(); S.room = null; S.roomId = ''; S.pw = ''; rmFail = 0; netBand(false);
 }
 const seatName = (i) => { const s = S.room && S.room.seats[i]; return s ? s.name : '?'; };
-const seatColor = (i) => 'var(--seat-' + ((i % 8) + 8) % 8 + ')';
+const seatColor = (i) => 'var(--seat-' + ((i % 10) + 10) % 10 + ')';
 function applyRoom(r) {
   if (S.route.n !== 'room' || r.id !== S.roomId || (S.room && S.room.id === r.id && r.v < S.room.v)) return;   // 늦게 온 예전 상태는 버림
   const was = S.room; S.room = r; netBand(false);
@@ -390,7 +398,7 @@ function paintPlay(r) {
     loadMod(r.gid).then((M) => {
       if (G !== mine) return; const root = $('#board'); root.innerHTML = ''; if (M.fit) document.documentElement.dataset.fit = 1;
       mine.mod = M.mount(root, {
-        send: (m) => call('act', { m, k: S.room.key }), name: seatName, color: seatColor, esc, toast, ask, sheet: (t, h, f) => sheet(t, h, f), sfx, haptic, now, get hint() { return S.room && S.room.hint ? () => call('hint').then((x) => x.m) : null; }, get reduced() { return REDUCED || S.still; }
+        send: (m) => call('act', { m, k: S.room.key }), name: seatName, color: seatColor, esc, toast, ask, sheet: (t, h, f) => sheet(t, h, f), sfx, haptic, now, chat: openChat, get hint() { return S.room && S.room.hint ? () => call('hint').then((x) => x.m) : null; }, get reduced() { return REDUCED || S.still; }
       });
       paintPlay(S.room);
       const seen = lsJSON(LS.seen) || {}; if (S.room.me >= 0 && S.room.status === 'play' && !seen[r.gid]) { seen[r.gid] = 1; lsSet(LS.seen, JSON.stringify(seen)); showRules(); }
@@ -436,7 +444,8 @@ function showResult(first) {
   closeSheets();
   const rows = r.res.rows.slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat), my = rows.find((x) => x.seat === r.me);
   if (first && my) { sfx(my.rank === 1 ? 'win' : 'turn'); if (my.rank === 1 && FX.celebrate && !REDUCED) try { FX.celebrate({ kind: 'win' }); } catch (e) {} }
-  sheet(my ? (my.rank === 1 ? '1등이에요' : my.rank + '등으로 끝났어요') : '게임 결과', '<ol class="res">' + rows.map((x) => { const s = r.seats[x.seat]; return '<li class="' + (x.seat === r.me ? 'me' : '') + '"><span class="rk">' + x.rank + '</span>' + av(s.name, 32) + '<span class="nm">' + esc(s.name) + bot(s) + '<small>' + x.parts.map((p) => esc(p[0]) + ' ' + p[1]).join(' · ') + '</small></span><b>' + num(x.score) + '점</b></li>'; }).join('') + '</ol><p class="cap" id="rsv"></p><div class="acts cta"><button type="button" class="btn" id="rhome">로비로</button>' + (r.me >= 0 ? '<button type="button" class="btn pri" id="rmore">한 판 더</button>' : '') + '</div>', (el, close) => {
+  const team = (INFO[r.gid] || {}).team;   // 편 게임: 등수 대신 승패
+  sheet(my ? (team ? (my.rank === 1 ? '이겼어요' : '졌어요') : my.rank === 1 ? '1등이에요' : my.rank + '등으로 끝났어요') : '게임 결과', '<ol class="res">' + rows.map((x) => { const s = r.seats[x.seat]; return '<li class="' + (x.seat === r.me ? 'me' : '') + '"><span class="rk">' + (team ? (x.rank === 1 ? '승' : '패') : x.rank) + '</span>' + av(s.name, 32) + '<span class="nm">' + esc(s.name) + bot(s) + '<small>' + x.parts.map((p) => esc(p[0]) + ' ' + p[1]).join(' · ') + '</small></span>' + (team ? '' : '<b>' + num(x.score) + '점</b>') + '</li>'; }).join('') + '</ol><p class="cap" id="rsv"></p><div class="acts cta"><button type="button" class="btn" id="rhome">로비로</button>' + (r.me >= 0 ? '<button type="button" class="btn pri" id="rmore">한 판 더</button>' : '') + '</div>', (el, close) => {
     const hs = r.seats.filter((s) => s && !s.bot).length;
     resultPaint = () => { const n = S.room; if (!n || n.matchId !== r.matchId || n.status !== 'end') return close(); $('#rsv', el).textContent = n.saved === 'retry' ? '기록을 저장하지 못해 다시 시도하고 있어요. 자동으로 이어서 저장해요.' : n.saved === 'ok' ? (hs < 2 ? '내 기록에 저장했어요. 사람이 둘 이상인 판만 순위에 올라가요.' : '기록을 저장했어요. 통합 순위에 바로 올라가요.') : '기록을 저장하고 있어요…'; };
     resultPaint(); $('#rhome', el).onclick = () => { close(); location.hash = '#/'; };
@@ -496,14 +505,27 @@ async function renderMine() {
   let r; try { r = await api('mine'); } catch (e) { const el = $('#mine'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = renderMine; } return; }
   const el = $('#mine'); if (!el || S.route.n !== 'me') return;
   const day = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  el.innerHTML = r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left ? '' : num(g.score) + '점') + '</b></li>').join('') + '</ul>' : '<p class="empty">아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>';
+  el.innerHTML = r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => { const tm = (INFO[g.gid] || {}).team; return '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : tm ? (g.rank === 1 ? '승리' : '패배') : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : tm ? (s.rank === 1 ? '승' : '패') : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left || tm ? '' : num(g.score) + '점') + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>';
   el.insertAdjacentHTML('beforeend', '<p class="cap">티츄 기록은 <a href="' + ROOT + 'tichu/#/me">티츄의 내 전적</a>에서 볼 수 있어요.</p>');
 }
 
 /* ================= 시작 ================= */
-$('#back').onclick = () => { const n = S.route.n; if (n === 'game' || n === 'room') location.hash = '#/'; else location.href = ROOT; };
+/* 게임 중 나가기는 한 번 물음: 화면의 뒤로 단추와 기기 · 브라우저의 뒤로가기 모두. 구경 · 끝난 판 · 대기방은 묻지 않음 */
+const playing = () => S.route.n === 'room' && !!S.room && S.room.status === 'play' && S.room.me >= 0;
+let goOut = false;
+const askOut = (go) => ask('게임 화면에서 나갈까요?\n판은 계속되고, 그동안 내 차례는 자동으로 진행돼요. 놀기 화면의 \'이어서 하기\'로 돌아올 수 있어요', '나가기', () => { goOut = true; go(); });
+$('#back').onclick = () => { const n = S.route.n; if (playing()) askOut(() => location.replace('#/')); else if (n === 'game' || n === 'room') location.hash = '#/'; else location.href = ROOT; };
 $('#btnChat').onclick = openChat; $('#btnMenu').onclick = openMenu;
-addEventListener('hashchange', () => { if (S.route.n !== 'login' && S.route.n !== 'boot') route(); });
+addEventListener('hashchange', () => {
+  const out = goOut; goOut = false; if (S.route.n === 'login' || S.route.n === 'boot') return;
+  if (playing() && !out && !leaving && location.hash !== '#/room/' + S.roomId) {   // 뒤로가기: 주소를 되돌려 놓고, 창이 열려 있으면 창만 닫음
+    history.pushState(null, '', '#/room/' + S.roomId);
+    return $('dialog.bsheet') ? closeSheets() : askOut(() => history.back());
+  }
+  route();
+});
+/* 초대 링크로 바로 들어온 방: 뒤로가기가 사이트 밖으로 나가지 않게 앞에 놀기 화면을 끼워 둠 (브라우저는 한 번 누른 뒤에 넣은 것만 인정) */
+if (/^#\/room\//.test(location.hash)) addEventListener('click', () => { const h = location.hash; if (/^#\/room\//.test(h)) { history.replaceState(null, '', '#/'); history.pushState(null, '', h); } }, { capture: true, once: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (RM) RM.check(); if (LB) LB.check(); });
 addEventListener('online', () => { if (RM) RM.check(); if (LB) LB.check(); });
 function boot() {

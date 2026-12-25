@@ -125,7 +125,7 @@ const back = (type, pal, l, n) => scene(type, pal, 11) + '<span class="rb">' + l
 function mount(root, ctx) {
   const { esc, name, color } = ctx, off = new AbortController(), on = (el, ev, f) => el.addEventListener(ev, f, { signal: off.signal });
   const none = () => ({ h: null, sel: null, got: [], take: null, pay: null });   // 보내기 전에 화면에서만 고른 것: 하이커 · 카드/장소 · 낼 토큰 · 받을 토큰 · 바꾼 값
-  let v = null, key = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false;
+  let v = null, key = '', lit = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false;
   const zone = (c, a = '') => '<div class="' + c + '" ' + a + '></div>', grp = (l) => 'role="group" aria-label="' + l + '"';
   root.innerHTML = '<div class="pk">' + zone('pls', grp('사람들')) + zone('tray', 'role="img"') + zone('cd') + zone('sz') + '<div class="nt">' + NOTE + '</div>' + zone('pks', grp('공원')) + zone('grs', grp('장비')) + zone('tr', grp('트레일')) + '<div class="mine" ' + grp('내 토큰과 카드') + '>' + zone('tks') + zone('grp') + zone('rs') + zone('pick') + '</div>' + zone('ab', grp('할 일') + ' tabindex="-1"') + '</div>';
   const $ = (q) => root.querySelector(q), pk = $('.pk');
@@ -280,12 +280,22 @@ function mount(root, ctx) {
     const [t, b] = todo(); B = b;
     return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button><p>' + t + '</p>' + (b.length ? '<span class="bs">' + b.map((x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>').join('') + '</span>' : '');
   }
+  /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  const ZONES = ['tray', 'cd', 'sz', 'nt', 'pls', 'pks', 'grs', 'tr', 'tks', 'grp', 'rs', 'pick'];
+  function focus() {
+    const l = L(); if (l.goals || lit === key || !Object.keys(l).length) return null;
+    if (l.hikes || l.copy) return ['tr', 'tks']; if (l.fill) return ['pick']; if (l.again) return ['tr'];
+    if (l.discard || l.swap || l.pick) return ['tks'];
+    if ('photo' in l) return [...(l.canteen ? ['cd'] : []), ...(l.photo ? ['tks'] : [])];
+    if (l.reserve || l.give) return ['tks', ...(l.reserve ? ['pks'] : []), ...((l.visit || []).length ? ['rs'] : []), ...(l.gear && !['can', 'pass'].includes(v.ctx) ? ['grs'] : [])];
+    return null;
+  }
   function draw() {
     if (!v) return; const l = L();
     pk.className = 'pk' + (v.me < 0 ? ' watch' : '') + (l.goals ? ' goal' : l.fill ? ' fill' : '') + (my() ? ' go' : '') + (busy ? ' busy' : '');
     put('.tray', tray()); $('.tray').setAttribute('aria-label', '공급처에 남은 토큰 ' + say(v.stock)); put('.cd', cans()); put('.sz', season()); put('.pls', people()); put('.pks', parks()); put('.grs', gears()); put('.tr', trail());
     if (v.me >= 0) { put('.tks', tokens()); put('.grp', groups()); put('.rs', held()); put('.pick', choices()); }
-    put('.ab', bar());
+    put('.ab', bar()); const f = focus(); for (const z of ZONES) $('.' + z).classList.toggle('dz', !!f && !f.includes(z));
   }
 
   /* ---------- 창 ---------- */
@@ -347,6 +357,7 @@ function mount(root, ctx) {
     // 같은 자리를 빨리 두 번 누르면: 고른 것을 풀지 않고, 그새 바뀐 다른 단추도 누르지 않아요
     const o = tap; again = !kb && !!o && e.timeStamp - o.t < 350 && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 16; if (again && (a === 'do' || o.f !== b.dataset.f)) return;
     tap = { f: b.dataset.f, t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (b.closest('.dz')) { lit = key; draw(); }
     if (a === 'do') { const x = B[i]; if (!x) return; if (x.m) return send(x.m); x.f(); draw(); if (kb && !$('.ab').contains(document.activeElement)) $('.ab').focus(); return; }
     if (a === 'site') return tapSite(+id); if (a === 'tok') return tapTok(id); if (a === 'pay') return paySheet();
     if (a === 'can' || a === 'goal') return pick(a, id); if (a === 'cdeck') return pick(a, 0);
