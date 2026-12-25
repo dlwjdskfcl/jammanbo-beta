@@ -189,6 +189,10 @@
 .g-rail .hc em{position:absolute;right:-3px;top:-5px;z-index:2;padding:0 4px;border-radius:var(--radius-mark);background:var(--color-text);color:var(--color-surface);font:700 12px/16px var(--font-sans)}
 @container (max-width:43px){.g-rail .hc{gap:2px;padding-inline:1px}.g-rail .hc b{font-size:15px}.g-rail .hc>.sy{width:9px;height:9px}}
 .g-rail .hc:disabled{cursor:default}
+.g-rail .hc.got{outline:3px solid var(--glow);outline-offset:1px}
+.g-rail .mc[aria-pressed=true]{outline:3px solid var(--color-primary)!important;outline-offset:1px;translate:0 -4px}
+.g-rail .inf .btn{flex:none;min-height:44px}
+.g-rail .inf:has([data-a=take]) p>b{white-space:normal}
 .g-rail .hc[aria-pressed=true]{outline:3px solid var(--color-primary);outline-offset:1px}
 
 /* 끝난 뒤 */
@@ -292,6 +296,8 @@
   .g-rail .inf p>span:only-child{-webkit-line-clamp:3}
   .g-rail .inf p>.do+span{white-space:nowrap}
   .g-rail .inf p{line-height:1.250}
+  .g-rail .inf:has([data-a=take]) p{display:none}
+  .g-rail .inf [data-a=take]{flex:1;min-width:0;padding:0 4px;font-size:14px;line-height:1.25;white-space:normal;word-break:keep-all}
   .g-rail .mini{display:none}
   .g-rail .oc{min-height:60px;grid-template-columns:auto 1fr auto;padding-inline:4px;font-size:12px}
   .g-rail .oc .on{position:static}

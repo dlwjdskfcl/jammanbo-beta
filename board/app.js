@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.1.0';
+const VER = '1.2.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -61,6 +61,9 @@ function sheet(title, html, onMount, onClose) {
   if (onMount) onMount($('.sbd', d), close);
   return close;
 }
+/** 지금 보이는 화면 높이 → --app-h (한 화면 게임 · 창 높이). 두 손가락으로 확대한 동안은 그대로 둠 */
+function fitH() { const vv = window.visualViewport; if ((vv && vv.scale > 1.01) || innerHeight < 100) return; document.documentElement.style.setProperty('--app-h', innerHeight + 'px'); }
+fitH(); addEventListener('resize', fitH); addEventListener('orientationchange', () => setTimeout(fitH, 300)); addEventListener('pageshow', fitH); if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const closeSheets = () => $$('dialog.bsheet').forEach((d) => $('[data-x]', d).click());
 let actx = null;
 function tone(f, t, d, type, vol, f2) {
@@ -220,8 +223,45 @@ function renderHome() {
   head('온라인 보드게임', S.me ? S.me.name : '', true);
   V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2><div class="games">' +
     IDS.concat('tichu').map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') +
-    '</div></section></div>';
+    '</div></section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
+  $$('[data-fb]', V).forEach((b) => { b.onclick = () => openFeedback(b.dataset.fb); });
   paintRooms();
+}
+
+/* ---------- 의견 보내기: 게임 추가 요청 · 버그 제보 · 개선 제안 ----------
+ * 본체의 '익명 건의' 로 들어감(addPost) → 운영진 알림 · 접수/검토중/완료 · 답변을 그대로 씀. 이 서버(board_rt)는 거치지 않음 */
+const FB = {
+  game: { name: '게임 추가 요청', ph: '하고 싶은 게임 이름과 까닭을 적어 주세요', ic: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>' },
+  bug: { name: '버그 제보', ph: '무엇을 했을 때 어떻게 되었는지 적어 주세요', ic: '<path d="M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM9.5 5.5 8 3.500M14.500 5.500 16 3.500M8 11H4M20 11h-4M8 15l-3 2.500M16 15l3 2.500M8 8 5 6M16 8l3-2"/>' },
+  idea: { name: '개선 제안', ph: '바꾸면 좋을 점을 적어 주세요', ic: '<path d="M9 17.500h6M10 20.500h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 3h-5.200c0-1.800-.3-2.500-.9-3z"/>' }
+};
+const fbD = { t: '', g: '', nick: true };   // 쓰던 글: 창을 닫거나 보내기에 실패해도 남음
+function fbInfo(r) {   // 버그를 찾는 데 필요한 것만
+  const app = $('#app').getBoundingClientRect(), vv = window.visualViewport;
+  return ['화면 v' + VER + (ENV === 'prod' ? '' : ' (' + ENV + ')') + (r ? ' · 방 ' + r.id + ' · ' + (r.status === 'play' ? '게임 중' : r.status) : ''),
+    '크기 ' + innerWidth + 'x' + innerHeight + ' · 문서 ' + document.documentElement.clientHeight + ' · 보임 ' + (vv ? Math.round(vv.height) + ' x' + vv.scale.toFixed(2) : '-') + ' · 판 끝 ' + Math.round(app.bottom) + ' · 화면 ' + screen.width + 'x' + screen.height + ' · 글자 ' + parseFloat(getComputedStyle(document.documentElement).fontSize) + (matchMedia('(display-mode: standalone)').matches ? ' · 앱' : ''),
+    navigator.userAgent.slice(0, 180)].join('\n');
+}
+function openFeedback(kind) {
+  const r = S.route.n === 'room' ? S.room : null, info = fbInfo(r); let k = kind, busy = false; if (r) fbD.g = r.gid;
+  sheet('의견 보내기', '<form class="fb"><div class="seg" role="group" aria-label="종류">' + Object.keys(FB).map((x) => '<button type="button" data-v="' + x + '">' + FB[x].name + '</button>').join('') + '</div>' +
+    '<label class="sel" id="fbgl">어느 게임인가요?<select class="inp" id="fbg"><option value="">게임과 상관없음</option>' + IDS.concat('tichu').map((x) => '<option value="' + x + '"' + (x === fbD.g ? ' selected' : '') + '>' + gname(x) + '</option>').join('') + '</select></label>' +
+    '<div class="fld"><label for="fbt">내용</label><textarea class="inp" id="fbt" maxlength="600" required></textarea></div>' +
+    (S.me ? '<label class="chk"><input type="checkbox" id="fbn"' + (fbD.nick ? ' checked' : '') + '> 내 닉네임(' + esc(S.me.name) + ')도 함께 보내기</label>' : '') +
+    '<p class="cap"><span id="fbc"></span>운영진에게 전달돼요. 답변은 잠만보 소통의 ‘익명 건의’에 올라오고, 답변이 공개되면 보낸 글도 함께 보여요.</p><p class="err" role="alert"></p><button type="submit" class="btn pri">보내기</button></form>', (el, close) => {
+    const t = $('#fbt', el), g = $('#fbg', el), n = $('#fbn', el), er = $('.err', el), go = $('[type=submit]', el);
+    const show = () => { $$('.seg button', el).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === k)); t.placeholder = FB[k].ph; $('#fbgl', el).hidden = k === 'game'; $('#fbc', el).textContent = k === 'bug' ? '화면 크기 · 기기 종류' + (r ? ' · 방 번호' : '') + '도 함께 보내요. ' : ''; go.disabled = busy || !t.value.trim(); };
+    t.value = fbD.t; $('.seg', el).onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { k = b.dataset.v; show(); } }; t.oninput = () => { fbD.t = t.value; show(); }; g.onchange = () => { fbD.g = g.value; }; if (n) n.onchange = () => { fbD.nick = n.checked; };
+    $('.fb', el).onsubmit = async (e) => {
+      e.preventDefault(); if (busy || !t.value.trim()) return; busy = true; go.textContent = '보내는 중'; er.textContent = ''; show();
+      const body = '[보드게임 ' + FB[k].name + ']' + (k !== 'game' && g.value ? ' ' + gname(g.value) : '') + (n && n.checked ? '\n보낸 사람: ' + S.me.name : '') + '\n\n' + t.value.trim() + (k === 'bug' ? '\n\n' + info : '');
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000); let j = null;
+      try { j = await (await fetch(CFG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'addPost', args: ['건의', '', body.slice(0, 1000), ''], slim: 1, env: ENV !== 'prod' ? 'beta' : undefined }), signal: ac.signal })).json(); } catch (x) {} finally { clearTimeout(tm); }
+      if (j && j.ok) { fbD.t = ''; close(); toast('보냈어요. 운영진이 확인할게요.'); return; }
+      busy = false; go.textContent = '다시 보내기'; er.textContent = j ? j.e || '보내지 못했어요.' : '보냈는지 확인하지 못했어요. 연결을 확인하고 다시 보내 주세요.'; show();
+    };
+    show();
+  });
 }
 function paintRooms() {
   const el = $('#rooms'); if (!el) return;
@@ -369,8 +409,13 @@ function paintStatus(r) {
   else if (r.me < 0 && r.status === 'play') t = '구경 중 · ' + t;
   el.className = 'status' + (mine && !(st && st.afk) ? ' my' : ''); const tx = $('#stx'); if (tx.textContent !== t) tx.textContent = t;
   const sb = $('#sbt'); if (sb.innerHTML !== b) { sb.innerHTML = b; const x = $('button', sb); if (x) x.onclick = () => { const a = x.dataset.a; if (a === 'res') showResult(); else { x.disabled = true; call(a).catch(() => { x.disabled = false; }); } }; }
-  const k = mine && r.status === 'play' ? r.matchId + r.key : ''; if (k && k !== turnKey && !(st && st.afk)) { sfx('turn'); haptic('turn'); } turnKey = k;
+  const k = mine && r.status === 'play' ? r.matchId + r.key : ''; if (k && k !== turnKey && !(st && st.afk)) { sfx('turn'); haptic('turn'); if (!turnKey) turnPop(); } turnKey = k; if (!k && $('.tpop')) $('.tpop').remove();
   document.title = (mine ? '● 내 차례 · ' : '') + gname(r.gid); tick();
+}
+/** 남의 차례에서 내 차례로 막 바뀐 때: 게임판 가운데에 1초쯤 크게 (움직임 줄이기면 안 띄움. 위 줄과 테두리는 늘 있음) */
+function turnPop() {
+  const p = $('.play'); if (!p || REDUCED) return; $$('.tpop', p).forEach((x) => x.remove());
+  const d = document.createElement('div'); d.className = 'tpop'; d.setAttribute('aria-hidden', 'true'); d.textContent = '내 차례예요'; d.onanimationend = () => d.remove(); p.appendChild(d);
 }
 function tick() {
   const c = $('#cnt'), r = S.room; if (!c || !r) return;
@@ -412,10 +457,10 @@ function openMenu() {
   const r = S.room; if (!r) return;
   const alone = r.solo || r.seats.filter((s) => s && !s.bot).length < 2;   // 혼자면 그만둘 때 방이 닫히고 기록이 안 남음
   const it = (id, t, c) => '<button type="button" class="mi" id="' + id + '">' + t + (c ? '<small>' + c + '</small>' : '') + '</button>';
-  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
+  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m8', '의견 보내기', '버그 제보 · 개선 제안 · 게임 추가 요청') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
     it('m5', '로비로', r.status === 'play' && r.me >= 0 ? '자리는 그대로 두고, 차례 시간이 끝나면 자동으로 진행해요' : '') + (r.status === 'play' && r.me >= 0 ? it('m6', '게임 그만두기', alone ? '' : 'AI가 자리를 이어받고, 이 판은 0점으로 남아요') : '') + (r.admin && !r.solo ? it('m7', '방 닫기 (운영진)') : '') + '</div><p class="cap mver">잠만보 · 화면 v' + VER + '</p>', (el, close) => {
     const on = (id, f) => { const b = $('#' + id, el); if (b) b.onclick = () => { close(); f(); }; };
-    on('m1', showRules); on('m2', () => { S.mute = !S.mute; lsSet(LS.mute, S.mute ? '1' : null); toast(S.mute ? '소리를 껐어요' : '소리를 켰어요'); sfx('chip'); });
+    on('m1', showRules); on('m8', () => openFeedback('bug')); on('m2', () => { S.mute = !S.mute; lsSet(LS.mute, S.mute ? '1' : null); toast(S.mute ? '소리를 껐어요' : '소리를 켰어요'); sfx('chip'); });
     on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m5', () => { location.hash = '#/'; });
     on('m6', () => ask(alone ? '게임을 그만둘까요?\n지금까지 한 내용은 남지 않아요' : '게임을 그만둘까요?\nAI가 자리를 이어받고, 이 판은 0점으로 기록돼요', '그만두기', () => call('leave').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));
     on('m7', () => ask('이 방을 닫을까요?\n진행 중인 판은 기록되지 않고 모두 나가게 돼요', '방 닫기', () => call('close').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));

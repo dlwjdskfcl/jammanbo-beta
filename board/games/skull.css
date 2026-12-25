@@ -9,7 +9,7 @@
 .g-skull :focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px #10151B}
 
 /* 틀. --hh 손패 카드 높이. 세로: 위에서 아래로 한 줄 · 가로: 왼쪽 참가자, 오른쪽 탁자와 손패 */
-.g-skull .w{position:absolute;inset:0 0 env(safe-area-inset-bottom);display:grid;gap:4px;padding:0 6px 4px;--hh:clamp(80px,19cqh,190px);--up:13px;
+.g-skull .w{position:absolute;inset:0;display:grid;gap:4px;padding:0 6px 4px;--hh:clamp(80px,19cqh,190px);--up:13px;
   grid-template:"mt" 44px "ps" auto "tb" minmax(0,1fr) "ac" auto "hd" auto/minmax(0,1fr)}
 .g-skull .mt{grid-area:mt;display:flex;align-items:center;gap:4px;min-width:0}
 .g-skull .mt p{flex:1;min-width:0;font-size:12px;line-height:16px;color:var(--dim)}
@@ -90,6 +90,8 @@
 .g-skull .ac{grid-area:ac;display:flex;align-items:center;gap:6px;min-height:48px;min-width:0;padding-left:4px}
 .g-skull .ac p{flex:1;min-width:0;font-size:14px;line-height:19px}
 .g-skull .ac .bad{color:var(--bad);font-weight:600}
+/* 내 차례: 할 일 줄을 금색으로 채우고, 낼 수 있는 카드에 금색 테 */
+.g-skull .go .ac{padding:0 2px 0 8px;border-radius:var(--radius-control);background:var(--gold);color:var(--ink);--bad:#8A1408}
 .g-skull .ac .btn{flex:none;min-width:76px;min-height:46px;padding:0 14px}
 .g-skull .ac .btn.pri:not(:disabled){box-shadow:0 0 0 2px var(--cream)}
 .g-skull .ac [data-busy]{position:relative}
@@ -102,7 +104,8 @@
 .g-skull .hc{--cw:min(var(--hh)/1.42,max(52px,100cqw - (var(--all) - 1)*32px));position:relative;z-index:0;flex:none;width:min(var(--cw) + 6px,(100cqw - var(--cw))/var(--j));padding:0;border:0;background:none;text-align:left}
 .g-skull .hc:last-child{width:var(--cw)}
 .g-skull .hc[aria-pressed=true]{transform:translateY(calc(-1*var(--up)))}
-.g-skull .hc[aria-pressed=true] .c{outline:3px solid var(--gold);outline-offset:-1px}
+.g-skull .go .hc:not(.no) .c{outline:2px solid var(--gold);outline-offset:-1px}
+.g-skull .hc[aria-pressed=true] .c{outline:4px solid var(--gold)!important;outline-offset:-1px}
 .g-skull .hc.no .c{filter:brightness(.5) saturate(.6)}
 .g-skull .hc:focus-visible{z-index:1;outline:0;box-shadow:none}
 .g-skull .hc:focus-visible .c{outline:3px solid #fff;outline-offset:2px}

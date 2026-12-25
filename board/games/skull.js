@@ -217,7 +217,7 @@ function mount(root, ctx) {
     if (!v.hand.length || v.phase !== 'play') return say(goal(me)[2]);
     const reason = pick !== null && my && v.legal.why[pick];
     if (reason) return say(`${name}${esc(reason)}.`, true) + btn('내기', false);
-    if (pick === null) return say((my ? '낼 카드를 골라 주세요. ' : '') + goal(me)[2]) + btn('내기', false);
+    if (pick === null) return say(my ? '<b>내 차례예요.</b> 낼 카드를 골라 주세요.' : goal(me)[2]) + btn('내기', false);
     const modes = my && v.legal.modes[pick];
     if (modes) return about() + modes.map(m => btn(m === 'pirate' ? '해적으로' : '탈출로', true, ` data-as="${m}"`, '')).join('');
     return about() + btn('내기', my);
@@ -236,7 +236,7 @@ function mount(root, ctx) {
   function paint() {
     const f = document.activeElement, had = f && f !== root && root.contains(f), key = had && KEYS.filter(k => k in f.dataset).map(k => `[data-${k}="${f.dataset[k]}"]`).join('');
     const end = v.phase === 'round' || v.phase === 'over', ask = v.phase === 'power' && mine(), swap = ask && v.ask.p === 'swap', seats = v.n + (v.ghost ? 1 : 0);
-    w.className = `w${seats > 4 ? ' many' : ''}${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${swap ? ' swap' : ''}`; w.style.setProperty('--n', seats); w.style.setProperty('--pc', seats < 5 ? seats : Math.ceil(seats / 2));
+    w.className = `w${seats > 4 ? ' many' : ''}${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${swap ? ' swap' : ''}${mine() && !end ? ' go' : ''}`; w.style.setProperty('--n', seats); w.style.setProperty('--pc', seats < 5 ? seats : Math.ceil(seats / 2));
     put(mt, meta()); put(ps, end ? '' : players());
     put(tb, end ? roundTable() : (v.phase === 'bid' ? bidPanel() : ask ? powerPanel() : trick()) + strength());
     put(ac, end ? '' : action()); put(hd, end || swap ? '' : hand());
