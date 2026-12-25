@@ -1,0 +1,255 @@
+/* 팔도 기차여행 게임판. 바깥 화면(단추 · 글자)은 glass.css 토큰, 지도와 카드 색만 여기서 정함 */
+.g-rail,.g-rail-sheet{--sea:#D5E3EC;--land:#F6F3EA;--shore:#A9BAC5;--edge:#3C434D;--pin:#B01E63;--glow:#F5B301}
+@media (prefers-color-scheme:dark){.g-rail,.g-rail-sheet{--sea:#13222D;--land:#2A3036;--shore:#4A5862;--edge:#D3D9E0;--pin:#FF9CC6;--glow:#FFC93C}}
+/* 카드 색: 밝은 · 어두운 화면이 같음. --kc 면, --ki 그 위의 그림과 글자 (모두 4.5:1 이상) */
+:is(.g-rail,.g-rail-sheet) .k0{--kc:#C43434;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .k1{--kc:#F08A24;--ki:#231300}
+:is(.g-rail,.g-rail-sheet) .k2{--kc:#F6D33C;--ki:#2A2100}
+:is(.g-rail,.g-rail-sheet) .k3{--kc:#227A41;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .k4{--kc:#2468BE;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .k5{--kc:#7A45B5;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .k6{--kc:#23272E;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .k7{--kc:#FFFFFF;--ki:#23272E}
+:is(.g-rail,.g-rail-sheet) .k8{--kc:#F3DDE4;--ki:#6B1238}
+:is(.g-rail,.g-rail-sheet) .kg{--kc:#A3A9B2;--ki:#14181D}
+:is(.g-rail,.g-rail-sheet) .ks{--kc:#4F7389;--ki:#fff}
+:is(.g-rail,.g-rail-sheet) .ic{width:20px;height:20px;flex:none;fill:currentColor;stroke:none}
+:is(.g-rail,.g-rail-sheet) i{font-style:normal}
+:is(.g-rail,.g-rail-sheet) .kc{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:var(--radius-mark);background:var(--kc);color:var(--ki);box-shadow:inset 0 0 0 1px var(--color-border-strong)}
+:is(.g-rail,.g-rail-sheet) .kc .ic{width:16px;height:16px}
+:is(.g-rail,.g-rail-sheet) .no{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font:700 12px/1 var(--font-sans)}
+:is(.g-rail,.g-rail-sheet) .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.g-rail,.g-rail-sheet) small{color:var(--color-text-muted)}
+
+/* 배치 — 폰 세로: 사람들 / 지도(남는 높이) / 손패 / 할 일 */
+.g-rail{position:relative;display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.g-rail .side{display:contents}
+.g-rail .pl{order:-1}
+.g-rail .lb{order:-1}
+.g-rail .mapb{position:relative;flex:1 1 320px;min-height:320px;border-radius:var(--radius-card);overflow:hidden;background:var(--sea);border:1px solid var(--color-border)}
+.g-rail.is-over .mapb{flex-basis:440px}
+.g-rail .mapb{scroll-margin-top:calc(112px + env(safe-area-inset-top))}
+.g-rail .lg{display:none}
+
+/* 지도 */
+.g-rail .mv{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.g-rail .mv:active{cursor:grabbing}
+.g-rail .mv:focus-visible{outline-offset:-3px}
+.g-rail .ld{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;font-size:var(--text-caption);line-height:var(--leading-caption)}
+.g-rail .old{background:var(--color-surface)}
+.g-rail .map{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
+.g-rail .land{fill:var(--land);stroke:var(--shore);stroke-width:calc(1px*var(--ik,1))}
+.g-rail .fx{transform:translate(var(--x),var(--y)) scale(var(--ik,1))}
+.g-rail :is(.hs,.us) path{fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
+.g-rail .hs .last{stroke:var(--glow);stroke-width:calc(24px + 10px*var(--ik,1))}
+.g-rail .hs .path{stroke:var(--color-text);stroke-width:calc(24px + 8px*var(--ik,1))}
+.g-rail .hs .ok{stroke:var(--color-primary);stroke-width:calc(20px + 6px*var(--ik,1))}
+.g-rail .us .ok{stroke:var(--land);stroke-width:calc(20px + 2.5px*var(--ik,1))}
+.g-rail .hs .pick{stroke:var(--color-text);stroke-width:calc(20px + 9px*var(--ik,1))}
+.g-rail .us .own{stroke:var(--sc);stroke-width:calc(20px + 2px*var(--ik,1))}
+.g-rail .rs rect{fill:var(--kc);stroke:var(--edge);stroke-width:calc(1px*var(--ik,1))}
+.g-rail .rs use{display:none;color:var(--ki)}
+.g-rail .near .rs use{display:inline}
+.g-rail .rs .own rect{fill:var(--sc);stroke:#fff}
+.g-rail .rs .own use,.g-rail .gs .own{display:none!important}
+.g-rail :is(.rs,.gs) .shut{opacity:.28}
+.g-rail .gs circle{fill:var(--kc);stroke:var(--edge);stroke-width:1}
+.g-rail .tiny .gs .fx{transform:translate(var(--x),var(--y)) scale(calc(var(--ik,1)*.75))}   /* 아주 작게 볼 때는 표시도 작게 */
+.g-rail .gs use{color:var(--ki)}
+.g-rail .near .gs{display:none}
+.g-rail .cs circle{fill:var(--color-surface);stroke:var(--color-text);stroke-width:2}
+.g-rail .cs text{fill:var(--color-text);font:600 12px/1 var(--font-sans);paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round}
+.g-rail .mid .cs text{font-size:14px}
+.g-rail .cs .pin circle{r:5px;stroke:var(--pin);stroke-width:3}
+.g-rail .cs .hot circle{r:7px;fill:var(--pin);stroke:var(--color-surface)}
+.g-rail .cs .hot text{font-weight:700;fill:var(--pin)}
+.g-rail .cs .no text{display:none}
+.g-rail .cs .no{background:none}
+.g-rail .ts path{fill:none;stroke:var(--pin);stroke-width:calc(2px*var(--ik,1));stroke-dasharray:calc(3px*var(--ik,1)) calc(5px*var(--ik,1));stroke-linecap:round}
+.g-rail .ts .on path{stroke-width:calc(3px*var(--ik,1));stroke-dasharray:calc(9px*var(--ik,1)) calc(6px*var(--ik,1))}
+.g-rail .ts circle{fill:var(--color-surface);stroke:var(--pin);stroke-width:2}
+.g-rail .ts text{fill:var(--pin);font:700 12px/1 var(--font-sans)}
+.g-rail .ts .on circle{fill:var(--pin)}
+.g-rail .ts .on text{fill:var(--color-surface)}
+.g-rail .bs circle{fill:var(--sc);stroke:#fff;stroke-width:1.5}
+.g-rail .bs .last circle{r:10px;stroke:var(--color-text);stroke-width:2.5}   /* 방금 놓인 노선: 노란 띠에 더해 굵은 테 */
+.g-rail .bs text{fill:#fff;font:700 12px/1 var(--font-sans)}
+.g-rail .mb{position:absolute;right:4px;top:4px;display:grid;gap:4px}
+.g-rail .mb button{display:grid;place-items:center;min-width:48px;min-height:48px;padding:0 4px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font:600 var(--text-caption)/1 var(--font-sans);transition:background-color var(--motion-fast) var(--ease-standard)}
+.g-rail .mb .lc{font:600 var(--text-tab)/1 var(--font-sans);color:var(--color-primary-text);margin-top:-8px}
+.g-rail .mb button:disabled{color:var(--color-text-muted);background:var(--color-surface-alt);cursor:default}
+.g-rail .mb button:not(:disabled):active{background:var(--color-border)}
+
+/* 사람들 */
+.g-rail .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(4.5rem,1fr);gap:4px;overflow-x:auto;scrollbar-width:none}   /* 글자를 크게 쓰면 이 줄 안에서만 옆으로 밀림 */
+.g-rail .pl li{position:relative;min-width:0;padding:4px 6px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);font-size:var(--text-caption);line-height:1.43}
+.g-rail .pl .turn{border-color:var(--color-primary);box-shadow:inset 0 0 0 1px var(--color-primary);background:var(--color-primary-soft)}
+.g-rail .nl{display:flex;align-items:center;gap:4px}
+.g-rail .nl .no{width:16px;height:16px}
+.g-rail .nl b{min-width:0;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-rail .me .nl b{font-weight:700}
+.g-rail .st{display:grid;grid-template-columns:1fr auto;font-variant-numeric:tabular-nums}
+.g-rail .n5{grid-auto-columns:minmax(4.05rem,1fr)}
+.g-rail .n5 li{padding-inline:4px}
+.g-rail .n5 .st .ic{width:11px;height:11px}
+.g-rail .n5 .st i{gap:1px}
+@media (max-width:999.98px){.g-rail .n5 .pt{display:none}.g-rail .n5 .nl b{text-overflow:clip}}
+.g-rail .n2 .st{display:flex;gap:8px}
+.g-rail .st b{font-weight:700}
+.g-rail .st i{display:flex;align-items:center;gap:2px}
+.g-rail .st .ic{width:12px;height:12px;opacity:.8}
+.g-rail .lb{padding:4px 12px;border-radius:var(--radius-control);background:var(--color-warning-soft);color:var(--color-warning-text);font-size:var(--text-caption);line-height:var(--leading-caption)}
+
+/* 손패 */
+.g-rail .hand{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.g-rail .hand li{position:relative;display:grid;justify-items:center;align-content:center;min-height:48px;border-radius:var(--radius-mark);background:var(--kc);color:var(--ki);box-shadow:inset 0 0 0 1px var(--color-border-strong);font-size:var(--text-label);line-height:1.25;font-variant-numeric:tabular-nums}
+.g-rail .hand .nil{background:none;color:var(--color-text-muted);box-shadow:inset 0 0 0 1px var(--color-border)}
+.g-rail .hand .nil b{font-weight:400}
+.g-rail .hn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* 넓은 창에서만 보임 */
+.g-rail .hand em,.g-rail .mc em{position:absolute;top:-9px;right:-3px;padding:0 4px;border-radius:var(--radius-mark);background:var(--color-text);color:var(--color-surface);font:700 12px/16px var(--font-sans)}
+
+/* 할 일 */
+.g-rail .dock{display:grid;gap:8px;align-content:start}
+.g-rail .pr{display:grid;min-height:42px;font-size:var(--text-caption);line-height:1.5}
+.g-rail .pr small{line-height:1.5;overflow-wrap:anywhere}
+.g-rail .mk{display:grid;grid-template-columns:repeat(6,minmax(2.8rem,1fr));gap:6px;overflow-x:auto;scrollbar-width:none;margin:-12px -3px -3px;padding:12px 3px 3px}
+.g-rail .mc{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:56px;padding:0;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--kc,var(--color-surface));color:var(--ki,var(--color-text));font:600 var(--text-caption)/1.3 var(--font-sans);transition:transform var(--motion-fast) var(--ease-standard),opacity var(--motion-fast) var(--ease-standard)}
+.g-rail .mc:disabled{cursor:default;border-color:transparent;opacity:.7}   /* 지금은 못 가져감 */
+.g-rail .mc[aria-disabled]{opacity:.45}
+.g-rail .mc:not(:disabled,[aria-disabled]):active{transform:translateY(2px)}
+.g-rail .mc.none{border-style:dashed;color:var(--color-text-muted);background:none;font-weight:400}
+.g-rail .deck{background:var(--color-surface)}
+.g-rail .deck:disabled{background:var(--color-surface-alt);color:var(--color-text-muted)}
+.g-rail .deck span{font-weight:400}
+.g-rail .sent{opacity:.6}
+.g-rail .tk{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.g-rail .tk .btn{flex:none;padding-inline:12px;font-size:var(--text-caption)!important}
+.g-rail .tl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-3px;padding:3px}
+.g-rail .tc{flex:none;display:flex;align-items:center;gap:4px;min-height:48px;padding:0 8px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font-size:var(--text-caption);white-space:nowrap}
+.g-rail .tc .ic{width:16px;height:16px}
+.g-rail .tc.done{background:var(--color-success-soft);color:var(--color-success-text)}
+.g-rail .tc[aria-pressed=true]{border-color:var(--pin);box-shadow:inset 0 0 0 1px var(--pin)}
+
+/* 고른 노선 */
+.g-rail :is(.sel,.off){display:grid;gap:8px;align-content:start;min-width:0}
+.g-rail :is(.sel,.off)[hidden]{display:none}
+.g-rail .sh{display:flex;align-items:center;gap:8px;min-height:44px}
+.g-rail .sh h3{flex:1;min-width:0;outline-offset:4px}
+.g-rail .sh .ibtn{width:44px;height:44px;margin:0}
+.g-rail .sh .ibtn:active{background:var(--color-border)}
+:is(.g-rail,.g-rail-sheet) .ri{flex:1;min-width:0;display:grid;font-size:var(--text-caption);line-height:1.43}
+:is(.g-rail,.g-rail-sheet) .ri small{line-height:1.43;font-weight:400}
+.g-rail .ways{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-3px;padding:3px}
+:is(.g-rail,.g-rail-sheet) .opt{display:flex;align-items:center;gap:8px;min-height:48px;padding:3px 10px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font-size:var(--text-caption);line-height:1.43;text-align:left}
+.g-rail .ways .opt{flex:none;gap:6px;white-space:nowrap}
+.g-rail .ways .opt em{font-style:normal;color:var(--color-text-muted)}
+.g-rail .opt[aria-pressed=true]{background:var(--color-primary-soft);border-color:var(--color-primary);color:var(--color-primary-text);font-weight:700;box-shadow:inset 0 0 0 1px var(--color-primary)}
+:is(.g-rail,.g-rail-sheet) .opt:active{background:var(--color-border)}
+.g-rail .opt.ok{border-color:var(--color-primary);box-shadow:inset 0 0 0 1px var(--color-primary)}
+.g-rail .yes{color:var(--color-primary-text)}
+.g-rail .cl{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:46%;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-3px;padding:3px}
+.g-rail .big{width:100%}
+.g-rail .note{font-size:var(--text-caption);line-height:var(--leading-caption)}
+
+/* 목적지 고르기 */
+.g-rail .ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g-rail .oc{position:relative;display:grid;justify-items:center;align-content:center;min-height:92px;padding:8px 4px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font-size:var(--text-label);line-height:1.375}
+.g-rail .oc .on{position:absolute;left:6px;top:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid var(--pin);color:var(--pin);font:700 12px/1 var(--font-sans)}
+.g-rail .oc .on .ic{width:12px;height:12px}
+.g-rail .oc b{font-size:var(--text-caption)}
+.g-rail .oc small{line-height:16px;font-size:12px}
+.g-rail .oc:active{background:var(--color-border)}
+.g-rail .oc[aria-pressed=true]{border-color:var(--pin);box-shadow:inset 0 0 0 1px var(--pin)}
+.g-rail .oc[aria-pressed=true] .on{background:var(--pin);color:var(--color-surface)}
+
+/* 끝난 뒤 */
+.g-rail .fin{padding-top:8px}
+.g-rail .fin>ol{display:grid;gap:8px;margin-top:8px}
+.g-rail .fin>ol>li{display:grid;gap:8px;padding:12px;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);font-size:var(--text-caption);line-height:var(--leading-caption)}
+.g-rail .fin .me{background:var(--color-primary-soft)}
+.g-rail .fh{display:flex;align-items:center;gap:8px;font-size:var(--text-label)}
+.g-rail .fh b{overflow-wrap:anywhere}
+.g-rail .fh .num{margin-left:auto;white-space:nowrap}
+.g-rail .fin ul{display:flex;flex-wrap:wrap;gap:4px 12px}
+.g-rail .fin ul li{display:flex;align-items:center;gap:4px;color:var(--color-danger-text)}
+.g-rail .fin ul .done{color:var(--color-success-text)}
+.g-rail .fin ul .ic{width:14px;height:14px}
+.g-rail .nw{white-space:nowrap}
+.g-rail .fin .btn{justify-self:start}
+
+/* 창 안 */
+.g-rail-sheet{display:grid;gap:12px}
+.g-rail-sheet .sl{display:grid;gap:6px;font:600 var(--text-caption)/var(--leading-caption) var(--font-sans)}
+.g-rail-sheet select{font-weight:400}
+.g-rail-sheet .rl{display:grid;gap:8px;min-height:40dvh;align-content:start}
+.g-rail-sheet .opt{width:100%}
+.g-rail-sheet .ri .can{color:var(--color-primary-text);font-weight:600}
+.g-rail-sheet .tw{overflow-x:auto}
+.g-rail-sheet .tbl :is(th,td){padding:8px 6px}
+.g-rail-sheet td:first-child{overflow-wrap:anywhere;min-width:88px}
+.g-rail-sheet .ll{display:grid;gap:8px;font-size:var(--text-caption);line-height:var(--leading-caption)}
+
+@media (hover:hover){
+  .g-rail .mb button:not(:disabled):hover,:is(.g-rail,.g-rail-sheet) .opt:not([aria-pressed=true]):hover,.g-rail .oc:hover,.g-rail .tc:not(.done):hover,.g-rail .deck:not(:disabled):hover{background:var(--color-surface-alt)}
+  .g-rail .mc:not(:disabled,[aria-disabled]):hover{outline:2px solid var(--color-primary);outline-offset:1px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .g-rail .mc.new{animation:rail-in var(--motion-base) var(--ease-standard)}
+  .g-rail .hs .last{animation:rail-last var(--motion-slow) var(--ease-standard)}
+}
+@keyframes rail-in{from{opacity:0;transform:translateY(-6px)}}
+@keyframes rail-last{from{stroke-width:calc(24px + 34px*var(--ik,1));opacity:.2}}
+
+/* 폰 세로: 노선을 고르면 가져올 카드 · 목적지 줄 자리에 바꿔 보여 줌 */
+@media (max-width:839.98px) and (orientation:portrait),(max-width:599.98px){
+  .g-rail:is(.is-sel,.is-off) .dock{display:none}
+  .g-rail .sel{min-height:162px}
+}
+@media (max-width:599.98px) and (max-height:740px){   /* 주소창이 보이는 폰: 줄을 조금씩 낮춤 */
+  .g-rail{gap:6px}
+  .g-rail .dock{gap:6px}
+  .g-rail .hand li{min-height:44px}
+  .g-rail .mc{min-height:50px}
+  .g-rail .sel{min-height:152px}
+  .g-rail:not(.is-over) .mapb{flex-basis:240px;min-height:clamp(264px,100dvh - 374px,300px)}
+  .g-rail.is-off .mapb{min-height:clamp(264px,100dvh - 402px,320px);flex-basis:264px}
+  .g-rail:is(.is-off,.is-sel) .hand{order:1}   /* 고를 것과 단추가 첫 화면에 들어오게 손패를 그 아래로 */
+  .g-rail .oc{min-height:76px;padding:4px}
+}
+/* 두 칸: 넓은 창 · 가로로 눕힌 폰 */
+@media (min-width:840px),(min-width:600px) and (orientation:landscape){
+  .g-rail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);gap:16px;min-height:0;align-items:start}
+  .g-rail .side{display:grid;gap:16px;min-width:0}
+  .g-rail .mapb{position:sticky;top:116px;height:calc(100dvh - 180px);min-height:420px}
+  .g-rail .pl,.g-rail .lb{order:0}
+  .g-rail.is-off .dock{display:none}
+  .g-rail .sel{order:0}
+  .g-rail .lg{display:block;border-top:1px solid var(--color-border);padding-top:16px}
+  .g-rail .lg ol{display:grid;gap:4px;margin-top:8px;font-size:var(--text-caption);line-height:var(--leading-caption);color:var(--color-text-muted)}
+  .g-rail .hand li{min-height:56px}
+  .g-rail .mc{min-height:72px}
+  .g-rail .tl{flex-wrap:wrap}
+}
+@media (min-width:600px) and (max-height:480px) and (orientation:landscape){
+  .g-rail{gap:8px;grid-template-columns:minmax(0,1fr) minmax(330px,1fr)}
+  .g-rail .side{gap:8px}
+  .g-rail .mapb{top:52px;height:calc(100dvh - 60px);min-height:0}
+  .g-rail .hand li{min-height:44px}
+  .g-rail .mc{min-height:52px}
+  .g-rail .tl{flex-wrap:nowrap}
+  .g-rail.is-sel .dock{display:none}
+  .g-rail .oc{min-height:80px;padding:4px}
+  .g-rail .off .pr{min-height:0}
+  .g-rail .off .pr small{display:none}
+}
+@media (min-width:840px) and (min-height:480.02px){   /* 넓은 창: 옆으로 밀지 않고 여러 줄로 */
+  .g-rail .ways{flex-wrap:wrap;max-height:166px;overflow-y:auto}   /* 내는 법이 많아도 놓기 단추가 멀어지지 않게 */
+  .g-rail .cl{grid-auto-flow:row;grid-template:none/1fr 1fr}
+  .g-rail .hn{position:static;width:auto;height:auto;clip-path:none;font-size:var(--text-caption);line-height:1.3}
+  .g-rail .hand li{min-height:68px}
+}
+@media (pointer:fine){.g-rail :is(.ways,.cl,.tl,.mk,.pl){scrollbar-width:thin}}
+@media (pointer:fine) and (min-width:840px){
+  .g-rail .mb button{min-width:40px;min-height:40px}
+  .g-rail .tc,:is(.g-rail,.g-rail-sheet) .opt{min-height:40px}
+}

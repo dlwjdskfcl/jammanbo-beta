@@ -1,4 +1,5 @@
 /* 잠만보 서비스 워커 v3.9 — 재방문을 빠르게 (안전하게)
+ * - v3.10: 온라인 보드게임(board/) 추가 → SKIP_DIRS
  * - v3.9: 숫자야구(baseball/) 추가 → SKIP_DIRS
  * - v3.8: 벨라리아 아이소(iso/, 테스트 전용 프로토타입) 추가 → SKIP_DIRS
  * - v3.7: 벨라리아 연대기(classic/, 테스트 전용 프로토타입) 추가 → SKIP_DIRS
@@ -25,9 +26,9 @@
  * - Apps Script·카카오(다른 출처)와 로그인 복귀(?code=…)·초기화(?reset)는 건드리지 않음
  */
 var SCOPE = new URL(self.registration.scope).pathname;   // '/jammanbo/' 또는 '/jammanbo-beta/'
-var CACHE = 'jmb-static-v3.9:' + SCOPE;
+var CACHE = 'jmb-static-v3.10:' + SCOPE;
 // 미니게임 등 따로 동작하는 하위 폴더 (앱 첫 화면으로 바꿔치기하지 않음). 새 게임을 만들면 여기에 '폴더이름/' 추가
-var SKIP_DIRS = ['quiz/', 'tichu/', 'roulette/', 'map/', 'timer/', 'sound/', 'escape/', 'aging/', 'semantle/', 'kodle/', 'arcade/', 'mighty/', 'bingo/', 'jumprope/', 'rogue/', 'party/', 'toolbox/', 'stack/', 'mafia/', 'forest/', 'dex/', 'classic/', 'iso/', 'baseball/'];
+var SKIP_DIRS = ['quiz/', 'tichu/', 'roulette/', 'map/', 'timer/', 'sound/', 'escape/', 'aging/', 'semantle/', 'kodle/', 'arcade/', 'mighty/', 'bingo/', 'jumprope/', 'rogue/', 'party/', 'toolbox/', 'stack/', 'mafia/', 'forest/', 'dex/', 'classic/', 'iso/', 'baseball/', 'board/'];
 // 이 범위의 옛 캐시인지: 'jmb-static-…:범위' 형식이거나, 범위 표시가 없던 예전 이름(운영에서만 쓰던 것)
 function isMineOld(k) {
   if (k === CACHE || k.indexOf('jmb-static-') !== 0) return false;

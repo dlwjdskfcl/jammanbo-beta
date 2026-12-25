@@ -13,6 +13,7 @@ window.JMB_GAME_LIST = function (ROOT) {
   var P = {
     arcade: '<circle cx="12" cy="6.5" r="2.5"/><path d="M12 9v6"/><rect x="5" y="15" width="14" height="5" rx="2"/>',
     tichu: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>',
+    board: '<path d="M12 3.5a3 3 0 0 1 2.6 4.5c2.6.5 5.4 1.8 5.4 3.4 0 1.3-1.8 1.6-3.6 1.6l2.6 6.5H14L12 16l-2 3.5H5l2.6-6.5C5.8 13 4 12.7 4 11.4 4 9.8 6.8 8.5 9.4 8A3 3 0 0 1 12 3.5z"/>',
     mighty: '<path d="M12 3c3 3.5 7 5.8 7 9.6a3.6 3.6 0 0 1-6.2 2.5c.1 1.8.7 3.1 1.7 4.4H9.5c1-1.3 1.6-2.6 1.7-4.4A3.6 3.6 0 0 1 5 12.6C5 8.8 9 6.5 12 3z"/>',
     semantle: '<path d="M4.5 7h6v10.5M13.5 7h6v10.5"/>',
     kodle: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -36,6 +37,7 @@ window.JMB_GAME_LIST = function (ROOT) {
     // 오락실: 모든 미니게임 · 내 기록 · 모임 랭킹을 한 화면에 (hub: 게임이 아니라 모아 보는 곳)
     { id: 'arcade', hub: true, beta: true, href: ROOT + 'arcade/?reset', emoji: '🕹️', name: '오락실', desc: '미니게임 전체 · 내 기록 · 이번 주 모임 랭킹', bg: 'linear-gradient(135deg,#edf1ff,#dbe4ff)', bgDark: 'linear-gradient(135deg,#1f2747,#27325c)' },
     { id: 'tichu', cat: 'card', href: ROOT + 'tichu/?reset', emoji: '🃏', name: '티츄', desc: '2 대 2 카드게임 · AI 연습', bg: 'linear-gradient(135deg,#fff4e6,#ffe8cc)', bgDark: 'linear-gradient(135deg,#3a2a12,#4a3315)' },
+    { id: 'board', cat: 'card', beta: true, isNew: '2027-01-31', href: ROOT + 'board/?reset', emoji: '♟️', name: '온라인 보드게임', desc: '카드 · 기차 · 공원 · 우주 4종 · AI 연습 · 통합 순위', bg: 'linear-gradient(135deg,#e6fcf5,#c3fae8)', bgDark: 'linear-gradient(135deg,#0f2f27,#134235)' },
     { id: 'mighty', cat: 'card', isNew: '2026-12-31', href: ROOT + 'mighty/?reset', emoji: '♠️', name: '마이티', desc: '5인 트릭테이킹 · AI 4명과 연습', bg: 'linear-gradient(135deg,#e7f5ff,#d0ebff)', bgDark: 'linear-gradient(135deg,#12283d,#173450)' },
     { id: 'semantle', cat: 'brain', href: ROOT + 'semantle/?reset', emoji: '🔤', name: '꼬맨틀', desc: '매일 하나, 뜻이 가까운 단어로 찾는 비밀 단어 · 모임 순위', bg: 'linear-gradient(135deg,#fff0f6,#fcc2d7)', bgDark: 'linear-gradient(135deg,#3d1528,#4f1c34)' },
     { id: 'kodle', cat: 'brain', beta: true, isNew: '2026-12-31', href: ROOT + 'kodle/?reset', emoji: '🟩', name: '꼬들', desc: '매일 하나, 두 글자 단어를 자모 색깔로 맞히기 · 6번 기회', bg: 'linear-gradient(135deg,#ebfbee,#b2f2bb)', bgDark: 'linear-gradient(135deg,#12301f,#1b4a2c)' },
@@ -59,7 +61,7 @@ window.JMB_GAME_LIST = function (ROOT) {
   ];
   // 게임마다 정한 색 한 가지 + 흰 선 (흰 선과의 대비 3.3 이상). 이모지 · 그라데이션은 아이콘이 없는 게임의 대비책으로 남김
   // --gi = 선 색: 색 바탕(bg) 위에서는 흰색, 바탕 없이 아이콘만 쓰는 곳(오락실 도장 · 아르케온 배너)에서는 값이 없어 둘레 글자색을 따라감
-  var C = { arcade: '#4e5968', tichu: '#e0484d', mighty: '#3f4756', semantle: '#7048e8', kodle: '#2f9e62', quiz: '#0c8599', rogue: '#e8590c', jumprope: '#c2407e', bingo: '#b7791f', mafia: '#364a8a',
+  var C = { arcade: '#4e5968', tichu: '#e0484d', board: '#0b7a75', mighty: '#3f4756', semantle: '#7048e8', kodle: '#2f9e62', quiz: '#0c8599', rogue: '#e8590c', jumprope: '#c2407e', bingo: '#b7791f', mafia: '#364a8a',
     forest: '#3d8b40', roulette: '#e8590c', toolbox: '#0c8599', timer: '#1c7ed6', sound: '#b7791f', aging: '#c2407e', map: '#2f9e62', defense: '#a14fc4', tangzzol: '#7048e8' };
   L.forEach(function (g) { var s = gi(g.id); if (s) { g.icon = s; g.bg = g.bgDark = (C[g.id] || '#4e5968') + ';--gi:#fff'; } });
   return L;

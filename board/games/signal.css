@@ -1,0 +1,215 @@
+/* 외계 신호 탐사 — 화면 모양. 단추 · 글자는 glass.css 토큰, 별 색과 우주 지도만 자기 색 */
+.g-signal,.g-signal-sheet{--sR:#B3261E;--sY:#7A5900;--sB:#1D5FC4;--sW:#5A616C}
+@media (prefers-color-scheme:dark){.g-signal,.g-signal-sheet{--sR:#FF9A91;--sY:#F2CB5A;--sB:#8FB8FF;--sW:#E3E7ED}}
+.g-signal .sg{display:flex;flex-direction:column;gap:8px}
+.g-signal :is(.L,.R){display:contents}
+.g-signal .who{order:1}.g-signal .last{order:2}.g-signal .tabs{order:3;scroll-margin-top:calc(108px + env(safe-area-inset-top))}.g-signal .pane{order:4}.g-signal .dock{order:5}
+.g-signal .pane:not(.show){display:none}
+.g-signal .pane{min-width:0;min-height:120px}
+.g-signal button{touch-action:manipulation}
+.g-signal .pane button{scroll-margin:120px 0 min(320px,50dvh)}   /* 초점이 위 · 아래 고정 칸에 가리지 않게 */
+.g-signal.busy .dock{opacity:.7}
+.g-signal .watch #sgt-mine{display:none}
+
+/* 함께 쓰는 조각 */
+:is(.g-signal,.g-signal-sheet) .ic{flex:none;width:16px;height:16px;fill:currentColor;stroke:none;vertical-align:-3px}
+:is(.g-signal,.g-signal-sheet) .ic .ln{fill:none;stroke:currentColor;stroke-width:2.6}
+:is(.g-signal,.g-signal-sheet) .sh{fill:var(--c)}
+@media (prefers-color-scheme:dark){:is(.g-signal,.g-signal-sheet) .sh{stroke:#fff;stroke-width:1.6}}
+:is(.g-signal,.g-signal-sheet) .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;font-style:normal}
+:is(.g-signal,.g-signal-sheet) .co{display:inline-flex;align-items:center;gap:2px;margin-right:8px;font-weight:600;font-size:var(--text-caption);line-height:1.43;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.g-signal,.g-signal-sheet) .co:last-child{margin-right:0}
+.g-signal-sheet li>.co{vertical-align:middle;margin-left:4px}
+:is(.g-signal,.g-signal-sheet) .co.bad{color:var(--color-warning-text);text-decoration:underline dashed;text-underline-offset:3px}
+:is(.g-signal,.g-signal-sheet) .st{font-weight:600;white-space:nowrap}
+:is(.g-signal,.g-signal-sheet) .st .ic{margin-right:4px}
+.g-signal .st.s-R{color:var(--sR)}.g-signal .st.s-Y{color:var(--sY)}.g-signal .st.s-B{color:var(--sB)}.g-signal .st.s-W{color:var(--sW)}
+:is(.g-signal,.g-signal-sheet) .tg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:var(--radius-mark);background:var(--color-surface-alt);color:var(--color-text-muted);font:600 var(--text-tab)/1.6 var(--font-sans);white-space:nowrap}
+:is(.g-signal,.g-signal-sheet) .tg.hi{background:var(--color-primary-soft);color:var(--color-primary-text)}
+:is(.g-signal,.g-signal-sheet) .own{overflow-wrap:anywhere}
+:is(.g-signal,.g-signal-sheet) .own .ic{margin-right:4px}
+:is(.g-signal,.g-signal-sheet) .warn{color:var(--color-warning-text);font-weight:600;font-size:var(--text-caption);line-height:var(--leading-caption)}
+
+/* 참가자 · 방금 일어난 일 */
+.g-signal .who{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+.g-signal .pl{display:grid;gap:0;min-width:0;padding:4px 6px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);text-align:left;font-size:var(--text-caption);line-height:1.43;font-variant-numeric:tabular-nums}
+.g-signal .pl.me{background:var(--color-primary-soft)}
+.g-signal .pl.on{border-color:var(--color-primary);box-shadow:inset 0 3px 0 var(--color-primary),inset 0 0 0 1px var(--color-primary)}
+.g-signal .pl .nm{display:flex;align-items:center;gap:4px;font-weight:400}
+.g-signal .pl .nm>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-signal .pl b{font-weight:600;white-space:nowrap}
+.g-signal .pl .rs{display:flex;align-items:center;gap:2px}
+.g-signal .pl .rs .ic:nth-of-type(2){margin-left:6px}
+.g-signal .last button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:-4px 0;padding:0 4px;border:0;background:none;text-align:left;font-size:var(--text-caption);line-height:1.43}
+.g-signal .last b{font-weight:600;white-space:nowrap}
+.g-signal .last button>span{flex:1;min-width:0}
+.g-signal .last span>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.g-signal .last span>span+span{display:none;color:var(--color-text-muted)}
+.g-signal .last u{white-space:nowrap;color:var(--color-primary-text);font-weight:600}
+
+/* 태양계 지도: 밝은 · 어두운 화면 모두 밤하늘 */
+.g-signal .skyb{--sp:#0E1530;--r1:#1C274C;--r2:#141C3B;--lt:#EEF2FF;container-type:inline-size;max-width:min(100%,640px);margin:0 auto;padding:4px;border-radius:var(--radius-card);background:var(--sp)}
+.g-signal .sky{display:block;width:100%;height:auto;stroke:none;cursor:default;touch-action:manipulation}
+.g-signal .sky text{fill:var(--lt);font:600 14px/1 var(--font-sans);text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--sp);stroke-width:3px}
+/* 지도가 줄어도 글자는 화면에서 14px 안팎 */
+@container (max-width:400px){.g-signal .sky text{font-size:15.4px}}
+@container (max-width:365px){.g-signal .sky text{font-size:16.8px}}
+@container (max-width:334px){.g-signal .sky text{font-size:17.6px}}
+.g-signal .rg circle{fill:var(--r2);stroke:#4A5788;stroke-width:1}
+.g-signal .rg :is(.r1,.r3){fill:var(--r1)}
+.g-signal .grid{stroke:#4A5788;stroke-width:.6;opacity:.7}
+.g-signal .next{stroke:var(--lt);stroke-width:2;stroke-dasharray:5 5}
+.g-signal .sun{fill:#FFC93C}
+.g-signal .rk{fill:#8D8478;stroke:#C4BAAC;stroke-width:.8}
+.g-signal .cm{fill:#A9DDF5}
+.g-signal .or{stroke:#F6EBCB;stroke-width:1.6}
+.g-signal .wh{fill:#7FE3D4;stroke:#06281F;stroke-width:.8}
+.g-signal .sd{stroke:#8CE38C;stroke-width:2.200}
+.g-signal .tk{overflow:visible;fill:var(--c);stroke:#fff;stroke-width:3}
+.g-signal .tk.me{stroke:#FFE27A;stroke-width:4}
+.g-signal .sky .pn{font-size:14.5px;font-weight:700;fill:#fff;stroke:none}
+.g-signal .see{stroke:#9CC8FF;stroke-width:2;stroke-dasharray:1 5}
+.g-signal .ec circle{stroke:var(--lt);stroke-width:1.600}
+.g-signal .sc{--k:#C9D1E3}.g-signal .sc.s-R{--k:#E4635A}.g-signal .sc.s-Y{--k:#E5BC43}.g-signal .sc.s-B{--k:#5E97F2}
+.g-signal .sc .bg{fill:var(--r2);stroke:var(--k);stroke-width:1.600}
+.g-signal .sc .hl{stroke:#9AA6CE;stroke-width:1.200}
+.g-signal .sc.lit .bg{fill:#2B3868}
+.g-signal .sc.go .bg{fill:#4A4316;stroke:#FFE27A;stroke-width:3}
+.g-signal .was{fill:none;stroke:#fff;stroke-width:1.500}
+.g-signal .tgt{fill:#FFE27A;fill-opacity:.24;stroke:#FFE27A;stroke-width:2.400}
+.g-signal .sky.pick{cursor:pointer}
+.g-signal .spin{animation:sgspin var(--motion-slow) var(--ease-standard)}
+@keyframes sgspin{from{transform:rotate(45deg)}}
+.g-signal .leg{display:flex;align-items:center;gap:12px;margin-top:8px}
+.g-signal .leg p{flex:1}
+
+/* 상자와 고르기 단추 — 같은 속, 누를 수 있으면 진한 테두리 */
+.g-signal .pane>h3{margin:24px 0 8px}
+.g-signal .pane>h3:first-child{margin-top:8px}
+.g-signal .pane>.cap{margin:8px 0}
+.g-signal :is(.box,.opt){position:relative;display:block;width:100%;padding:8px 12px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);text-align:left;font-size:var(--text-caption);line-height:1.5;font-weight:400}
+.g-signal .opt{min-height:48px;border-color:var(--color-border-strong);transition:background-color var(--motion-fast) var(--ease-standard)}
+@media (hover:hover){.g-signal .opt:not(:disabled):hover{background:var(--color-surface-alt)}}
+.g-signal .opt:not(:disabled):active{background:var(--color-border)}
+.g-signal .opt.on{border-color:var(--color-primary);box-shadow:inset 0 0 0 1px var(--color-primary);background:var(--color-primary-soft)}
+.g-signal .opt:disabled{border:1px dashed var(--color-border-strong);background:var(--color-surface-alt);color:var(--color-text-muted);cursor:default}
+.g-signal :is(.box,.opt) b{font-weight:600}
+.g-signal .opt .why{display:block;color:var(--color-warning-text);font-weight:600}
+.g-signal .tx{display:block}
+.g-signal .cc{float:right;margin-left:8px;font-weight:600}
+.g-signal .ft{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;color:var(--color-text-muted)}
+.g-signal .ft .hi{color:var(--color-primary-text);font-weight:600}
+.g-signal .box.got{background:var(--color-primary-soft);border-color:var(--color-primary)}
+.g-signal :is(.secs,.tl){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g-signal :is(.secs,.tl)>li>*{height:100%}
+.g-signal :is(.cards,.al){display:grid;gap:8px}
+.g-signal .sec{display:grid;align-content:start;gap:2px}
+.g-signal .pips{display:flex;gap:4px;min-height:20px;align-items:center}
+.g-signal .hole{width:14px;height:14px;border:1.5px dashed var(--color-border-strong);border-radius:50%}
+.g-signal .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.g-signal .slots>span{min-width:0;padding:4px 6px;border:1px solid var(--color-border-strong);border-radius:var(--radius-mark);font-weight:600}
+.g-signal .slots .no{border-style:dashed;color:var(--color-text-muted)}
+.g-signal .slots .ic{margin-right:4px}
+.g-signal .slots small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.g-signal .pc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;font-size:var(--text-caption);line-height:1.43;text-align:center}
+.g-signal .pc>div{display:grid;align-content:start;gap:4px}
+.g-signal .pc small{min-height:20px}
+.g-signal .sl{display:grid;place-items:center;min-height:48px;padding:0;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font-weight:600;font-size:var(--text-caption)}
+.g-signal .sl.on{background:var(--color-text);color:var(--color-surface)}
+.g-signal .sl.off{border-style:dashed;background:none}
+.g-signal .sl.go{border:2px solid var(--color-primary);color:var(--color-primary-text)}
+
+/* 아래 칸: 내 자원 + 지금 할 일 */
+.g-signal .dock{position:sticky;bottom:0;z-index:5;display:grid;gap:4px;margin:0 -8px;padding:4px 8px calc(8px + env(safe-area-inset-bottom));background:var(--color-surface);border-top:1px solid var(--color-border-strong)}
+.g-signal .dock[hidden]{display:none}
+.g-signal .dock:focus{outline:none}
+@media (max-height:34em){.g-signal .dock{position:static}}   /* 글자를 크게 키우거나 아주 낮은 창: 고정하지 않고 함께 흘려보냄 */
+.g-signal .res5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;font-size:var(--text-caption);line-height:1.3}
+.g-signal .res5 li{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:4px}
+.g-signal .res5 b{font:600 var(--text-label)/1.3 var(--font-sans);font-variant-numeric:tabular-nums}
+.g-signal .res5 small{font-weight:400}
+.g-signal .res5 span{grid-column:1/-1;color:var(--color-text-muted)}
+.g-signal .hd{display:flex;align-items:center;gap:8px;min-height:32px}
+.g-signal .hd .btn{min-height:var(--size-control);padding:4px 12px}
+.g-signal .btn .tg{margin:0}
+.g-signal .hd h3{flex:1;min-width:0;outline:none}
+.g-signal .ico{flex:none;display:grid;place-items:center;width:var(--size-control);height:var(--size-control);border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface)}
+.g-signal .ico .ic{width:20px;height:20px}
+@media (hover:hover){.g-signal :is(.ico,.act,.pl,.last button):hover{background:var(--color-surface-alt)}}
+.g-signal :is(.ico,.act,.pl):active{background:var(--color-border)}
+.g-signal .ds{font-size:var(--text-caption);line-height:var(--leading-caption)}
+.g-signal .main8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.g-signal .act{display:grid;align-content:center;justify-items:center;min-height:48px;padding:2px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);text-align:center;font-size:var(--text-caption);line-height:1.4}
+.g-signal .act b{font-weight:600}
+.g-signal .act .cs{font-size:var(--text-caption)}
+.g-signal .act.no{border-style:dashed;background:var(--color-surface-alt);color:var(--color-text-muted)}
+.g-signal .act .why{display:none}
+.g-signal .opts{display:grid;grid-auto-rows:max-content;gap:8px;max-height:calc(50dvh - 72px);overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.g-signal .opts.go{max-height:max(152px,calc(100dvh - 100vw - 240px))}   /* 옮길 때는 지도도 함께 보고 누를 수 있게 */
+.g-signal .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-signal .opts .plain{grid-column:1/-1}
+.g-signal :is(.step,.swap){display:flex;align-items:center;gap:8px}
+.g-signal .step>span:not(.co){flex:1;min-width:0}
+.g-signal .step .ic{width:20px;height:20px}
+.g-signal .step .co .ic{width:16px;height:16px}
+.g-signal .step .co{margin:0 0 0 4px;vertical-align:middle}
+.g-signal .swap{justify-content:center}
+.g-signal .swap .co{margin:0}
+.g-signal .fin{display:grid}
+.g-signal .fin li{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--color-border)}
+.g-signal .fin .me{background:var(--color-primary-soft)}
+.g-signal .fin b{font-weight:600;font-variant-numeric:tabular-nums}
+.g-signal .btn .co{margin:0}
+
+/* 창 */
+.g-signal-sheet{font-size:var(--text-caption);line-height:1.6}
+.g-signal-sheet h3{margin:24px 0 8px}
+.g-signal-sheet>h3:first-child{margin-top:0}
+.g-signal-sheet ul:not([class]){display:grid;gap:4px;padding-left:20px;list-style:disc}
+.g-signal-sheet dd ul:not([class]){padding-left:0;list-style:none}
+.g-signal-sheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:0}
+.g-signal-sheet dt{color:var(--color-text-muted)}
+.g-signal-sheet dd{margin:0}
+.g-signal-sheet dd li+li{margin-top:8px}
+.g-signal-sheet b{font-weight:600}
+.g-signal-sheet .big{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.g-signal-sheet .big b{font-size:var(--text-title)}
+.g-signal-sheet .cs{display:flex;flex-wrap:wrap;gap:4px 0;margin-bottom:16px}
+.g-signal-sheet .lg li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--color-border)}
+.g-signal-sheet .lg .ic{margin-top:4px}
+.g-signal-sheet .hp li{padding:8px 0;border-bottom:1px solid var(--color-border)}
+
+@media (min-width:600px){.g-signal :is(.secs,.cards){grid-template-columns:repeat(2,minmax(0,1fr))}.g-signal .secs{grid-template-columns:repeat(4,minmax(0,1fr))}.g-signal .al{grid-template-columns:repeat(2,minmax(0,1fr))}.g-signal .pl{padding:8px 12px}}
+/* 글자를 크게 키운 폰: 나란히 놓던 것을 줄임 */
+@media (max-width:19em){.g-signal :is(.secs,.tl,.who,.slots,.main8,.opts.two){grid-template-columns:repeat(2,minmax(0,1fr))}.g-signal :is(.secs,.tl,.slots,.opts.two){grid-template-columns:minmax(0,1fr)}.g-signal .res5{grid-template-columns:repeat(3,minmax(0,1fr))}.g-signal .hd{flex-wrap:wrap}}
+/* 두 칸: 넓은 창, 가로로 눕힌 폰 */
+@media (min-width:840px),(orientation:landscape) and (min-width:600px) and (max-height:480px){
+  .g-signal .sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  .g-signal .L{display:block;position:sticky;top:calc(116px + env(safe-area-inset-top));min-width:0}
+  .g-signal .R{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .g-signal .L .pane{margin-top:8px}
+  .g-signal .p-mine:not(.show){display:block}
+  .g-signal .watch .p-mine{display:none!important}
+  .g-signal #sgt-mine{display:none}
+  .g-signal .dock{order:3;position:static;margin:0;padding:12px;border:1px solid var(--color-border-strong);border-radius:var(--radius-card)}
+  .g-signal .opts,.g-signal .opts.go{max-height:none;overflow:visible}
+  .g-signal :is(.dock,.who,.last,.pane) :is(button,h3){scroll-margin:128px 0 16px}
+  .g-signal .secs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:840px) and (min-height:481px){
+  .g-signal .sg{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .g-signal .skyb{max-width:min(100%,calc(100dvh - 260px))}
+  .g-signal .last button{min-height:68px;align-items:flex-start}
+  .g-signal .last span>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g-signal .last span>span+span{display:block}
+  .g-signal .act{min-height:64px;padding:8px}
+  .g-signal .act .why{display:block;font-size:var(--text-caption);line-height:1.4}
+}
+@media (orientation:landscape) and (min-width:600px) and (max-height:480px){
+  .g-signal .sg{gap:12px}
+  .g-signal .L{position:static}
+  .g-signal .dock{order:0}
+  .g-signal .skyb{max-width:min(100%,calc(100dvh - 60px))}
+}
+@media (prefers-reduced-motion:reduce){.g-signal .spin{animation:none}.g-signal .opt{transition:none}}
+@media (forced-colors:active){.g-signal .pl.on,.g-signal .opt.on{outline:2px solid Highlight}}
