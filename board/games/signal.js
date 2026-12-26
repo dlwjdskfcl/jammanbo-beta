@@ -18,7 +18,7 @@ const IC = {
   scan: '<path class="l" d="M4 5c0 8 7 15 15 15L4 5zM9 15l-3 6h7M14 9a4 4 0 0 0-3-3M19 9a9 9 0 0 0-8-8"/>', analyze: '<path class="l" d="M4 4h16v12H4zM8 21h8M12 16v5M7 11l3-3 3 3 4-4"/>', play: '<path fill-rule="evenodd" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 4v5h8V6z"/>',
   tech: '<path fill-rule="evenodd" d="M6 6h12v12H6zm3 3v6h6V9z"/><path class="l" d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pass: '<path class="l" d="M5 5l7 7-7 7M12 5l7 7-7 7"/>',
   move: '<path class="l" d="M4 12h15M13 6l6 6-6 6"/>', place: '<path class="l" d="M12 3v10M8 9l4 4 4-4M4 17v4h16v-4"/>', mission: '<path class="l" d="M4 12.500l5.500 5.500L20 6.500"/>', trade: '<path class="l" d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', buy: '<path class="l" d="M12 5v14M5 12h14"/>', corner: '<path class="l" d="M5 4h14v16H5zM5 11l7-7"/>', deliver: '<path class="l" d="M12 21v-9M12 12C5 12 4 7 4 4c6 0 8 3 8 8zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/>',
-  back: '<path class="l" d="M15 5l-7 7 7 7"/>', plus: '<path class="l" d="M12 5v14M5 12h14"/>', all: '<path class="l" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', spin: '<path class="l" d="M5 12a7 7 0 1 0 3-5.700M8 2v5h5"/>', bulb: '<path class="l" d="M9 18h6M10 21.500h4M8.500 15A6.500 6.500 0 1 1 15.500 15v3h-7z"/>', map: '<circle class="l" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>', goal: '<path class="l" d="M6 3h12v6a6 6 0 0 1-12 0zM12 15v5M8 21h8"/>', alien: '<path fill-rule="evenodd" d="M12 2c-5 0-8 3.500-8 8 0 5.500 4.500 12 8 12s8-6.500 8-12c0-4.500-3-8-8-8zM7 10c2 0 4 1.500 4 4-2.500 0-4-1.500-4-4zm10 0c0 2.500-1.500 4-4 4 0-2.500 2-4 4-4z"/>', me: '<path class="l" d="M3 5h18v14H3zM3 14h18M8 14v5M13 14v5"/>'
+  back: '<path class="l" d="M15 5l-7 7 7 7"/>', plus: '<path class="l" d="M12 5v14M5 12h14"/>', all: '<path class="l" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', spin: '<path class="l" d="M5 12a7 7 0 1 0 3-5.700M8 2v5h5"/>', map: '<circle class="l" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>', goal: '<path class="l" d="M6 3h12v6a6 6 0 0 1-12 0zM12 15v5M8 21h8"/>', alien: '<path fill-rule="evenodd" d="M12 2c-5 0-8 3.500-8 8 0 5.500 4.500 12 8 12s8-6.500 8-12c0-4.500-3-8-8-8zM7 10c2 0 4 1.500 4 4-2.500 0-4-1.500-4-4zm10 0c0 2.500-1.500 4-4 4 0-2.500 2-4 4-4z"/>', me: '<path class="l" d="M3 5h18v14H3zM3 14h18M8 14v5M13 14v5"/>'
 };
 const SHAPE = ['<circle cx="12" cy="12" r="9.500"/>', '<path d="M3 3h18v18H3z"/>', '<path d="M12 1.500L23.200 21.500H.8z"/>', '<path d="M12 .8L23.200 12 12 23.200.8 12z"/>'];
 /* 별 색마다 다른 모양 */
@@ -71,12 +71,12 @@ const artOf = (c) => { const k = [].concat(...(c.fx || []), ...(c.circ || []).ma
 function mount(root, ctx) {
   const { esc, color } = ctx, $ = (q) => root.querySelector(q), nm = (i) => esc(ctx.name(i)), say = (t) => esc(t).replace(/\{p(\d)\}/g, (_, i) => nm(+i));
   let v = null, busy = false, dead = false, ctxKey = '', evN = -1, lift = '', okAt = 0, shut = null, sel = [], first = true;
-  const S = { go: '', pick: null, tab: 'sky', see: null, sure: false, all: false }, acc = [0, 0, 0], pacc = {};
+  const S = { go: '', pick: null, tab: 'sky', see: null, sure: false, all: false, tip: '' }, acc = [0, 0, 0], pacc = {};
   root.innerHTML = `<div class="sg"><ol class="who" aria-label="참가자"></ol>
   <div class="skyb"><svg class="sky" viewBox="-260 -260 520 520" role="img"><g class="wd"><g class="base"></g><g class="over"></g></g></svg><p class="nx"></p><p class="news" role="status"></p><button type="button" class="zb" data-a="zoom"></button></div>
   ${TABS.slice(1).map(([k, t]) => `<section class="pane p-${k}" aria-label="${t}"></section>`).join('')}<section class="pane p-pick" aria-label="고르기"></section><div class="fxl" aria-hidden="true"></div>
   <nav class="tabs7" aria-label="볼 곳">${TABS.map(([k, t, i]) => `<button type="button" data-tab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</nav>
-  <div class="res" aria-label="내 자원"></div><section class="dock" aria-label="할 일"></section></div>`;
+  <div class="res" aria-label="내 자원"></div><section class="dock x-act" aria-label="할 일"></section></div>`;
   const sg = $('.sg'), sky = $('.sky'), wd = $('.wd');
 
   /* 바뀐 곳만 다시 그림. 초점과 민 자리는 지킴 */
@@ -129,7 +129,7 @@ function mount(root, ctx) {
 
   /* ── 판들 ── */
   function whoHtml() {
-    return v.players.map((p, i) => `<li><button type="button" class="wc${v.pend.includes(i) ? ' trn' : ''}${i === v.me ? ' me' : ''}${p.passed ? ' ps' : ''}" style="--c:${color(i)}" data-who="${i}" aria-label="${nm(i)} ${p.score}점${p.passed ? ' · 라운드 마침' : ''}${i === v.first ? ' · 시작 사람' : ''}. 자세히 보기">${sh(i)}<span class="wn">${i === v.me ? '나' : nm(i)}${i === v.first ? '<em>선</em>' : ''}</span><b class="sc" data-s="${i}">${p.score}<i>점</i></b><span class="wr">${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<span>${ic(k)}${k === 'card' ? p.handN : p[k]}</span>`).join('')}</span>${p.passed ? '<span class="pz">마침</span>' : ''}</button></li>`).join('');
+    return v.players.map((p, i) => `<li><button type="button" class="wc x-p${v.pend.includes(i) ? ' on' : ''}${i === v.me ? ' me' : ''}${p.passed ? ' ps' : ''}" style="--c:${color(i)}" data-who="${i}" aria-label="${nm(i)} ${p.score}점${p.passed ? ' · 라운드 마침' : ''}${i === v.first ? ' · 시작 사람' : ''}. 자세히 보기">${sh(i)}<span class="wn">${i === v.me ? '나' : nm(i)}${i === v.first ? '<em>선</em>' : ''}</span><b class="sc" data-s="${i}">${p.score}<i>점</i></b><span class="wr">${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<span>${ic(k)}${k === 'card' ? p.handN : p[k]}</span>`).join('')}</span>${p.passed ? '<span class="pz">마침</span>' : ''}</button></li>`).join('');
   }
   function resHtml() {
     if (v.me < 0) return `<span class="rd">${v.round}/${v.rounds} 라운드</span>`; const p = me(), x = (k, n, m, i) => `<span class="ri" role="img" aria-label="${NAME[k] || m} ${n}${m && NAME[k] ? m : ''}">${ic(i || k)}<b>${n}</b>${m && NAME[k] ? `<small>${m}</small>` : ''}<em>${NAME[k] || m}</em></span>`;
@@ -218,7 +218,7 @@ function mount(root, ctx) {
   }
   const bk = (t = '뒤로') => `<button type="button" class="ib" data-back data-k="back" aria-label="${t}">${ic('back')}</button>`, head = (t, back, right = '') => `<div class="hd">${back ? bk() : ''}<h2>${t}</h2>${right}</div>`;
   const freeBtn = () => { const n = new Set(v.legal.free.map((x) => x.a)).size; return `<button type="button" class="btn sm fr" data-go="free" data-k="free"${n ? '' : ' disabled'}>자유 행동${n ? ` <b>${n}</b>` : ''}</button>`; };
-  const hintBtn = () => (ctx.hint ? `<button type="button" class="ib" data-a="hint" data-k="hint" aria-label="추천 보기">${ic('bulb')}</button>` : '');
+  const hintBtn = () => (ctx.hint ? `<button type="button" class="btn x-hint" data-a="hint" data-k="hint">추천</button>` : '');
   const okBtn = (N, o) => { if (!o) return `<button type="button" class="btn pri okb" data-k="ok" disabled><b>${N.verb}</b><small>먼저 골라 주세요</small></button>`; const [c, g] = effect(N, o); return `<button type="button" class="btn pri okb" data-ok data-k="ok"${o.ok ? '' : ' disabled'}><b>${N.verb}${c ? ` <span class="cs0">${c}</span>` : ''}</b><small>${o.ok ? g : esc(o.why)}</small></button>`; };
   const act = (k, D, okk, why, sub) => `<button type="button" class="ac${okk ? '' : ' no'}" data-act="${k}" data-k="${k}"${okk ? '' : ` data-why="${esc(why)}"`} aria-label="${D[0]}${okk ? '' : ' · ' + esc(why)}">${ic(k.slice(2))}<b>${D[0]}</b><small>${sub || '&nbsp;'}</small></button>`;
   function info() {   // 눌러 본 것 설명
@@ -243,9 +243,9 @@ function mount(root, ctx) {
     }
     if (S.go === 'free') return head(S.why ? `<span class="wy">${esc(S.why)}</span>` : '자유 행동 <small>몇 번이든 할 수 있어요</small>', 1) + `<div class="acg">${Object.keys(FREE).filter((a) => a !== 'deliver' || v.samples).map((a) => { const n = freeOf(a).length; return act('f:' + a, FREE[a], n, FREE[a][3](me()), FREE[a][2]); }).join('')}</div>`;
     if (N) {
-      const o = N.opts.find((x) => x.key === S.pick), right = (N.choice && v.legal.free.length ? freeBtn() : '') + hintBtn(), sky0 = N.where === 'sky' && (N.choice || N.a === 'move'), no = N.none ? `<button type="button" class="btn" data-none data-k="none">${esc(N.none.label)}</button>` : '';
+      const o = N.opts.find((x) => x.key === S.pick), tip = o && S.tip === S.pick, right = (N.choice && v.legal.free.length ? freeBtn() : '') + (tip ? '' : hintBtn()), sky0 = N.where === 'sky' && (N.choice || N.a === 'move'), no = N.none ? `<button type="button" class="btn" data-none data-k="none">${esc(N.none.label)}</button>` : '';
       const why = N.main && !N.opts.length ? N.main.why : '';
-      return head(`${esc(N.title)}`, !!S.go, right) + (sky0 ? `<div class="chs" data-sc role="group" aria-label="고를 수 있는 곳">${N.opts.map((x) => chip(N, x)).join('')}</div>` : `<p class="ds">${why ? `<span class="wy">${esc(why)}</span>` : o && (o.label || o.gain) && N.a !== 'buy' && !(N.main && N.where === 'sky') ? `<b>${esc(o.tech ? v.techs.find((t) => t.id === o.tech).name : (o.label || '').split(/[:(]/)[0])}</b> ${esc(o.tech ? v.techs.find((t) => t.id === o.tech).text : o.gain || (o.card && card(o.card) ? card(o.card).text : (o.label || '').split(': ').slice(1).join(': ')))}` : N.hint}</p>`) + `<div class="bt">${no}${okBtn(N, o || (N.main && N.main.targets.length === 1 && N.opts[0]))}</div>`;
+      return head(`${tip ? '<b class="x-tip">추천</b> ' : ''}${esc(N.title)}`, !!S.go, right) + (sky0 ? `<div class="chs" data-sc role="group" aria-label="고를 수 있는 곳">${N.opts.map((x) => chip(N, x)).join('')}</div>` : `<p class="ds">${why ? `<span class="wy">${esc(why)}</span>` : o && (o.label || o.gain) && N.a !== 'buy' && !(N.main && N.where === 'sky') ? `<b>${esc(o.tech ? v.techs.find((t) => t.id === o.tech).name : (o.label || '').split(/[:(]/)[0])}</b> ${esc(o.tech ? v.techs.find((t) => t.id === o.tech).text : o.gain || (o.card && card(o.card) ? card(o.card).text : (o.label || '').split(': ').slice(1).join(': ')))}` : N.hint}</p>`) + `<div class="bt">${no}${okBtn(N, o || (N.main && N.main.targets.length === 1 && N.opts[0]))}</div>`;
     }
     const E = v.legal.end;
     if (E) { const r = E.ready || []; return head(S.sure ? '아직 완수하지 않은 임무가 있어요' : '주요 행동을 마쳤어요', 0, freeBtn() + hintBtn()) + `<p class="ds">${r.length ? `완수할 수 있는 임무: <b>${r.map((x) => esc((card(x) || { name: '' }).name)).join(', ')}</b>` : inf || '자유 행동을 더 하거나 차례를 마쳐 주세요.'}</p><div class="bt">${r.length ? '<button type="button" class="btn" data-go="free:mission" data-k="mis">임무 완수</button>' : ''}<button type="button" class="btn pri" data-end data-k="ok"><b>${S.sure ? '그래도 차례 마치기' : '차례 마치기'}</b></button></div>`; }
@@ -342,11 +342,11 @@ function mount(root, ctx) {
 
   /* ── 누르기 ── */
   function choose(key) { const N = now(), o = N && N.opts.find((x) => x.key === key); if (!o) return; S.pick = key; S.see = null; okAt = performance.now(); paint(); }
-  function go(s) { S.go = valid(s) || !s ? s : ''; S.pick = null; S.why = ''; S.see = null; S.sure = false; okAt = performance.now(); auto(); paint(); }
+  function go(s) { S.go = valid(s) || !s ? s : ''; S.pick = null; S.tip = ''; S.why = ''; S.see = null; S.sure = false; okAt = performance.now(); auto(); paint(); }
   function auto() { const N = now(); if (N) { const ok = N.opts.filter((o) => o.ok); S.pick = N.opts.some((o) => o.key === S.pick) ? S.pick : ok.length === 1 && !N.none ? ok[0].key : null; } S.tab = N ? paneOf(N) : S.go.startsWith('card:') ? 'cards' : 'sky'; }
   function send(m) {
     if (busy) return; busy = true; const g = S.go; sg.classList.add('busy');
-    ctx.send(m).then(() => { busy = false; if (g.startsWith('card:') || (g && S.go === g && !valid(g)) || (g.startsWith('free:') && !['free:move', 'free:place'].includes(g) && S.go === g)) S.go = ''; S.pick = null; S.sure = false; auto(); }, () => { busy = false; }).then(() => { sg.classList.remove('busy'); if (!dead && v) paint(); });
+    ctx.send(m).then(() => { busy = false; if (g.startsWith('card:') || (g && S.go === g && !valid(g)) || (g.startsWith('free:') && !['free:move', 'free:place'].includes(g) && S.go === g)) S.go = ''; S.pick = null; S.tip = ''; S.sure = false; auto(); }, () => { busy = false; }).then(() => { sg.classList.remove('busy'); if (!dead && v) paint(); });
   }
   for (const t of ['pointerdown', 'click']) root.addEventListener(t, (e) => { if (v && e.target.closest('.sg>.dz')) { lift = ctxKey; paint(); } }, true);
   root.addEventListener('click', (e) => {
@@ -370,7 +370,7 @@ function mount(root, ctx) {
   });
   async function hint() {
     if (busy || !ctx.hint) return; busy = true; let m = null; try { m = await ctx.hint(); } catch (e) { ctx.toast('추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.', true); } busy = false; if (!m || !v.legal || dead) return;
-    if (m.t === 'end') return ctx.toast('추천: 차례 마치기'); const g = m.t === 'pick' ? '' : MAIN[m.t] ? 'main:' + m.t : 'free:' + m.t; go(g); const N = now(), k = N && [...N.opts, ...(N.none ? [N.none] : [])].find((o) => K(o.m) === K(m)); if (N && N.none && k === N.none) return ctx.toast(`추천: ${N.none.label}`); if (k) choose(k.key);
+    if (m.t === 'end') return ctx.toast('추천: 차례 마치기'); const g = m.t === 'pick' ? '' : MAIN[m.t] ? 'main:' + m.t : 'free:' + m.t; go(g); const N = now(), k = N && [...N.opts, ...(N.none ? [N.none] : [])].find((o) => K(o.m) === K(m)); if (N && N.none && k === N.none) return ctx.toast(`추천: ${N.none.label}`); if (k) { S.tip = k.key; choose(k.key); }
   }
   function whoSheet(i) { const p = v.players[i], pub = [...p.mis, ...p.ends].map((x) => v.cards[x]).filter(Boolean); shut = ctx.sheet(ctx.name(i), `<div class="g-signal sgs"><p class="wl"><b>${p.score}점</b>${['cr', 'en', 'pub', 'data', 'card'].map((k) => `<span class="fi">${ic(k)}${NAME[k]} ${k === 'card' ? p.handN : p[k]}</span>`).join('')}</p>${boardHtml(i)}${pub.length ? `<h3>낸 임무 · 끝 점수 카드</h3><ul class="pu">${pub.map((c) => `<li><b>${esc(c.name)}</b> ${esc(c.text)} ${prog(c, i)}</li>`).join('')}</ul>` : ''}</div>`); }
   function parts() { const R = v.result.rows, names = R[0].parts.map((x) => x[0]); shut = ctx.sheet('점수 자세히', `<div class="tblw"><table class="tbl"><thead><tr><th>항목</th>${R.map((r) => `<th class="n">${nm(r.seat)}</th>`).join('')}</tr></thead><tbody>${names.map((n, i) => `<tr><td>${esc(n)}</td>${R.map((r) => `<td class="n">${r.parts[i][1]}</td>`).join('')}</tr>`).join('')}<tr><td><b>합계</b></td>${R.map((r) => `<td class="n"><b>${r.score}</b></td>`).join('')}</tr></tbody></table></div>`); }
@@ -409,7 +409,7 @@ function mount(root, ctx) {
   return {
     update(nv) {
       const old = v; v = nv; const C = v.legal && v.legal.choice, k = v.legal ? (C ? 'c' + C.options[0].m.c + C.kind : v.legal.end ? 'end' : 'main') + v.turn : 'w' + v.turn;
-      if (k !== ctxKey) { const keep = ctxKey && ctxKey[0] !== 'w' && v.legal && !C && /^free:(move|place)$/.test(S.go) && valid(S.go); ctxKey = k; lift = ''; if (!keep) S.go = ''; S.pick = null; S.why = ''; S.sure = false; S.see = v.legal ? null : S.see; okAt = performance.now(); auto(); if (shut && v.legal && old && !old.legal) { try { shut(); } catch (e) {} shut = null; } }
+      if (k !== ctxKey) { const keep = ctxKey && ctxKey[0] !== 'w' && v.legal && !C && /^free:(move|place)$/.test(S.go) && valid(S.go); ctxKey = k; lift = ''; if (!keep) S.go = ''; S.pick = null; S.tip = ''; S.why = ''; S.sure = false; S.see = v.legal ? null : S.see; okAt = performance.now(); auto(); if (shut && v.legal && old && !old.legal) { try { shut(); } catch (e) {} shut = null; } }
       else if (S.pick) { const N = now(); if (!N || !N.opts.some((o) => o.key === S.pick)) S.pick = null; }
       paint(); events(); first = false;
     },

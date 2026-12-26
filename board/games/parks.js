@@ -127,7 +127,7 @@ function mount(root, ctx) {
   const none = () => ({ h: null, sel: null, got: [], take: null, pay: null, tip: null });   // 보내기 전에 화면에서만 고른 것: 하이커 · 카드/장소 · 낼 토큰 · 받을 토큰 · 바꾼 값
   let v = null, key = '', lit = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false, asking = false;
   const zone = (c, a = '') => '<div class="' + c + '" ' + a + '></div>', grp = (l) => 'role="group" aria-label="' + l + '"';
-  root.innerHTML = '<div class="pk">' + zone('pls', grp('사람들')) + zone('tray', 'role="img"') + zone('cd') + zone('sz') + '<div class="nt">' + NOTE + '</div>' + zone('pks', grp('공원')) + zone('grs', grp('장비')) + zone('tr', grp('트레일')) + '<div class="mine" ' + grp('내 토큰과 카드') + '>' + zone('tks') + zone('grp') + zone('rs') + zone('pick') + '</div>' + zone('ab', grp('할 일') + ' tabindex="-1"') + '</div>';
+  root.innerHTML = '<div class="pk">' + zone('pls', grp('사람들')) + zone('tray', 'role="img"') + zone('cd') + zone('sz') + '<div class="nt">' + NOTE + '</div>' + zone('pks', grp('공원')) + zone('grs', grp('장비')) + zone('tr', grp('트레일')) + '<div class="mine" ' + grp('내 토큰과 카드') + '>' + zone('tks') + zone('grp') + zone('rs') + zone('pick') + '</div>' + zone('ab x-act', grp('할 일') + ' tabindex="-1"') + '</div>';
   const $ = (q) => root.querySelector(q), pk = $('.pk');
   /** 바뀐 칸만 다시 그리고 초점은 제자리로 */
   function put(q, html) {
@@ -146,7 +146,7 @@ function mount(root, ctx) {
   }
   /** 토큰 상자: 공급처에 남은 수 (넓은 화면에서만 보임) */
   const tray = () => ['w', 'f', 's', 'm', 'a'].map((k) => '<span>' + '<i>' + Array.from({ length: Math.min(6, Math.ceil(v.stock[k] / 3)) }, () => ic(k)).join('') + '</i><b>' + v.stock[k] + '</b></span>').join('');
-  const people = () => v.players.map((p, s) => btn('who', s, 'pl' + (v.pend.includes(s) ? ' on' : '') + (s === v.me ? ' me' : ''),
+  const people = () => v.players.map((p, s) => btn('who', s, 'pl x-p' + (v.pend.includes(s) ? ' on' : '') + (s === v.me ? ' me' : ''),
     name(s) + (s === v.me ? ' (나)' : '') + (v.pend.includes(s) ? ', 지금 차례' : '') + ', ' + p.score + '점, 토큰 ' + p.total + '개, 캠프파이어 ' + (p.fire ? '켜짐' : '꺼짐') + (p.first ? ', 첫 하이커 표식' : '') + (p.camera ? ', 카메라' : ''),
     '<span class="p1">' + pawn(s) + '<span class="nm">' + esc(name(s)) + '</span><b>' + p.score + '</b>' + (p.first ? ic('first') : '') + '</span><span class="p2"><span class="tt">' + ic('bag') + p.total + '</span>' + ic(p.fire ? 'lit' : 'out') + (p.camera ? ic('cam') : '') + '</span><span class="p3">' + K.map((k) => '<span>' + ic(k) + p.tok[k] + '</span>').join('') + '</span>')).join('');
 
@@ -278,8 +278,9 @@ function mount(root, ctx) {
   }
   function bar() {
     const [t, b] = todo(), l = L(), m = U.tip, same = (x) => m && x.m && x.m.t === m.t && ['h', 'k', 'to'].every((f) => x.m[f] === undefined || String(x.m[f]) === String(m[f])); B = b;
-    const ht = ctx.hint && my() && Object.keys(l).length && !l.goals && !m && !U.sel && !U.got.length && U.h == null ? '<button type="button" class="btn ht" data-a="hint" data-f="hint"' + (asking ? ' disabled' : '') + '>추천</button>' : '';   // 개인 목표는 AI 도 아무거나 골라서 뺌
-    return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button>' + ht + '<p>' + (m ? '<b class="tip">추천</b> ' : '') + t + '</p>' + (b.length ? '<span class="bs">' + b.map((x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + (same(x) ? ' tipd' : '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>').join('') + '</span>' : '');
+    const ht = ctx.hint && my() && Object.keys(l).length && !l.goals && !m && !U.sel && !U.got.length && U.h == null ? '<button type="button" class="btn x-hint" data-a="hint" data-f="hint"' + (asking ? ' disabled' : '') + '>추천</button>' : '';   // 개인 목표는 AI 도 아무거나 골라서 뺌
+    const one = (x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + (same(x) ? ' tipd' : '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>', part = (p) => b.map((x, i) => (!x.p === !p ? one(x, i) : '')).join('');
+    return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button><p>' + (m ? '<b class="x-tip">추천</b> ' : '') + t + '</p>' + (b.length || ht ? '<span class="bs">' + part(0) + ht + part(1) + '</span>' : '');   // 기록 단추는 늘 왼쪽 끝: 확인을 누른 손가락 밑으로 옮겨 오지 않게. 그다음 설명 · 다른 단추 · 추천 · 확인
   }
   /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
   const ZONES = ['tray', 'cd', 'sz', 'nt', 'pls', 'pks', 'grs', 'tr', 'tks', 'grp', 'rs', 'pick'];

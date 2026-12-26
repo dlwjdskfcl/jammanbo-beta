@@ -34,7 +34,7 @@ const I = {
   no: ic('<circle cx="12" cy="12" r="11" fill="#231A17" stroke="#E9A79F" stroke-width="2"/><path d="M8 8l8 8M16 8l-8 8" stroke="#FFC9C2" stroke-width="3"/>', 'no'),
   win: ic('<path d="M12 1l2 3v10h-4V4z" fill="#F7E7B8" stroke="none"/><path d="M6.5 14h11v2.2h-11zM11 16h2v4.5h-2z" fill="#F0BE4E" stroke="none"/><circle cx="12" cy="21.5" r="1.8" fill="#F0BE4E" stroke="none"/>'),
   lose: ic('<path d="M13 1l3 2-2.5 6-3-1.5zM9.5 9.5l3.5 1.5-1 3.5H8z" fill="#FFE3DD" stroke="none"/><path d="M5.5 14.5h10v2.2h-10zM9.5 16.5h2v4h-2z" fill="#F0BE4E" stroke="none"/>'),
-  eye: ic('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), list: ic('<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'), talk: ic('<path d="M4 5h16v11h-8l-5 4v-4H4z"/>'), dag: ic('<path d="M19 5L9 15M7 12l5 5M8 16l-4 4" stroke-width="2.6"/>'),
+  dag: ic('<path d="M19 5L9 15M7 12l5 5M8 16l-4 4" stroke-width="2.6"/>'),
 };
 /** 원정 카드. v: 1 성공 · 0 실패 · -1 뒷면 */
 const card = v => `<svg class="qc" viewBox="0 0 80 112" aria-hidden="true">${v < 0 ? P('M0 0h80v112H0z', '#3B2A1C') + L('M6 6h68v100H6z', '#D9A941', 2) + P('M40 28l20 8v18c0 14-8 22-20 28-12-6-20-14-20-28V36z', '#D9A941') + L('M40 36v38M28 50h24', '#3B2A1C', 4)
@@ -45,8 +45,8 @@ const key = v => [v.phase, v.q, v.tr].join('.');
 
 function mount(root, ctx) {
   const esc = ctx.esc;
-  let v = null, pick = [], opt = null, k0 = '', busy = false, heard = -1, open = false, looked = false, tip = '', downAt = 0, close = null, asking = false;
-  root.innerHTML = '<div class="w"><div class="mt"></div><section class="trk" aria-label="원정 진행판"></section><ul class="ps" aria-label="참가자 (자리 순서)"></ul><section class="ac" aria-label="내 할 일"></section><section class="hs" aria-label="투표 기록"></section><div class="rc" hidden></div><div class="fx" aria-hidden="true"></div></div>';
+  let v = null, pick = [], opt = null, k0 = '', busy = false, heard = -1, open = false, looked = false, tip = '', downAt = 0, close = null, asking = false, rec = false;
+  root.innerHTML = '<div class="w"><div class="mt x-top"></div><section class="trk" aria-label="원정 진행판"></section><ul class="ps" aria-label="참가자 (자리 순서)"></ul><section class="ac x-act" aria-label="내 할 일"></section><section class="hs" aria-label="투표 기록"></section><div class="rc" hidden></div><div class="fx" aria-hidden="true"></div></div>';
   const w = root.firstElementChild, [mt, trk, ps, ac, hs, rc, fx] = w.children;
   const nm = i => i === v.me ? '나' : esc(ctx.name(i)), who = i => i === v.me ? '내가' : `${esc(ctx.name(i))}님이`, whos = i => i === v.me ? '나' : `${esc(ctx.name(i))}님`, obj = i => i === v.me ? '나를' : `${whos(i)}을`, isIt = i => i === v.me ? '나예요' : `${whos(i)}이에요`;
   const av = i => `<i class="av" style="--c:${ctx.color(i)}" aria-hidden="true">${esc([...String(ctx.name(i))][0] || '?')}</i>`;
@@ -57,7 +57,7 @@ function mount(root, ctx) {
   /* ── 위 줄 ── */
   function drawTop() {
     const c = v.cast;
-    put(mt, (v.my ? `<button type="button" class="pk" data-a="peek" data-f="peek" aria-expanded="${open}">${I.eye}내 역할</button>` : '<span class="pk">구경 중</span>') + `<p>${v.n}명 <b class="g">선 ${c.good.length}</b> <b class="e">악 ${c.evil.length}</b></p><button type="button" class="pk hb" data-a="hist" data-f="hist">${I.list}투표 기록</button>` + (ctx.chat ? `<button type="button" class="pk" data-a="chat" data-f="chat">${I.talk}채팅</button>` : ''));
+    put(mt, `<p><b><span class="gd">선 ${c.good.length}</span> · <span class="e">악 ${c.evil.length}</span></b>${v.n}명${v.my ? '' : ' · 구경 중'}</p>` + (v.my ? `<button type="button" class="btn pk" data-a="peek" data-f="peek" aria-expanded="${open}">내 역할</button>` : '') + '<button type="button" class="btn pk hb" data-a="hist" data-f="hist">투표 기록</button>' + (ctx.chat ? '<button type="button" class="btn pk" data-a="chat" data-f="chat">채팅</button>' : ''));
   }
   /* ── 진행판: 원정 다섯 칸 + 투표 칸 다섯 ── */
   function drawTrack() {
@@ -71,24 +71,24 @@ function mount(root, ctx) {
   const targets = () => !v.legal ? null : v.legal.k === 'team' || v.legal.k === 'lady' || v.legal.k === 'advise' || v.legal.k === 'stab' ? v.legal.seats : null;
   function say(x, i) { return !x ? '' : x.t === 'trust' ? `믿음: ${nm(x.o)}` : x.t === 'doubt' ? `의심: ${nm(x.o)}` : SAY[x.t]; }
   function drawPlayers() {
-    const T = targets(), n = v.n, base = Math.max(0, v.me), team = v.phase === 'team' && v.legal, showVote = v.phase === 'voted';
+    const T = targets(), n = v.n, base = Math.max(0, v.me), team = v.phase === 'team' && v.legal, showVote = v.phase === 'voted', turn = ['team', 'lady', 'claim', 'stab'].includes(v.phase);   // 한 사람만 하는 단계 = 노란 칸
     ps.style.setProperty('--k', n === 7 || n === 8 || n === 10 ? 4 : 3);
     put(ps, v.players.map((p, i) => {
       const a = (90 + (i - base + n) % n * 360 / n) * Math.PI / 180, sel = pick.includes(i), can = !!T && T.includes(i), out = !!T && !can, onT = team ? sel : p.on, tips = v.tips ? v.tips.filter(x => x === i).length : 0;
       const wait = v.pend.includes(i) && ['role', 'vote', 'quest', 'advise'].includes(v.phase), tag = p.role ? ROLE[p.role][0] + (i === v.hit ? ' · 지목' : '') : p.side ? SIDE[p.side] : '';
       const line = tag ? `<span class="sy ${p.side}">${tag}</span>` : tips ? `<span class="sy evil">추천 ${tips}</span>` : showVote ? `<span class="sy">${p.vote ? '찬성' : '반대'}</span>` : p.done ? '<span class="sy ok">✓ 냈어요</span>' : p.say ? `<span class="sy bub">${say(p.say)}</span>` : wait ? '<span class="sy dim">생각 중…</span>' : p.lead && !v.over ? '<span class="sy dim">대장</span>' : '<span class="sy"></span>';
       const lab = [ctx.name(i) + (i === v.me ? ' (나)' : ''), p.lead ? '대장' : '', onT ? '원정대' : '', p.lady ? '호수의 여인' : '', showVote ? (p.vote ? '찬성' : '반대') : '', p.done ? '냈음' : '', tag, p.say ? say(p.say).replace(/&#\d+;/g, '') : '', out ? '고를 수 없음' : ''].filter(Boolean).join(', ');
-      return `<li class="p${i === v.me ? ' me' : ''}${onT && !v.over ? ' on' : ''}${sel ? ' sel' : ''}${out ? ' out' : ''}${can ? ' can' : ''}${p.side ? ' ' + p.side : ''}" style="--c:${ctx.color(i)};--x:${Math.cos(a).toFixed(4)};--y:${Math.sin(a).toFixed(4)};--i:${i}"><button type="button" data-s="${i}" data-f="s${i}" ${T ? `aria-pressed="${sel}"` : 'tabindex="-1"'} aria-disabled="${!can}" aria-label="${esc(lab)}"><span class="hd">${showVote ? `<span class="vo">${p.vote ? I.yes : I.no}</span>` : v.over && p.role ? bust(p.role) : av(i)}${p.lead && !v.over ? I.crown : ''}<span class="bd">${onT && !v.over ? I.shield : ''}${p.lady ? I.lady : ''}</span></span><b class="nm">${nm(i)}</b>${line}</button></li>`;
+      return `<li class="p${i === v.me ? ' me' : ''}${onT && !v.over ? ' on' : ''}${sel ? ' sel' : ''}${out ? ' out' : ''}${can ? ' can' : ''}${p.side ? ' ' + p.side : ''}" style="--c:${ctx.color(i)};--x:${Math.cos(a).toFixed(4)};--y:${Math.sin(a).toFixed(4)};--i:${i}"><button type="button" class="x-p${i === v.me ? ' me' : ''}${turn && v.pend.includes(i) ? ' on' : ''}" data-s="${i}" data-f="s${i}" ${T ? `aria-pressed="${sel}"` : 'tabindex="-1"'} aria-disabled="${!can}" aria-label="${esc(lab)}"><span class="hd">${showVote ? `<span class="vo">${p.vote ? I.yes : I.no}</span>` : v.over && p.role ? bust(p.role) : av(i)}${p.lead && !v.over ? I.crown : ''}<span class="bd">${onT && !v.over ? I.shield : ''}${p.lady ? I.lady : ''}</span></span><b class="nm">${nm(i)}</b>${line}</button></li>`;
     }).join(''));
   }
   /* ── 할 일 ── */
   const names = a => a.map(nm).join(', ');
   function drawAct() {
-    const L0 = v.legal, P0 = v.phase, last = v.hist[v.hist.length - 1], Q = v.quests[v.quests.length - 1], extra = L0 && ctx.hint && P0 !== 'role' ? btn('hint', asking ? '생각 중' : 'AI 추천', '', asking ? 'disabled' : '') : '';
+    const L0 = v.legal, P0 = v.phase, last = v.hist[v.hist.length - 1], Q = v.quests[v.quests.length - 1], extra = L0 && ctx.hint && P0 !== 'role' && !rec ? btn('hint', '추천', 'x-hint', asking ? 'disabled' : '') : '';
     const talk = L0 && L0.say ? btn('say', `한마디 ${L0.left}`, '', L0.left ? 'aria-label="한마디 하기"' : 'disabled aria-label="한마디를 다 했어요"') : '';
     const go = (t, off) => `<div class="bt">${talk}${extra}${btn('go', t, 'pri', off || busy ? 'disabled' : '')}</div>`, chat = ctx.chat ? `<div class="bt">${btn('chat', '채팅으로 이야기하기')}</div>` : '';
     const ch = (x, html, lab, off) => `<button type="button" class="ch v${x}" data-o="${x}" data-f="o${x}" aria-pressed="${opt === x}" ${off ? 'aria-disabled="true"' : ''}>${html}<b>${lab}</b></button>`;
-    const say_ = (h, sub = '') => `<div class="tx" role="group"><h3>${h}</h3>${tip ? `<p class="bad" role="alert">${tip}</p>` : sub ? `<p>${sub}</p>` : ''}</div>`;
+    const re = rec && L0, say_ = (h, sub = '') => `<p class="tx"><b>${h}</b>${tip ? `<span class="bad" role="alert">${tip}</span>` : sub || re ? `<span>${re ? '<b class="x-tip">추천</b>' : ''}${sub}</span>` : ''}</p>`;
     let h = '', c = '';
     if (v.over) {
       const why = { quests: '원정이 3번 실패했어요.', votes: '팀이 5번 연달아 부결됐어요.', stab: `암살자가 진짜 멀린, ${obj(v.hit)} 찾아냈어요.`, miss: `암살자가 ${obj(v.hit)} 지목했지만 멀린이 아니었어요.` }[v.why]; c = ' ' + v.win;
@@ -108,9 +108,9 @@ function mount(root, ctx) {
     } else if (P0 === 'quest') h = L0 ? say_('비밀 원정 카드를 내 주세요', '카드는 섞어서 공개하니 누가 냈는지 몰라요.') + `<div class="cs">${ch(1, card(1), '성공')}${ch(0, card(0), '실패')}</div>` + go(opt === null ? '카드 고르기' : opt === 0 && !L0.vals.includes(0) ? '성공만 낼 수 있어요' : `${opt ? '성공' : '실패'} 카드 내기`, opt === null || !L0.vals.includes(opt)) : say_(v.me >= 0 && v.players[v.me].on ? '카드를 냈어요' : '원정대가 비밀 카드를 내고 있어요', `${names(v.team)} · ${v.pend.length}장 남음`) + chat;
     else if (P0 === 'lady') h = L0 ? say_('호수의 여인: 누구의 편을 볼까요?', pick.length ? `${whos(pick[0])}의 편을 나만 봐요. 토큰은 그 사람에게 가요.` : '참가자를 한 명 눌러요. 이미 가졌던 사람은 안 돼요.') + go(pick.length ? `${nm(pick[0])} 확인하기` : '한 명 골라 주세요', !pick.length) : say_(`${who(v.lady.holder)} 호수의 여인을 써요`, '한 사람의 편을 몰래 볼 수 있어요.') + chat;
     else if (P0 === 'claim') h = L0 ? say_(open ? `${whos(L0.s)}은 ${L0.evil ? '악' : '선'}의 편이에요` : `${whos(L0.s)}의 편을 확인하세요`, '모두에게 뭐라고 말할까요? 거짓말해도 돼요.') + `<div class="cs">${ch('good', '', '선이에요')}${ch('evil', '', '악이에요')}${ch('none', '', '비밀')}</div><div class="bt">${btn('see', open ? '가리기' : '몰래 보기')}${extra}${btn('go', opt ? '이렇게 말하기' : '할 말 고르기', 'pri', !opt || busy ? 'disabled' : '')}</div>` : say_(`${who(v.lady.holder)} 본 것을 말할지 골라요`, '거짓말일 수도 있어요.') + chat;
-    else if (P0 === 'advise') h = L0 ? say_('누가 멀린 같나요?', pick.length ? `암살자에게 ${obj(pick[0])} 추천해요.` : '추천은 악의 편만 봐요.') + `<div class="bt">${extra}${btn('pass', '모르겠어요')}${btn('go', pick.length ? '추천하기' : '한 명 고르기', 'pri', !pick.length || busy ? 'disabled' : '')}</div>` : say_('악의 편이 멀린을 찾고 있어요', v.my && v.my.side === 'good' ? '멀린이 누군지 티 내지 마세요!' : `추천 ${v.pend.length}명 남음`) + chat;
+    else if (P0 === 'advise') h = L0 ? say_('누가 멀린 같나요?', pick.length ? `암살자에게 ${obj(pick[0])} 추천해요.` : rec ? '지금은 ‘모르겠어요’가 좋아요.' : '추천은 악의 편만 봐요.') + `<div class="bt">${btn('pass', '모르겠어요')}${extra}${btn('go', pick.length ? '추천하기' : '한 명 고르기', 'pri', !pick.length || busy ? 'disabled' : '')}</div>` : say_('악의 편이 멀린을 찾고 있어요', v.my && v.my.side === 'good' ? '멀린이 누군지 티 내지 마세요!' : `추천 ${v.pend.length}명 남음`) + chat;
     else if (P0 === 'stab') h = L0 ? say_('멀린이라고 생각하는 사람은?', pick.length ? `${whos(pick[0])}이 멀린이면 역전승이에요. 되돌릴 수 없어요.` : '맞히면 악의 편, 틀리면 선의 편이 이겨요.') + `<div class="bt">${extra}${btn('go', pick.length ? `${nm(pick[0])} 지목하기` : '한 명 골라 주세요', 'dng', !pick.length || busy ? 'disabled' : '')}</div>` : say_(`암살자 ${whos(v.pend[0])}이 멀린을 찾고 있어요`, v.my && v.my.side === 'good' ? '멀린이 누군지 티 내지 마세요!' : '추천을 보고 한 명을 지목해요.') + chat;
-    ac.className = 'ac' + c + (L0 ? ' my' : ''); put(ac, h);
+    ac.className = 'ac x-act' + c; put(ac, h);
   }
   /* ── 내 역할 카드: 누르는 동안만(또는 톡 눌러 켜고 끄기) 보임 ── */
   function drawRole() {
@@ -125,12 +125,12 @@ function mount(root, ctx) {
   /* ── 투표 기록 ── */
   function histHtml() {
     if (!v.hist.length) return '<p class="em">아직 투표가 없어요. 누가 제안하고, 찬성하고, 원정을 갔는지 여기에 쌓여요.</p>' + castHtml();
-    const rows = v.hist.map((h, i) => { const Q = h.ok ? v.quests[h.q] : null, first = !i || v.hist[i - 1].q !== h.q; return `<tr class="${first ? 'ft' : ''}"><th scope="row">${h.q + 1}-${h.tr + 1}</th>${h.votes.map((y, s) => `<td class="${h.team.includes(s) ? 'on' : ''}${s === h.lead ? ' ld' : ''}" aria-label="${esc(ctx.name(s))}: ${y ? '찬성' : '반대'}${h.team.includes(s) ? ', 원정대' : ''}${s === h.lead ? ', 대장' : ''}"><span class="${y ? 'y' : 'x'}">${y ? '○' : '✕'}</span></td>`).join('')}<td class="rs ${Q ? (Q.win ? 'g' : 'e') : ''}">${Q ? (Q.win ? '성공' : '실패') + (Q.fails ? Q.fails : '') : h.ok ? '출발' : '부결'}</td></tr>`; }).join('');
+    const rows = v.hist.map((h, i) => { const Q = h.ok ? v.quests[h.q] : null, first = !i || v.hist[i - 1].q !== h.q; return `<tr class="${first ? 'ft' : ''}"><th scope="row">${h.q + 1}-${h.tr + 1}</th>${h.votes.map((y, s) => `<td class="${h.team.includes(s) ? 'on' : ''}${s === h.lead ? ' ld' : ''}" aria-label="${esc(ctx.name(s))}: ${y ? '찬성' : '반대'}${h.team.includes(s) ? ', 원정대' : ''}${s === h.lead ? ', 대장' : ''}"><span class="${y ? 'y' : 'x'}">${y ? '○' : '✕'}</span></td>`).join('')}<td class="rs ${Q ? (Q.win ? 'gd' : 'e') : ''}">${Q ? (Q.win ? '성공' : '실패') + (Q.fails ? Q.fails : '') : h.ok ? '출발' : '부결'}</td></tr>`; }).join('');
     return `<table class="ht"><thead><tr><th scope="col">투표</th>${v.players.map((_, s) => `<th scope="col" title="${esc(ctx.name(s))}">${av(s)}</th>`).join('')}<th scope="col">결과</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="lg"><span><b class="y">○</b> 찬성</span><span><b class="x">✕</b> 반대</span><span><i class="on"></i> 원정대</span><span><i class="ld"></i> 대장</span><span>실패1 = 실패 카드 1장</span></p><ul class="wh">${v.players.map((_, s) => `<li>${av(s)}<span>${nm(s)}</span></li>`).join('')}</ul>`
       + (v.lady && v.lady.log.length ? `<h3>호수의 여인</h3><ul class="ll">${v.lady.log.map(c => `<li>${c.q + 1}번째 원정 뒤: ${nm(c.by)} → ${nm(c.to)}, ${c.say === 'none' ? '말하지 않음' : `“${c.say === 'good' ? '선' : '악'}의 편”`}</li>`).join('')}</ul>` : '') + castHtml();
   }
-  const castHtml = () => `<h3>이번 판의 역할</h3><p class="ct"><b class="g">선 ${v.cast.good.length}</b> ${v.cast.good.map(r => ROLE[r][0]).join(', ')}<br><b class="e">악 ${v.cast.evil.length}</b> ${v.cast.evil.map(r => ROLE[r][0]).join(', ')}</p>`;
+  const castHtml = () => `<h3>이번 판의 역할</h3><p class="ct"><b class="gd">선 ${v.cast.good.length}</b> ${v.cast.good.map(r => ROLE[r][0]).join(', ')}<br><b class="e">악 ${v.cast.evil.length}</b> ${v.cast.evil.map(r => ROLE[r][0]).join(', ')}</p>`;
 
   function draw() { drawTop(); drawTrack(); drawPlayers(); drawAct(); drawRole(); put(hs, `<h3>투표 기록</h3>${histHtml()}`); w.className = 'w ph-' + v.phase + (v.legal ? ' my' : ''); focus(); }
 
@@ -179,10 +179,10 @@ function mount(root, ctx) {
     if (a === 'chat') { ctx.chat && ctx.chat(); return; }
     if (!mine()) return; tip = '';
     if (a === 'go') return go(); if (a === 'say') return talkSheet(); if (a === 'pass') return send({ k: 'advise', v: -1 }); if (a === 'see') return peek(!open);
-    if (a === 'hint') { asking = true; draw(); const k1 = key(v); ctx.hint().then(m => { if (v && key(v) === k1 && v.legal && m.k === v.legal.k) { if (['team', 'lady', 'advise', 'stab'].includes(m.k)) pick = [].concat(m.v).filter(x => x >= 0); else opt = m.v; } }, () => {}).then(() => { asking = false; if (v) draw(); }); return; }
-    if (b.dataset.o !== undefined) { const x = b.dataset.o; opt = x === '1' || x === '0' ? +x : x; if (v.legal.k === 'quest' && !v.legal.vals.includes(opt)) tip = v.legal.why; return draw(); }
+    if (a === 'hint') { asking = true; draw(); const k1 = key(v); ctx.hint().then(m => { if (v && key(v) === k1 && v.legal && m.k === v.legal.k) { if (['team', 'lady', 'advise', 'stab'].includes(m.k)) pick = [].concat(m.v).filter(x => x >= 0); else opt = m.v; rec = true; } }, () => {}).then(() => { asking = false; if (v) draw(); }); return; }
+    if (b.dataset.o !== undefined) { rec = false; const x = b.dataset.o; opt = x === '1' || x === '0' ? +x : x; if (v.legal.k === 'quest' && !v.legal.vals.includes(opt)) tip = v.legal.why; return draw(); }
     if (b.dataset.s !== undefined) {
-      const s = +b.dataset.s, T = targets(); if (!T) return;
+      const s = +b.dataset.s, T = targets(); if (!T) return; rec = false;
       if (!T.includes(s)) tip = v.legal.k === 'lady' ? (s === v.me ? '나 말고 다른 사람을 골라 주세요.' : '호수의 여인을 가졌던 사람은 볼 수 없어요.') : '선의 편에서 골라 주세요.';
       else if (v.legal.k === 'team') { if (pick.includes(s)) pick = pick.filter(x => x !== s); else if (pick.length < v.legal.size) pick = [...pick, s]; else tip = `${v.legal.size}명까지예요. 고른 사람을 눌러 빼 주세요.`; }
       else pick = pick[0] === s ? [] : [s];
@@ -198,7 +198,7 @@ function mount(root, ctx) {
 
   return {
     update(nv) {
-      v = nv; const k = key(v); if (k !== k0) { if (k0) { open = false; if (close && v.phase !== 'vote') { close(); close = null; } } k0 = k; pick = []; opt = null; tip = ''; }
+      v = nv; const k = key(v); if (k !== k0) { if (k0) { open = false; if (close && v.phase !== 'vote') { close(); close = null; } } k0 = k; pick = []; opt = null; tip = ''; rec = false; }
       if (v.legal && targets()) pick = pick.filter(s => targets().includes(s)); draw(); sound();
     },
     destroy() { v = null; if (close) close(); root.removeEventListener('click', click); root.removeEventListener('pointerdown', down); root.removeEventListener('contextmenu', menu); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); document.removeEventListener('visibilitychange', hide); },

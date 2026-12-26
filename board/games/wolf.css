@@ -1,19 +1,19 @@
-/* 하룻밤 늑대마을 — 게임판 모양. 밤이면 남색, 낮이면 풀빛 마을. 창 · 단추는 glass.css 토큰 */
+/* 하룻밤 늑대마을 — 게임판 모양. 밤이면 남색, 낮이면 짙은 풀빛 탁자. 색 · 버튼 줄은 table.css */
 .g-wolf{container:g/size;position:relative;word-break:keep-all}
 @media (max-height:330.98px){.g-wolf{height:420px}}
 :is(.g-wolf,.g-wolf-sheet) .pc{display:block;stroke:none;width:100%;height:100%;border-radius:14%}
 .g-wolf .vh{position:absolute;width:0;height:0;overflow:hidden}
 .g-wolf .ic{width:20px;height:20px;flex:none;stroke-width:2.4}
-.g-wolf .w{--sky:#141B3C;--tb:#4A3224;--edge:#6E4E37;--tx:#F2F4FF;--dim:#C3CAEA;--box:#222C57;--line:#4E5B93;--mark:#FFD56B;--on:#1B1530;
-  position:absolute;inset:0;display:grid;gap:4px;padding:4px 6px 6px;background:var(--sky);color:var(--tx);grid-template:"rs" 44px "tb" minmax(0,1fr) "pn" clamp(176px,33cqh,262px)/minmax(0,1fr);transition:background-color .3s}
-.g-wolf .w[data-t=day]{--sky:#CFE6D3;--tb:#A9774A;--edge:#7F5631;--tx:#1D2A22;--dim:#3F5346;--box:#F7FBF4;--line:#7E9A86;--mark:#1F4FC4;--on:#fff}
-@media (prefers-color-scheme:dark){.g-wolf .w[data-t=day]{--sky:#1F3329;--tb:#6B4A2E;--edge:#8F6A46;--tx:#F0F6EF;--dim:#C2D3C6;--box:#2B4336;--line:#64826F;--mark:#FFD56B;--on:#1B1530}}
-.g-wolf :focus-visible{outline:3px solid var(--mark);outline-offset:1px}
+.g-wolf .w{--tb:#4A3224;--edge:#6E4E37;
+  position:absolute;inset:0;display:grid;gap:4px;padding:4px 6px 6px;background:var(--tt);grid-template:"rs" 44px "tb" minmax(0,1fr) "pn" clamp(182px,33cqh,262px)/minmax(0,1fr);transition:background-color .3s}
+.play:has(>.g-wolf>.w[data-t=day]){--tt:#35562B;--tt2:#1D3217;--ttp:#3F6434}
+.g-wolf .w[data-t=day]{--tb:#7A5535;--edge:#A67C54}
 .g-wolf .busy .btn{opacity:.6}
 
 /* 이번 판 역할 줄 */
-.g-wolf .rs{grid-area:rs;min-width:0}
-.g-wolf .rb{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:44px;padding:0 4px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--box);color:var(--tx)}
+.g-wolf .rs{grid-area:rs}
+.g-wolf .rs>p{flex:1 0 auto}
+.g-wolf .rb{display:flex;align-items:center;justify-content:flex-end;gap:3px;min-width:0;height:44px;padding:0 6px;border:0;border-radius:var(--radius-control);background:var(--ttp);color:var(--color-text)}
 .g-wolf .rb span{position:relative;flex:0 1 34px;min-width:0;aspect-ratio:1}
 .g-wolf .rb b{position:absolute;right:-3px;bottom:-3px;min-width:16px;height:16px;border-radius:8px;background:#fff;color:#1B1530;font:700 12px/16px var(--font-sans);text-align:center}
 
@@ -21,20 +21,20 @@
 .g-wolf .tb{grid-area:tb;container:tb/size;position:relative;min-height:0;min-width:0}
 .g-wolf .dk{position:absolute;inset:11% 12%;border-radius:28px;background:var(--tb);box-shadow:inset 0 0 0 4px var(--edge)}
 .g-wolf .ss{position:absolute;inset:0;--k:min(76px,25cqh - 33px)}
-.g-wolf .s{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;width:31.500cqw;max-width:128px;padding:1px 2px;border:0;border-radius:var(--radius-control);background:none;color:var(--tx);font:500 12px/16px var(--font-sans);cursor:default}
+.g-wolf .s{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;width:31.500cqw;max-width:128px;padding:1px 2px;border:0;border-radius:var(--radius-control);background:none;color:var(--color-text);font:500 12px/16px var(--font-sans);cursor:default}
 .g-wolf .s:is(.can,:enabled){cursor:pointer}
 .g-wolf .s:not(.m){width:25.500cqw;min-width:84px}
 .g-wolf :is(.nm,.lb){position:relative;z-index:1}
 .g-wolf .nm{max-width:100%;padding:0 6px;border-radius:var(--radius-mark);background:var(--c);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.g-wolf .me .nm{font-weight:700;box-shadow:0 0 0 2px var(--tx)}
+.g-wolf .me .nm{font-weight:700;box-shadow:0 0 0 2px var(--color-text)}
 .g-wolf .cd{position:relative;display:block;width:var(--k);height:var(--k);border-radius:14%;box-shadow:0 2px 5px #0007}
 .g-wolf .cd>.pc{box-shadow:inset 0 0 0 2px #fff}
 .g-wolf .pc.cl{opacity:.94;outline:2px dashed #fff;outline-offset:-3px}
-.g-wolf .lb{margin-top:-8px;max-width:100%;padding:0 5px;border-radius:var(--radius-mark);background:var(--box);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.g-wolf .s.can .cd{outline:3px dashed var(--mark);outline-offset:0}
-.g-wolf .s[aria-pressed=true] .cd{outline:4px solid var(--mark);box-shadow:0 0 0 7px var(--on)}
-.g-wolf .s[aria-pressed=true] .lb{background:var(--mark);color:var(--on);font-weight:700}
-.g-wolf .s.hot .cd{outline:3px solid var(--mark);outline-offset:0}
+.g-wolf .lb{margin-top:-8px;max-width:100%;padding:0 5px;border-radius:var(--radius-mark);background:var(--tt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-wolf .s.can .cd{outline:3px dashed var(--color-primary);outline-offset:0}
+.g-wolf .s[aria-pressed=true] .cd{outline:4px solid var(--color-primary);box-shadow:0 0 0 7px var(--color-on-primary)}
+.g-wolf .s[aria-pressed=true] .lb{background:var(--color-primary);color:var(--color-on-primary);font-weight:700}
+.g-wolf .s.hot .cd{outline:3px solid var(--color-primary);outline-offset:0}
 .g-wolf .s.dim .cd>.pc{opacity:.55}
 .g-wolf .s.out .cd>.pc{filter:grayscale(1)}
 .g-wolf .s.out .lb{background:#8E1B22;color:#fff;font-weight:700}
@@ -42,7 +42,7 @@
 .g-wolf .ok{right:-7px;top:-6px;display:grid;place-items:center;width:20px;height:20px;background:#1B7F3B;color:#fff}
 .g-wolf .cd .ok{border-radius:10px;box-shadow:0 0 0 2px #fff}.g-wolf .ok .ic{width:14px;height:14px;stroke-width:3.5}
 .g-wolf .ct{right:-12px;top:-7px;padding:0 6px;background:#fff;color:#1B1530;box-shadow:0 0 0 1px #1B1530}
-.g-wolf .wn{right:-9px;top:-9px;display:grid;place-items:center;width:24px;height:24px;background:#FFD56B;color:#3A2600;box-shadow:0 0 0 2px #3A2600}
+.g-wolf .wn{right:-9px;top:-9px;display:grid;place-items:center;width:24px;height:24px;background:var(--color-primary);color:var(--color-on-primary);box-shadow:0 0 0 2px var(--color-on-primary)}
 .g-wolf .cd .wn{border-radius:12px}.g-wolf .wn .ic{width:16px;height:16px}
 .g-wolf .su{left:-14px;top:-5px;z-index:2;padding:0 5px;background:#8E1B22;color:#fff}
 .g-wolf .cp{position:absolute;left:-8px;bottom:-6px;width:46%;height:46%;border-radius:20%;box-shadow:0 0 0 2px #fff}
@@ -54,16 +54,17 @@
 .g-wolf .ar path{fill:none;stroke-width:3.5}.g-wolf .ar .h{stroke:#fff;stroke-width:7}
 
 /* 아래(오른쪽) 칸 */
-.g-wolf .pn{grid-area:pn;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);min-width:0;gap:6px;min-height:0;padding:8px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--box);font-size:14px;line-height:20px}
+.g-wolf .pn{grid-area:pn;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);min-width:0;gap:6px;min-height:0;font-size:14px;line-height:20px}
 .g-wolf .pn h2{font:700 16px/22px var(--font-sans)}
-.g-wolf .pn .btn{min-height:48px;padding:4px 10px;overflow:hidden;text-overflow:ellipsis}
-.g-wolf .ft{display:flex;gap:6px;align-items:center;min-height:48px}
-.g-wolf .ft .btn{flex:1 1 auto;min-width:0}
+.g-wolf .pn>:not(.ft){padding:2px 4px 0}
+.g-wolf .ft{flex-wrap:wrap;align-content:center;justify-content:flex-end;gap:2px 6px;min-height:78px;padding:4px 6px}   /* 설명 한 줄 아래 단추 줄. 어느 단계든 같은 높이 */
+.g-wolf .ft>p{flex:1 0 100%;padding:0 6px}
+.g-wolf .ft .btn{min-width:0;padding:4px 10px;overflow:hidden;text-overflow:ellipsis}
+.g-wolf .ft :is(.pri,.wd){flex:1 1 0}
 .g-wolf .ft .btn span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.g-wolf .wt{flex:1;text-align:center;color:var(--dim)}
-.g-wolf .nav{gap:4px}.g-wolf .nav .btn{padding:4px 6px}.g-wolf .nav .btn.sm{flex:none;width:48px}.g-wolf .cn{flex:none;min-width:44px;font-size:13px;letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums}
+.g-wolf .nav .btn.sm{width:48px;padding:0}.g-wolf .cn{float:right;font-variant-numeric:tabular-nums}
 .g-wolf .nt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;min-height:0}
-.g-wolf .pk{display:grid;grid-template-rows:minmax(0,auto) 18px;align-content:start;justify-items:center;gap:4px;width:92px;min-height:0;padding:0;border:0;background:none;color:var(--tx);font:600 13px/18px var(--font-sans)}
+.g-wolf .pk{display:grid;grid-template-rows:minmax(0,auto) 18px;align-content:start;justify-items:center;gap:4px;width:92px;min-height:0;padding:0;border:0;background:none;color:var(--color-text);font:600 13px/18px var(--font-sans)}
 .g-wolf .pk .pc{width:auto;height:100%;max-width:92px;max-height:92px;aspect-ratio:1;align-self:center;box-shadow:0 0 0 2px #fff}
 .g-wolf .tx,.g-wolf .rp,.g-wolf .rz{min-height:0;overflow-y:auto}
 .g-wolf .tx p,.g-wolf .rp p{margin-top:2px}
@@ -72,11 +73,11 @@
 .g-wolf .kn .pc{width:28px;height:28px}
 .g-wolf .tk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-height:0}
 .g-wolf .tk>:last-child{min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.g-wolf .mm{display:grid;align-content:start;justify-items:center;gap:2px;width:60px;min-height:60px;padding:0;border:0;background:none;color:var(--tx);font:600 12px/16px var(--font-sans)}
+.g-wolf .mm{display:grid;align-content:start;justify-items:center;gap:2px;width:60px;min-height:60px;padding:0;border:0;background:none;color:var(--color-text);font:600 12px/16px var(--font-sans)}
 .g-wolf .mm .pc{width:52px;height:52px}
 .g-wolf .fd li{padding:1px 0 1px 8px;margin-bottom:3px;border-left:4px solid var(--c);overflow-wrap:anywhere}
 .g-wolf .fd .me{background:color-mix(in srgb,var(--c) 14%,transparent)}
-.g-wolf .fd .no{border:0;padding:0;color:var(--dim)}
+.g-wolf .fd .no{border:0;padding:0;color:var(--color-text-muted)}
 .g-wolf .rz{display:grid;align-content:center;gap:4px;text-align:center}
 .g-wolf .rz h2{font-size:22px;line-height:30px}
 .g-wolf .rz .my{font-weight:700}
@@ -85,7 +86,7 @@
 
 /* 낮은 세로 화면에서 되짚어 보기: 카드가 모두 펼쳐져 있으니 역할 줄을 접고 탁자를 넓게 */
 @container g (max-height:640px) and (max-aspect-ratio:1/1){
-  .g-wolf .w[data-e]{grid-template-rows:0 minmax(0,1fr) 150px;row-gap:3px}.g-wolf [data-e] .rs{visibility:hidden;overflow:hidden}
+  .g-wolf .w[data-e]{grid-template-rows:0 minmax(0,1fr) 162px;row-gap:3px}.g-wolf [data-e] .rs{visibility:hidden;overflow:hidden;min-height:0}
 }
 /* 가로로 든 폰: 왼쪽 탁자, 오른쪽 할 일 */
 @container g (min-aspect-ratio:1/1){
@@ -103,7 +104,7 @@
   .g-wolf .ss{--k:min(104px,14cqh)}
   .g-wolf .dk{inset:17% 13%;border-radius:50%}
   .g-wolf .mids{gap:14px}.g-wolf .s.m{width:min(104px,14cqh)}.g-wolf .m .cd{--k:min(96px,13cqh)}
-  .g-wolf .pn{padding:16px;gap:12px;font-size:16px;line-height:24px}
+  .g-wolf .pn{gap:12px;font-size:16px;line-height:24px}
   .g-wolf .pn h2{font-size:20px;line-height:28px}
   .g-wolf .nt{grid-template:auto minmax(0,1fr)/minmax(0,1fr);justify-items:center}
   .g-wolf .pk{width:180px;grid-template-rows:auto 24px;font-size:15px}.g-wolf .pk .pc{width:180px;height:180px;max-width:none;max-height:none}
@@ -111,7 +112,7 @@
   .g-wolf .kn .pc{width:44px;height:44px}.g-wolf .kn li{grid-template-columns:44px minmax(0,1fr)}
   .g-wolf .cd em{font-size:13px;line-height:20px;border-radius:10px}
 }
-@media (hover:hover){.g-wolf .s.can:hover .cd{outline-style:solid}.g-wolf .rb:hover{border-color:var(--mark)}}
+@media (hover:hover){.g-wolf .s.can:hover .cd{outline-style:solid}.g-wolf .rb:hover{background:var(--color-surface)}}
 
 /* 창 안 */
 .g-wolf-sheet .pc{width:40px;height:40px;flex:none}
@@ -132,11 +133,8 @@
 
 /* 지금 할 일과 상관없는 곳은 옅게 (wolf.js focus) */
 .g-wolf :is(.s,.rs){transition:opacity .2s}
-.g-wolf .dz{opacity:.45;filter:saturate(.3)}
-.g-wolf :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-wolf :is(.s,.rs){transition:none}}
 
 /* 추천 */
-.g-wolf .sd{display:grid;align-content:start;gap:6px;width:60px}.g-wolf .sd:has(.ht) .mm{min-height:52px}.g-wolf .sd:has(.ht) .mm .pc{width:36px;height:36px}.g-wolf .sd .ht{min-height:44px;padding:0 4px}
-.g-wolf-sheet .tip{padding:0 4px;border-radius:var(--radius-mark);background:var(--color-primary-soft);color:var(--color-primary-text)}
+.g-wolf .sd{display:grid;align-content:start;gap:4px;width:60px}.g-wolf .sd:has(.btn) .mm{min-height:46px}.g-wolf .sd:has(.btn) .mm .pc{width:28px;height:28px}.g-wolf .sd .btn{min-height:44px;padding:0 4px;border:0;background:var(--ttp);color:var(--color-text)}
 .g-wolf .btn.tipd{box-shadow:0 0 0 3px var(--color-primary)}

@@ -1,7 +1,7 @@
-/* 운하와 철길 게임판. 바깥(단추 · 글자)은 glass.css 토큰, 지도와 타일 색만 여기서 정함
+/* 운하와 철길 게임판. 바깥(단추 · 점수 칸 · 할 일 칸)은 table.css 의 탁자 색, 지도 · 타일 · 카드 색만 여기서 정함
  * 한 화면(fit): .g 가 크기 기준(container)이고 그 안의 .rb 를 폰 세로 · 가로 · 태블릿 · PC 로 배치. 페이지는 스크롤하지 않음 */
 :is(.g-brass,.g-brass-s){--sea:#262C30;--land:#51483A;--land2:#5A5041;--deco:#75684F;--wood:#2A251E;--slot:#D6C7A4;--ink:#2A2115;--face:#FBF3DC;--glow:#FFC93C;--water:#5FB0E6;--coal:#1D1F22;--iron:#E8752A;--ale:#E3B341}
-@media (prefers-color-scheme:dark){:is(.g-brass,.g-brass-s){--sea:#171B1E;--land:#3E372C;--land2:#463E32;--deco:#64583F;--wood:#1E1A14;--slot:#C2B28E;--face:#EFE5C9}}
+@media (prefers-color-scheme:dark){.g-brass-s{--slot:#C2B28E;--face:#EFE5C9}}
 :is(.g-brass,.g-brass-s) i{font-style:normal}
 :is(.g-brass,.g-brass-s) svg{stroke:none}
 :is(.g-brass,.g-brass-s) :is(.pi,.bi,.gi,.mk){flex:none;display:block;fill:currentColor}
@@ -14,7 +14,8 @@
 :is(.g-brass,.g-brass-s) small{color:var(--color-text-muted);font-size:14px;font-weight:400}
 :is(.g-brass,.g-brass-s) .cu{flex:none;display:inline-block;width:13px;height:13px;border-radius:2px;border:1px solid rgba(0,0,0,.6);background:var(--iron)}
 :is(.g-brass,.g-brass-s) .cu.c{background:var(--coal);border-color:#8C929A}
-@media (prefers-color-scheme:dark){:is(.g-brass,.g-brass-s) .cu.c{background:#727A86;border-color:#C7CCD3}}
+.g-brass .cu.c{background:#727A86;border-color:#C7CCD3}
+@media (prefers-color-scheme:dark){.g-brass-s .cu.c{background:#727A86;border-color:#C7CCD3}}
 :is(.g-brass,.g-brass-s) .cu.hole{background:none;border:1px dashed var(--color-border-strong)}
 
 :is(.g-brass,.g-brass-s) .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -33,24 +34,21 @@
 
 /* 사람: 이번 라운드에 하는 순서대로 */
 .g-brass .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0;padding:0;list-style:none}
-.g-brass .pl button{position:relative;width:100%;height:100%;min-height:48px;padding:3px 5px 3px 8px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);text-align:left;overflow:hidden;display:block;line-height:1.3}
+.g-brass .pl button{position:relative;width:100%;height:100%;min-height:48px;padding:3px 5px 3px 8px;display:block;font-size:14px;line-height:1.3}
 .g-brass .pl button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sc)}
-.g-brass .pl .turn button{border-color:var(--sc);box-shadow:inset 0 0 0 2px var(--sc)}
-.g-brass .pl .done button{background:var(--color-surface-alt)}
 .g-brass .n1{display:flex;align-items:center;gap:4px;min-width:0}
 .g-brass .n1 b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
 .g-brass .me .n1 b{font-weight:800}
-.g-brass .od{color:var(--sc);filter:brightness(var(--mb,1))}
-@media (prefers-color-scheme:dark){.g-brass{--mb:1.6}}
+.g-brass .od{color:var(--sc);filter:brightness(1.6)}
+.g-brass .x-p.on .od{filter:none}
 .g-brass .n2{display:flex;align-items:baseline;gap:1px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .g-brass .n2 strong{font-size:16px;line-height:1.2}
 .g-brass .mo{margin-left:auto;font-size:14px;font-weight:600}
 .g-brass .mo::before{content:"£";font-weight:400;color:var(--color-text-muted)}
 .g-brass .n3{display:none;gap:8px;color:var(--color-text-muted);white-space:nowrap;overflow:hidden}
 
-.g-brass .bar2{display:flex;gap:4px}
-.g-brass .bar2 button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:2px 6px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);white-space:nowrap}
-.g-brass .bar2 .gi{width:18px;height:18px}
+/* 시장 값(칸) + 내 판 · 기록(글자 단추) */
+.g-brass .bar2 button:not(.btn){flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:2px 6px;border:0;border-radius:var(--radius-control);background:var(--color-surface-alt);color:var(--color-text);white-space:nowrap}
 
 /* 지도 */
 .g-brass .mapb{position:relative;min-height:0;border-radius:var(--radius-control);overflow:hidden;background:var(--sea);color:#F3E9D2}
@@ -126,28 +124,24 @@
 
 /* 할 일 */
 .g-brass .dock{position:relative;min-width:0;z-index:2}
-.g-brass .dk{position:absolute;left:0;right:0;bottom:0;min-height:100%;max-height:min(330px,62cqh);overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;padding:2px 8px 4px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text)}
-.g-brass .my .dk{border-color:var(--color-primary)}
+.g-brass .dk{position:absolute;left:0;right:0;bottom:0;min-height:100%;max-height:min(330px,62cqh);overflow:hidden auto;overscroll-behavior:contain;flex-direction:column;align-items:stretch;gap:4px;padding:3px 9px 5px}
 .g-brass .dt{display:flex;align-items:center;min-height:40px;gap:4px;margin-right:-6px}
 .g-brass .dt p{flex:1;min-width:0;font-size:15px;line-height:1.3;outline:0}
 .g-brass .ib{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;min-width:44px;height:44px;margin-block:-2px;padding:0 6px;border:0;background:none;border-radius:var(--radius-control);color:var(--color-text)}
 .g-brass .ib.tx{font-size:14px;font-weight:600;color:var(--color-primary-text)}
 .g-brass .ib.tx .gi{width:18px;height:18px}
-.g-brass .ht{flex:none;min-height:36px;padding:2px 12px;background:var(--color-primary-soft);color:var(--color-primary-text);font-size:14px}
 .g-brass .ac{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.g-brass .ac button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:2px 0;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);font-size:14px;line-height:1.25;font-weight:600}
-.g-brass .ac [aria-disabled]{border-color:var(--color-border);background:var(--color-surface-alt);color:var(--color-text-muted);font-weight:400}
+.g-brass .ac button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:2px 0;border:1px solid transparent;border-radius:var(--radius-control);background:var(--color-surface-alt);color:var(--color-text);font-size:14px;line-height:1.25;font-weight:600}
+.g-brass .ac [aria-disabled]{border-color:var(--color-border);background:none;color:var(--color-text-muted);font-weight:400}
 .g-brass .ds{color:var(--color-text-muted);font-size:14px;line-height:1.4}
 .g-brass .chips{flex:1;min-width:0;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:none;margin:-2px;padding:2px}
 .g-brass .dk>.chips{flex:none}
 :is(.g-brass,.g-brass-s) .cp{flex:none;display:flex;align-items:center;gap:5px;min-height:44px;padding:3px 10px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);font-size:14px;white-space:nowrap}
-.g-brass .cp[aria-pressed=true]{border-color:var(--color-primary);background:var(--color-primary-soft);box-shadow:inset 0 0 0 1px var(--color-primary);--d:var(--color-primary-soft)}
+.g-brass .cp[aria-pressed=true]{border-color:var(--color-primary);background:var(--color-primary-soft);box-shadow:inset 0 0 0 1px var(--color-primary);--d:#3B392B}   /* --d = 노란 칸이 버튼 줄 위에서 보이는 색 */
 .g-brass .rr{display:flex;align-items:center;gap:8px}
 .g-brass .rl{flex:none;width:32px;font-weight:600}
 .g-brass .go{display:flex;align-items:center;gap:8px;margin-top:auto}
-.g-brass .go .btn{flex:1;min-width:0;min-height:48px;padding-inline:8px}
-.g-brass .dng{background:var(--color-danger);color:var(--color-on-danger)}
-.g-brass .tip{flex:none;padding:2px 8px;border-radius:var(--radius-mark);background:var(--color-success-soft);color:var(--color-success-text);font-size:14px;font-weight:700}
+.g-brass .go .btn:not(.x-hint){flex:1;min-width:0;padding-inline:8px}
 .g-brass .sls{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
 .g-brass .sls li{display:flex;gap:8px;align-items:center;min-width:0}
 .g-brass .sls li>span:last-child{min-width:0}
@@ -164,17 +158,17 @@
 .g-brass .fin :is(th,td){padding:4px;text-align:right;font-weight:400;border-top:1px solid var(--color-border)}
 .g-brass .fin thead th{border:0;color:var(--color-text-muted)}
 .g-brass .fin tr>:first-child{text-align:left;max-width:0;width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.g-brass .fin .mk{display:inline-block;margin-right:5px;color:var(--sc);filter:brightness(var(--mb,1))}
+.g-brass .fin .mk{display:inline-block;margin-right:5px;color:var(--sc);filter:brightness(1.6)}
 .g-brass .fin .me th{font-weight:800}
 
-/* 손패 */
-.g-brass .hand{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:0;padding:0;list-style:none}
-.g-brass .hc{position:relative;width:100%;height:58px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0 0 2px;border:1px solid var(--color-border-strong);border-radius:6px;overflow:hidden;background:var(--color-surface);color:var(--color-text);opacity:1}
+/* 손패: 종이 카드. 고른 카드가 올라오면 할 일 칸보다 위에 */
+.g-brass .hand{position:relative;z-index:3;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:0;padding:0;list-style:none}
+.g-brass .hc{position:relative;width:100%;height:58px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:0 0 2px;border:1px solid var(--face);border-radius:6px;overflow:hidden;background:var(--face);color:var(--ink);opacity:1}
 .g-brass .ct{flex:none;width:100%;height:24px;display:flex;align-items:center;justify-content:center;background:var(--slot);color:var(--ink);--d:var(--slot)}
 .g-brass .ct.w{background:var(--ale);--d:var(--ale)}
 .g-brass .ct .pi{width:18px;height:18px}
 .g-brass .cn{flex:1;display:grid;place-items:center;padding:0 1px;font-size:12px;line-height:14px;font-weight:600;text-align:center;word-break:break-all}
-.g-brass .hc.on{border-color:var(--color-primary);box-shadow:0 0 0 2px var(--color-primary);background:var(--color-primary-soft)}
+.g-brass .hc.on{border-color:var(--color-primary);box-shadow:0 0 0 3px var(--color-primary)}
 .g-brass .hc.dim{opacity:.5}
 .g-brass .hc em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
@@ -213,13 +207,12 @@
 @container brass (max-height:610px) and (max-width:699px){
 .g-brass .rb{grid-template:"pl pl" auto "map bar" minmax(0,1fr) "dock dock" var(--dk,98px) "hand hand" auto/minmax(0,1fr) 76px}
 .g-brass .bar2{flex-direction:column}
-.g-brass .bar2 button{flex:1 1 0;flex-wrap:wrap;gap:0 4px;align-content:center;padding:2px;min-height:0;overflow:hidden}
+.g-brass .bar2 button:not(.btn){flex:0 1 auto;flex-wrap:wrap;gap:0 4px;align-content:center;padding:2px;overflow:hidden}   /* 할 일 칸이 올라와도 내 판 · 기록이 가려지지 않게 위로 모음 */
 }
 /* 폰 가로 */
 @container brass (max-height:480px) and (min-width:560px){
 .g-brass .rb{grid-template:"map pl" auto "map bar" auto "map dock" minmax(0,1fr) "map hand" auto/minmax(0,1fr) minmax(360px,54%)}
 .g-brass .dk{max-height:none;height:auto}
-.g-brass .bar2 button{min-height:40px}
 }
 /* 태블릿 세로: 개인판을 늘 보임 */
 @container brass (min-width:700px) and (min-height:481px){
@@ -230,6 +223,7 @@
 .g-brass .mat{grid-area:mat;display:block;min-height:0;overflow:hidden auto;padding:8px 10px;border:1px solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text)}
 .g-brass .bm{display:none!important}
 .g-brass .bar2{flex-wrap:wrap}
+.g-brass .bar2 .btn{margin-left:auto}
 .g-brass .n3{display:flex}
 .g-brass .hc{height:64px}
 .g-brass .ct{height:28px}
@@ -251,14 +245,13 @@
 .g-brass .hc em{width:auto;height:auto;clip-path:none;right:0;top:0;padding:0 6px;border-radius:0 0 0 6px;background:var(--color-primary);color:var(--color-on-primary);font-style:normal;font-size:12px;line-height:18px;font-weight:700}
 }
 @container brass (min-width:1500px) and (min-height:481px){.g-brass .rb{grid-template-columns:minmax(0,1fr) 460px 340px}}
-@media (hover:hover){:is(.g-brass,.g-brass-s) :is(.cp,.hc,.ac button,.bar2 button,.pl button,.ib):hover:not(:disabled,[aria-disabled]){background:var(--color-surface-alt)}.g-brass .cp[aria-pressed=true]:hover,.g-brass .hc.on:hover{background:var(--color-primary-soft)}}
+@media (hover:hover){:is(.g-brass,.g-brass-s) :is(.cp,.ib):hover:not(:disabled){background:var(--color-surface-alt)}.g-brass .cp[aria-pressed=true]:hover{background:var(--color-primary-soft)}.g-brass :is(.ac button:not([aria-disabled]),.bar2 button:not(.btn)):hover{background:var(--color-surface)}.g-brass .ac button:not([aria-disabled]):hover{border-color:var(--color-border-strong)}}
 @media (prefers-reduced-motion:reduce){.g-brass .fl{display:none}}
 @media (forced-colors:active){.g-brass .map{forced-color-adjust:none}}
 
 /* 지금 할 일과 상관없는 칸은 옅게 (brass.js focus) */
 .g-brass :is(.pl>li,.bar2,.mv,.hand,.mat,.lg){transition:opacity .2s}
-.g-brass .dz:not(.pl){opacity:.45}
-.g-brass :is(.bar2,.hand,.mat,.lg).dz{filter:saturate(.3)}
+.g-brass :is(.mv,.mv .dz){filter:none}
+.g-brass .pl.dz{opacity:1;filter:none}
 .g-brass .pl.dz>li:not(.me){opacity:.45;filter:saturate(.3)}
-.g-brass .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-brass *{transition:none!important}}

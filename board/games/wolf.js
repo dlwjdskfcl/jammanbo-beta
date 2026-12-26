@@ -59,7 +59,7 @@ const STEP_MS = 2300;
 function mount(root, ctx) {
   const esc = ctx.esc, nm = i => `<bdi>${esc(ctx.name(i))}</bdi>`, plain = i => ctx.name(i), words = t => esc(t).replace(/\{p(\d+)\}/g, (_, i) => nm(+i));
   let v = null, room = null, open = false, sel = [], memo = false, busy = false, calm = 0, stage = 0, auto = false, tm = 0, close = null, key = '', heard = 0, dead = false, asking = false, tip = '';
-  root.innerHTML = SPRITE + '<div class="w"><div class="rs"></div><section class="tb" aria-label="탁자"><i class="dk" aria-hidden="true"></i><div class="ss"></div><svg class="ar" aria-hidden="true"></svg></section><section class="pn" aria-label="할 일"></section></div>';
+  root.innerHTML = SPRITE + '<div class="w"><div class="rs x-top"></div><section class="tb" aria-label="탁자"><i class="dk" aria-hidden="true"></i><div class="ss"></div><svg class="ar" aria-hidden="true"></svg></section><section class="pn" aria-label="할 일"></section></div>';
   const w = root.lastElementChild, [rs, tb, pn] = w.children, ss = tb.querySelector('.ss'), ar = tb.querySelector('.ar'), last = new Map();
   /** 달라졌을 때만 다시 그리고, 초점은 같은 것(data-f)으로 돌려 놓음 */
   function put(el, html) {
@@ -95,12 +95,14 @@ function mount(root, ctx) {
     return [pre, { seer: '볼 카드를 골라요. 다른 사람 1명, 또는 가운데 2장이에요.', robber: '카드를 바꿀 사람을 골라요. 바꾼 뒤 새 카드를 봐요.', trouble: '카드를 서로 바꿀 두 사람을 골라요.', drunk: '가운데 카드를 1장 골라요. 꼭 바꿔야 하고, 새 카드는 못 봐요.' }[l && l.kind] || (v.picked ? '골랐어요.' : r === 'insom' ? '밤이 끝나면 내 카드를 다시 보여 드려요.' : two(r).split('. ').slice(1).join('. '))];
   }
   function goLabel() {
-    if (v.phase === 'vote') return sel.length ? `${nm(sel[0])}님에게 투표` : '쫓아낼 사람을 골라 주세요';
+    if (v.phase === 'vote') return sel.length ? `${nm(sel[0])}님에게 투표` : '투표하기';
     const k = v.legal.kind, a = sel.map(posName);
-    if (!sel.length) return v.legal.skip ? '안 하고 넘어가기' : k === 'dop' ? '따라 할 사람을 골라 주세요' : '바꿀 카드를 골라 주세요';
-    if (!ready()) return '하나 더 골라 주세요';
+    if (!sel.length && v.legal.skip) return '안 하고 넘어가기';
+    if (!ready()) return { dop: '따라 하기', seer: '가운데 카드 2장 보기', trouble: '두 사람의 카드 바꾸기', drunk: '바꾸기' }[k];
     return { dop: `${a[0]} 따라 하기`, wolf: `${a[0]} 보기`, seer: a[1] ? '가운데 카드 2장 보기' : `${a[0]}의 카드 보기`, robber: `${a[0]}과 카드 바꾸기`, trouble: '두 사람의 카드 바꾸기', drunk: `${a[0]}와 바꾸기` }[k];
   }
+  /** 버튼 줄의 한 문장 */
+  const ask1 = () => ready() ? '한 번 정하면 바꿀 수 없어요.' : sel.length ? '하나 더 골라 주세요.' : v.phase === 'vote' ? '쫓아낼 사람을 골라 주세요.' : { dop: '따라 할 사람을 골라 주세요.', drunk: '바꿀 카드를 골라 주세요.' }[v.legal.kind] || '카드를 고르거나 그냥 넘어가요.';
   /** 내가 아는 것 한 줄씩. 그림은 본 카드 */
   const knowLine = k => ({
     copy: () => [pic(k.r), `${nm(k.at)}님을 보고 <b>${NM(k.r)}</b> 역할을 따라 했어요`], wolves: () => [pic('wolf'), k.who.length ? `함께하는 늑대인간: <b>${k.who.map(nm).join(', ')}</b>` : '늑대인간은 나 혼자예요'],
@@ -182,33 +184,34 @@ function mount(root, ctx) {
     put(ss, tile.join('') + `<div class="mids">${mids}</div>`);
     arrows(!!st && st.k === 'vote');
   }
-  const foot = (...b) => `<div class="ft">${b.join('')}</div>`, wait = x => `<p class="wt">${x}</p>`;
+  const foot = (p, ...b) => `<div class="ft x-act"><p>${tip ? '<b class="x-tip">추천</b> ' : ''}${p}</p>${b.join('')}</div>`;
+  const help = () => ctx.hint && mine() && !tip ? `<button type="button" class="btn x-hint" data-a="hint" data-f="hint"${asking ? ' disabled' : ''}>추천</button>` : '';   // 밤에는 아무 근거가 없어서 안 줌
   const feed = () => `<ul class="fd" tabindex="0" aria-label="나온 말">${v.says.length ? v.says.map(x => `<li style="--c:${ctx.color(x.s)}"${x.s === v.me ? ' class="me"' : ''}><b>${nm(x.s)}</b> ${words(x.x)}</li>`).join('') : '<li class="no">아직 아무도 말하지 않았어요. 먼저 이야기를 꺼내 볼까요?</li>'}</ul>`;
-  const memoBtn = () => `<button type="button" class="mm" data-a="memo" data-f="memo" aria-pressed="${memo}">${pic(memo ? v.my.deal : 'back')}<span>${memo ? '가리기' : '내 기록'}</span></button>${ctx.hint && mine() && !tip ? `<button type="button" class="btn ht" data-a="hint" data-f="hint"${asking ? ' disabled' : ''}>추천</button>` : ''}`;   // 밤에는 아무 근거가 없어서 안 줌
+  const memoBtn = () => `<button type="button" class="mm" data-a="memo" data-f="memo" aria-pressed="${memo}">${pic(memo ? v.my.deal : 'back')}<span>${memo ? '가리기' : '내 기록'}</span></button>${v.phase === 'talk' && ctx.chat ? '<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>' : ''}`;
   function panel() {
     if (ended()) {
       const st = stages(), s = st[stage], R = v.reveal, end = s.k === 'end', me = v.me >= 0;
       const mid = end ? `<div class="rz"><h2>${{ village: '마을 편 승리', wolf: R.end.includes('wolf') ? '늑대 편 승리' : '하수인 승리', tanner: '무두장이 승리', both: '마을 편과 무두장이 승리', none: '이긴 사람 없음' }[R.side]}</h2><p>${s.x}</p><p class="my">${me ? (R.win[v.me] ? '나는 이겼어요!' : '나는 졌어요.') + ` 내 마지막 카드는 ${ro(R.cur[v.me])}.` : ''}</p></div>`
         : `<div class="rp"><h2>${s.t}</h2><p>${s.x}</p></div>`;
-      return mid + `<div class="ft nav"><button type="button" class="btn sm" data-a="prev" data-f="prev" aria-label="이전 장면"${stage ? '' : ' disabled'}>${ico(IC.prev)}</button><span class="cn">${stage + 1} / ${st.length}</span>${end ? '<button type="button" class="btn" data-a="replay" data-f="auto">다시 보기</button>' : `<button type="button" class="btn" data-a="auto" data-f="auto">${auto ? '멈추기' : '이어 보기'}</button>`}<button type="button" class="btn sm" data-a="next" data-f="next" aria-label="다음 장면"${end ? ' disabled' : ''}>${ico(IC.next)}</button></div>`;
+      return mid + `<div class="ft nav x-act"><p><span class="cn">${stage + 1} / ${st.length}</span>되짚어 보기</p><button type="button" class="btn sm" data-a="prev" data-f="prev" aria-label="이전 장면"${stage ? '' : ' disabled'}>${ico(IC.prev)}</button>${end ? '<button type="button" class="btn wd" data-a="replay" data-f="auto">다시 보기</button>' : `<button type="button" class="btn wd" data-a="auto" data-f="auto">${auto ? '멈추기' : '이어 보기'}</button>`}<button type="button" class="btn sm" data-a="next" data-f="next" aria-label="다음 장면"${end ? ' disabled' : ''}>${ico(IC.next)}</button></div>`;
     }
-    if (v.me < 0) return `<div class="rp"><h2>${night() ? '모두 밤을 보내고 있어요' : v.phase === 'talk' ? '이야기하는 중이에요' : '투표하는 중이에요'}</h2>${night() ? '<p>구경할 때는 카드가 보이지 않아요. 끝나면 모두 공개돼요.</p>' : feed()}</div>`;
+    if (v.me < 0) return `<div class="rp">${night() ? '<p>구경할 때는 카드가 보이지 않아요. 끝나면 모두 공개돼요.</p>' : feed()}</div>` + foot(night() ? '모두 밤을 보내고 있어요.' : v.phase === 'talk' ? '이야기하는 중이에요.' : '투표하는 중이에요.');
     const my = mine();
     if (night()) {
       const [t, x] = open ? nightText() : ['내 카드를 몰래 확인해요', '카드는 나만 봐요. 화면이 보이지 않게 조심해요.'];
-      const look = v.phase === 'look', main = !open ? '<button type="button" class="btn pri" data-a="open" data-f="go">내 카드 보기</button>' : !my ? wait('다른 분들이 고르면 이어져요.')
-        : look || !v.legal.kind ? '<button type="button" class="btn pri" data-a="ok" data-f="go">확인했어요</button>' : `<button type="button" class="btn${sel.length ? ' pri' : ''}" data-a="go" data-f="go"${sel.length ? (ready() ? '' : ' disabled') : v.legal.skip ? '' : ' disabled'}><span>${goLabel()}</span></button>`;
-      return `<div class="nt"><button type="button" class="pk" data-a="open" data-f="pk" aria-pressed="${open}" aria-label="${open ? `내 카드 ${NM(v.my.deal)}, 누르면 가려요` : '내 카드 보기'}">${pic(open ? v.my.deal : 'back')}<span>${open ? NM(v.my.deal) : '눌러서 보기'}</span></button><div class="tx"><h2>${t}</h2>${open && look ? knowList() : `<p>${x}</p>`}</div></div>` + foot(main);
+      const look = v.phase === 'look', main = !open ? foot(my ? '먼저 내 카드를 확인해 주세요.' : '다른 분들이 고르면 이어져요.', '<button type="button" class="btn pri" data-a="open" data-f="go">내 카드 보기</button>') : !my ? foot('다른 분들이 고르면 이어져요.')
+        : look || !v.legal.kind ? foot('다 봤으면 눌러 주세요.', '<button type="button" class="btn pri" data-a="ok" data-f="go">확인했어요</button>') : foot(ask1(), `<button type="button" class="btn ${sel.length || !v.legal.skip ? 'pri' : 'wd'}" data-a="go" data-f="go"${sel.length ? (ready() ? '' : ' disabled') : v.legal.skip ? '' : ' disabled'}><span>${goLabel()}</span></button>`);
+      return `<div class="nt"><button type="button" class="pk" data-a="open" data-f="pk" aria-pressed="${open}" aria-label="${open ? `내 카드 ${NM(v.my.deal)}, 누르면 가려요` : '내 카드 보기'}">${pic(open ? v.my.deal : 'back')}<span>${open ? NM(v.my.deal) : '눌러서 보기'}</span></button><div class="tx"><h2>${t}</h2>${open && look ? knowList() : `<p>${x}</p>`}</div></div>` + main;
     }
     const body = memo ? knowList() : feed();
-    if (v.phase === 'talk') return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + (my ? foot(`<button type="button" class="btn pri" data-a="say" data-f="say"${v.legal.left ? '' : ' disabled'}>한마디 하기</button>`, ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : '', `<button type="button" class="btn${tip === 'ready' ? ' tipd' : ''}" data-a="ready" data-f="ready">이야기 마치기</button>`) : foot(wait('이야기를 마쳤어요. 다른 분들을 기다려요.'), ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : ''));
-    return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + foot(my ? `<button type="button" class="btn pri" data-a="go" data-f="go"${sel.length ? '' : ' disabled'}><span>${tip ? '추천: ' : ''}${goLabel()}</span></button>` : wait(`${v.picked ? nm(v.picked[0]) + '님에게 투표했어요. ' : ''}모두 고르면 한꺼번에 공개해요.`));
+    if (v.phase === 'talk') return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + (my ? foot(tip ? '이제 이야기를 마쳐요.' : v.legal.left ? `한마디를 ${v.legal.left}번 더 할 수 있어요.` : '한마디를 다 했어요.', `<button type="button" class="btn${tip === 'ready' ? ' tipd' : ''}" data-a="ready" data-f="ready">이야기 마치기</button>`, help(), `<button type="button" class="btn pri" data-a="say" data-f="say"${v.legal.left ? '' : ' disabled'}>한마디 하기</button>`) : foot('이야기를 마쳤어요. 다른 분들을 기다려요.'));
+    return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + (my ? foot(ask1(), help(), `<button type="button" class="btn pri" data-a="go" data-f="go"${sel.length ? '' : ' disabled'}><span>${goLabel()}</span></button>`) : foot(`${v.picked ? nm(v.picked[0]) + '님에게 투표했어요. ' : ''}모두 고르면 한꺼번에 공개해요.`));
   }
   function paint() {
     if (!v || dead) return;
     w.dataset.t = night() ? 'night' : 'day'; w.dataset.p = v.phase; w.toggleAttribute('data-e', ended());
     const uniq = [...new Set(v.roles)];
-    put(rs, `<button type="button" class="rb" data-a="roles" data-f="roles" aria-label="이번 판에 쓰는 역할 ${v.roles.length}장: ${uniq.map(r => NM(r) + (v.roles.filter(x => x === r).length > 1 ? ' ' + v.roles.filter(x => x === r).length + '장' : '')).join(', ')}. 누르면 설명을 봐요">${uniq.map(r => { const c = v.roles.filter(x => x === r).length; return `<span>${pic(r)}${c > 1 ? `<b>${c}</b>` : ''}</span>`; }).join('')}</button>`);
+    put(rs, `<p><b>${night() ? '밤' : v.phase === 'talk' ? '이야기' : v.phase === 'vote' ? '투표' : '결과'}</b>카드 ${v.roles.length}장</p><button type="button" class="rb" data-a="roles" data-f="roles" aria-label="이번 판에 쓰는 역할 ${v.roles.length}장: ${uniq.map(r => NM(r) + (v.roles.filter(x => x === r).length > 1 ? ' ' + v.roles.filter(x => x === r).length + '장' : '')).join(', ')}. 누르면 설명을 봐요">${uniq.map(r => { const c = v.roles.filter(x => x === r).length; return `<span>${pic(r)}${c > 1 ? `<b>${c}</b>` : ''}</span>`; }).join('')}</button>`);
     paintSeats();
     focus();
     if (put(pn, panel())) { const f = pn.querySelector('.fd'); if (f) f.scrollTop = f.scrollHeight; }
@@ -231,7 +234,7 @@ function mount(root, ctx) {
         box.innerHTML = !d.t ? `<div class="cs ty">${Object.entries(SAY).filter(([k]) => k !== 'swap' || others.length > 1).map(([k, x]) => b('t', k, x[0], false)).join('')}</div>` + (d.f ? `<h3>내가 밤에 한 일</h3><div class="cs ty">${[{ t: 'role', r: V.my.deal }, ...facts].map((x, i) => b('fact', i, text(x), false)).join('')}</div>` : '<button type="button" class="btn" data-k="f">내 기록에서 골라 말하기</button>') + '<p class="cap">거짓말을 해도 돼요. 모두에게 보이고, 한 말은 지울 수 없어요.</p>'
           : `<button type="button" class="btn sm" data-k="back">다른 말 고르기</button><h3>${SAY[d.t][0]}</h3>`
           + (/p/.test(need) ? `<div class="cs">${others.map(i => b(need === 'pq' ? 'pq' : 'p', i, `<i style="background:${ctx.color(i)}"></i>${nm(i)}`, d.p === i || d.q === i)).join('')}</div>` : '') + (/c/.test(need) ? `<div class="cs">${[0, 1, 2].map(i => b('c', i, `가운데 ${i + 1}번`, d.c === i)).join('')}</div>` : '')
-          + (/r/.test(need) ? `<div class="cs">${V.legal.roles.map(r => b('r', r, pic(r) + NM(r), d.r === r, 'ro')).join('')}</div>` : '') + `<div class="pv"><p>${d.tip ? '<b class="tip">추천</b> ' : ''}${full ? text(d) : '아직 다 고르지 않았어요.'}</p><button type="button" class="btn pri" data-k="send"${full ? '' : ' disabled'}>이렇게 말하기</button></div>`;
+          + (/r/.test(need) ? `<div class="cs">${V.legal.roles.map(r => b('r', r, pic(r) + NM(r), d.r === r, 'ro')).join('')}</div>` : '') + `<div class="pv"><p>${d.tip ? '<b class="x-tip">추천</b> ' : ''}${full ? text(d) : '아직 다 고르지 않았어요.'}</p><button type="button" class="btn pri" data-k="send"${full ? '' : ' disabled'}>이렇게 말하기</button></div>`;
       };
       draw();
       box.addEventListener('click', e => {

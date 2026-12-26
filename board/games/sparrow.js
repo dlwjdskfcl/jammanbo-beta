@@ -53,8 +53,8 @@ const num = x => x < 0 ? '−' + -x : '' + x, sign = x => x > 0 ? '+' + x : x < 
 function mount(root, ctx) {
   const esc = ctx.esc;
   let v = null, room = null, pick = null, sent = null, heard = -1, close = null, since = 0, picked = 0, tip = null, asking = false;
-  root.innerHTML = sprite('sj') + '<div class="w"><section class="tb" aria-label="탁자"></section><section class="me"><div class="wt"></div><div class="hd" role="group" aria-label="내 패"></div><div class="ac"></div></section><aside class="sd"></aside><section class="rs" aria-label="이번 판 결과"></section><div class="fx" aria-hidden="true"></div></div>';
-  const w = root.lastElementChild, [tb, meBox, sd, rs, fx] = w.children, [wt, hd, ac] = meBox.children;
+  root.innerHTML = sprite('sj') + '<div class="w"><section class="tb" aria-label="탁자"></section><section class="me"><div class="wt"></div><div class="ac x-act"></div><div class="hd" role="group" aria-label="내 패"></div></section><aside class="sd"></aside><section class="rs" aria-label="이번 판 결과"></section><div class="fx" aria-hidden="true"></div></div>';
+  const w = root.lastElementChild, [tb, meBox, sd, rs, fx] = w.children, [wt, ac, hd] = meBox.children;
 
   const live = () => !ctx.reduced && !document.hidden && !!w.animate, timers = new Set();
   const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); if (v) f(); }, ms); timers.add(t); };
@@ -73,14 +73,14 @@ function mount(root, ctx) {
     for (let i = 0; i < v.wall; i++) { const q = (i * 13) % 36, c = q % 9, r = Math.floor(q / 9), a = (i * 73 + 19) % 41; h += `<i style="--x:${(c * 11 + (a % 5) + (r % 2) * 4).toFixed(0)}%;--y:${(r * 24 + (a % 9)).toFixed(0)}%;--r:${a - 20}deg"></i>`; }
     return h;
   }
-  const mid = () => `<div class="mid"><div class="wd"><b>${WIND[v.wind]} ${v.kyoku}국</b><span>${v.no}/${v.hands}판</span></div>
+  const mid = () => `<div class="mid x-top"><p class="wd"><b>${WIND[v.wind]} ${v.kyoku}국</b><span>${v.no}/${v.hands}판</span></p>
     <div class="dr" title="도라: 이 패와 같은 패는 하나에 1점"><span class="dm">${pic(v.dora, 'sj', ' dt')}</span><b>도라</b></div>
     <div class="pl" role="img" aria-label="남은 패 ${v.wall}개"><div>${pile()}</div><b>남은 패 ${v.wall}</b></div>
-    <button type="button" class="btn sm" data-a="score">점수표</button></div>`;
+    <button type="button" class="btn" data-a="score">점수표</button></div>`;
   function seat(i, spot) {
     const q = v.players[i], st = room.seats[i] || {}, off = st.afk ? '자동' : st.on === false && !st.bot ? '끊김' : '', on = v.phase === 'play' && v.turn === i;
     const rv = q.river.map((t, k) => pic(t, 'sj', v.last && v.last.s === i && k === q.river.length - 1 ? ' last' : '')).join('');
-    return `<li class="s s-${spot}${on ? ' on' : ''}${i === v.me ? ' my' : ''}" data-s="${i}"><div class="who">${av(i)}<span class="nm"><b>${nm(i)}</b><span class="pt_"><b>${q.score}</b>점${q.dealer ? '<em class="dl">선</em>' : ''}${off ? `<em class="off">${off}</em>` : ''}</span></span>${on ? '<span class="vh">고르는 중</span>' : ''}</div>
+    return `<li class="s s-${spot}${i === v.me ? ' my' : ''}" data-s="${i}"><div class="who x-p${on ? ' on' : ''}${i === v.me ? ' me' : ''}">${av(i)}<span class="nm"><b>${nm(i)}</b><span class="pt_"><b>${q.score}</b>점${q.dealer ? '<em class="dl">선</em>' : ''}${off ? `<em class="off">${off}</em>` : ''}</span></span>${on ? '<span class="vh">고르는 중</span>' : ''}</div>
       ${i === v.me ? '' : `<div class="bk" aria-hidden="true">${'<i></i>'.repeat(q.hand)}</div>`}<div class="rv" role="group" aria-label="${nm(i)} 버린 패">${rv}</div></li>`;
   }
   const table = () => { const b = base(), sp = SPOT[v.n]; return mid() + `<ul class="sts">${sp.map((s, k) => seat((b + 1 + k) % v.n, s)).join('')}${seat(b, 'b')}</ul>`; };
@@ -110,7 +110,7 @@ function mount(root, ctx) {
   /* ── 내 패 · 단추 ── */
   function hand() {
     if (v.me < 0) return '';
-    const my = turn(), b = (t, x = '') => { const g = my && v.legal.after[t].waits.some(good); return `<button type="button" class="h${x}${kind(t) === kind(v.dora) ? ' isd' : ''}" data-t="${t}" aria-pressed="${pick === t}"${my && !busy() ? '' : ' aria-disabled="true"'} aria-label="${tname(t)}${x ? ', 방금 가져옴' : ''}${kind(t) === kind(v.dora) ? ', 도라' : ''}${g ? ', 버리면 대기' : ''}">${face(t)}${kind(t) === kind(v.dora) ? '<span class="dt_">도라</span>' : ''}${g ? '<span class="mk">대기</span>' : ''}</button>`; };
+    const my = turn(), b = (t, x = '') => { const g = my && v.legal.after[t].waits.some(good); return `<button type="button" class="h x-c${x}${kind(t) === kind(v.dora) ? ' isd' : ''}" data-t="${t}" aria-pressed="${pick === t}"${my && !busy() ? '' : ' aria-disabled="true"'} aria-label="${tname(t)}${x ? ', 방금 가져옴' : ''}${kind(t) === kind(v.dora) ? ', 도라' : ''}${g ? ', 버리면 대기' : ''}">${face(t)}${kind(t) === kind(v.dora) ? '<span class="dt_">도라</span>' : ''}${g ? '<span class="mk">대기</span>' : ''}</button>`; };
     return v.hand.map(t => b(t)).join('') + (v.drawn !== null ? b(v.drawn, ' nw') : '<span class="h none" aria-hidden="true"></span>');
   }
   const tipped = () => !!tip && tip.at === sig() && tip.m.t === pick;
@@ -119,9 +119,9 @@ function mount(root, ctx) {
     const B = (a, t, c = ' pri', on = true) => `<button type="button" class="btn${c}" data-a="${a}"${on && !busy() ? '' : ' disabled'}>${t}</button>`;
     if (claim()) return `<p class="cm">${pic(v.legal.t, 'sj')}<span><b>론할까요?</b><small>${who(v.legal.from)} 버림</small></span></p>${B('pass', '넘기기', '')}${B('ron', `론! ${v.legal.win.total}점`, ' pri go')}`;
     if (turn()) {
-      const hint = ctx.hint && !tipped() && !busy() ? B('hint', '추천', ' ht', !asking) : '', d = pick === null ? '버리기' : `${tname(pick)} 버리기`;
+      const hint = ctx.hint && !tipped() && !busy() ? B('hint', '추천', ' x-hint', !asking) : '', d = pick === null ? '버리기' : `${tname(pick)} 버리기`;
       if (v.legal.tsumo) return `<p><b>다 모았어요!</b> 가져온 패로 났어요.</p>${B('go', d, '', pick !== null)}${B('tsumo', `쯔모! ${v.legal.tsumo.total}점`, ' pri go')}`;
-      return `<p>${pick === null ? '<b>버릴 패를 골라요.</b>' : `${tipped() ? '<b class="tip">추천</b> ' : ''}${kind(pick) === kind(v.dora) ? '도라예요. ' : ''}한 번 버린 패로는 론할 수 없어요.`}</p>${hint}${B('go', d, ' pri', pick !== null)}`;
+      return `<p>${pick === null ? '<b>버릴 패를 골라요.</b>' : `${tipped() ? '<b class="x-tip">추천</b> ' : ''}${kind(pick) === kind(v.dora) ? '도라예요. ' : ''}한 번 버린 패로는 론할 수 없어요.`}</p>${hint}${B('go', d, ' pri', pick !== null)}`;
     }
     if (v.held || v.called) return '<p>버린 패를 확인하고 있어요. 곧 이어져요.</p>';
     if (v.no_ron) return `<p><b>${tname(v.no_ron.t)}로 모양은 됐지만</b> ${v.no_ron.why === 'own' ? '내가 버린 적 있는 패라 론할 수 없어요.' : `${v.no_ron.pts}점이라 못 나요. 5점이 필요해요.`}</p>`;

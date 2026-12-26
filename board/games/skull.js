@@ -114,7 +114,7 @@ const sign = x => x > 0 ? '+' + x : num(x);
 function mount(root, ctx) {
   const esc = ctx.esc;
   let v = null, room = null, pick = null, bid = null, opt = null, drop = [], sent = null, heard = -1, close = null, since = 0, tip = null, asking = false;   // opt · drop: 해적 능력에서 고른 값 · 버릴 카드, since: 미리 골라 둔 카드가 있는 채로 내 차례가 된 때
-  root.innerHTML = SPRITE + '<div class="w"><div class="mt"></div><ul class="ps" aria-label="참가자 (자리 순서)"></ul><section class="tb" aria-label="탁자"></section><div class="ac"></div><div class="hd" role="group" aria-label="내 카드"></div></div>';
+  root.innerHTML = SPRITE + '<div class="w"><div class="mt x-top"></div><ul class="ps" aria-label="참가자 (자리 순서)"></ul><section class="tb" aria-label="탁자"></section><div class="ac x-act"></div><div class="hd" role="group" aria-label="내 카드"></div></div>';
   const w = root.lastElementChild, [mt, ps, tb, ac, hd] = w.children;
 
   /* ── 카드 효과: 낸 카드가 날아가 놓이고, 특수 카드 · 역전 · 트릭 결과를 짧게 보여 줌 ──
@@ -205,12 +205,12 @@ function mount(root, ctx) {
   }
 
   const meta = () => `<p><b>${v.round}/${v.rounds}라운드</b> <span>${v.phase === 'bid' ? `카드 ${v.cards}장` : `트릭 ${v.trickNo}/${v.cards}`}${v.bidSum === null ? '' : `<span class="bs"> · 비딩 합 ${v.bidSum}</span>`}</span></p>`
-    + [['seen', '본 카드', (v.peek.length || v.out.length) && ['bid', 'play', 'trick'].includes(v.phase)], ['last', '지난 트릭', 1], ['score', '점수표', 1]].map(([a, t, on]) => on ? `<button type="button" class="btn sm" data-a="${a}">${t}</button>` : '').join('');
+    + [['seen', '본 카드', (v.peek.length || v.out.length) && ['bid', 'play', 'trick'].includes(v.phase)], ['last', '지난 트릭', 1], ['score', '점수표', 1]].map(([a, t, on]) => on ? `<button type="button" class="btn" data-a="${a}">${t}</button>` : '').join('');
 
   /** 참가자: 자리 순서대로. 선 · 내는 순서 · 딴 수 / 비딩 · 상태 · 총점 */
   function players() {
     const top = Math.max(...v.players.map(q => q.score)), tied = v.players.every(q => q.score === top);
-    const li = (i, wb, em, sc) => `<li class="p${i === v.me ? ' me' : ''}${v.pend.includes(i) && v.phase !== 'bid' ? ' turn' : ''}" style="--c:${col(i)}"${isGhost(i) ? '' : ` title="${esc(ctx.name(i))}"`}><div class="nx">${od(i)}<b>${nm(i)}</b>${v.pend.includes(i) && v.phase !== 'bid' ? '<span class="vh">차례</span>' : ''}</div><div class="wb">${wb}</div>${em}<span class="sc">${sc}</span></li>`;
+    const li = (i, wb, em, sc) => `<li class="p x-p${i === v.me ? ' me' : ''}${v.pend.includes(i) && v.phase !== 'bid' ? ' on' : ''}" style="--c:${col(i)}"${isGhost(i) ? '' : ` title="${esc(ctx.name(i))}"`}><div class="nx">${od(i)}<b>${nm(i)}</b>${v.pend.includes(i) && v.phase !== 'bid' ? '<span class="vh">차례</span>' : ''}</div><div class="wb">${wb}</div>${em}<span class="sc">${sc}</span></li>`;
     return v.players.map((q, i) => {
       const seat = room.seats[i] || {}, off = seat.afk ? '자동' : seat.on === false && !seat.bot ? '끊김' : '', g = v.phase === 'bid' ? [q.ready ? 'ok' : 'need', q.ready ? '골랐어요' : '고르는 중', ''] : goal(q);
       const em = `<em class="${g[0]}">${g[1]}</em>`, wait = v.phase === 'bid';
@@ -269,8 +269,8 @@ function mount(root, ctx) {
 
   function action() {
     if (v.me < 0) return '';
-    const btn = (label, on, x = '', pri = ' pri') => `<button type="button" class="btn${pri}" data-a="go"${x}${on && !busy() ? '' : ' disabled'}${busy() ? ' data-busy' : ''}>${label}</button>`, on = tipped(), say = (t, warn) => `<p${warn ? ' class="bad"' : ''}>${on ? '<b class="tip">추천</b> ' : ''}${t}</p>`;
-    const help = () => ctx.hint && !on && !busy() ? `<button type="button" class="btn ht" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
+    const btn = (label, on, x = '', pri = ' pri') => `<button type="button" class="btn${pri}" data-a="go"${x}${on && !busy() ? '' : ' disabled'}${busy() ? ' data-busy' : ''}>${label}</button>`, on = tipped(), say = (t, warn) => `<p${warn ? ' class="bad"' : ''}>${on ? '<b class="x-tip">추천</b> ' : ''}${t}</p>`;
+    const help = () => ctx.hint && !on && !busy() ? `<button type="button" class="btn x-hint" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
     const my = mine(), me = v.players[v.me], name = pick !== null ? `<b>${cardName(pick, '', v.power)}</b> · ` : '', about = () => say(name + effect(pick, v.power));
     if (v.phase === 'bid') {
       if (!my) return pick !== null ? about() : say('카드를 보면서 기다려 주세요.');
@@ -295,7 +295,7 @@ function mount(root, ctx) {
 
   const hand = () => v.hand.map(c => {
     const no = mine() && v.phase === 'play' && v.legal.why[c];
-    return `<button type="button" class="hc${no ? ' no' : ''}" data-c="${c}" aria-pressed="${pick === c}"${no ? ' aria-disabled="true"' : ''} aria-label="${cardName(c, '', v.power)}${no ? ', 지금은 못 내요' : ''}">${card(c, '', v.power)}</button>`;
+    return `<button type="button" class="hc x-c${no ? ' no' : ''}" data-c="${c}" aria-pressed="${pick === c}"${no ? ' aria-disabled="true"' : ''} aria-label="${cardName(c, '', v.power)}${no ? ', 지금은 못 내요' : ''}">${card(c, '', v.power)}</button>`;
   }).join('');
 
   const logs = () => '<h3>진행 기록</h3><ul>' + v.log.slice(-30).reverse().map(l => `<li>${esc(l.t).replace(/\{p(\d+)\}/g, (_, i) => `<b>${esc(ctx.name(+i))}</b>`)}</li>`).join('') + '</ul>';

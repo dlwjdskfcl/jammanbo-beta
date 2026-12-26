@@ -1,7 +1,6 @@
-/* 기차여행 게임판. 바깥(단추 · 글자)은 glass.css 토큰, 지도와 카드 색만 여기서 정함.
+/* 기차여행 게임판. 바깥(탁자 · 단추 · 점수 칸 · 버튼 줄)은 table.css, 지도와 카드 색만 여기서 정함(지도는 늘 밝은 종이).
  * 한 화면(fit): .g 가 크기 기준(container)이고 그 안의 .rb 를 세로 · 가로 두 가지로 배치. 페이지는 스크롤하지 않음 */
-:is(.g-rail,.g-rail-sheet){--sea:#BFD6DE;--shelf:#D3E4E8;--land:#F1E7CF;--tint:#E3DDC6;--shore:#A89F86;--ink:#24211B;--edge:#4B463C;--pin:#A3123F;--glow:#FFB800}
-@media (prefers-color-scheme:dark){:is(.g-rail,.g-rail-sheet){--sea:#7F9AA3;--shelf:#8FA8AF;--land:#CFC5AC;--tint:#C0B9A2;--shore:#7E765F;--ink:#1B1914;--edge:#3A362E;--pin:#8C0C33;--glow:#FFD24A}}
+.g-rail{--sea:#BFD6DE;--shelf:#D3E4E8;--land:#F1E7CF;--tint:#E3DDC6;--shore:#A89F86;--ink:#24211B;--edge:#4B463C;--pin:#A3123F;--glow:#FFB800}
 /* 카드 색: 밝은 · 어두운 화면이 같음. --kc 면, --ki 그 위의 그림과 글자 (모두 4.5:1 이상) */
 :is(.g-rail,.g-rail-sheet) .k0{--kc:#CC3333;--ki:#fff}
 :is(.g-rail,.g-rail-sheet) .k1{--kc:#F28C1E;--ki:#231300}
@@ -30,21 +29,18 @@
 
 /* 배치: 폰 세로(기본) = 사람 / 지도(남는 높이) / 할 일 · 목적지 / 카드 / 손패 */
 .g-rail{container:rail/size;min-height:460px;font-size:14px;line-height:1.43}
-.g-rail .rb{height:100%;display:grid;gap:6px;padding:6px 8px;grid-template:"pl pl" auto "lb lb" auto "map map" minmax(0,1fr) "inf tkb" 44px "sup sup" auto "hand hand" auto/minmax(0,1fr) auto}
+.g-rail .rb{height:100%;display:grid;gap:6px;padding:6px 8px;grid-template:"pl pl" auto "lb lb" auto "map map" minmax(0,1fr) "inf inf" 56px "sup sup" auto "hand hand" auto/minmax(0,1fr) auto}
 .g-rail .left{display:contents}
 .g-rail .pl{grid-area:pl}
 .g-rail .lb{grid-area:lb}
 .g-rail .mapb{grid-area:map}
 .g-rail .inf{grid-area:inf}
-.g-rail .tkb{grid-area:tkb;align-self:center}
 .g-rail .sup{grid-area:sup}
 .g-rail .hand{grid-area:hand}
 .g-rail .tix{display:none}
-.g-rail .is-watch,.g-rail .is-off{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
-.g-rail .off{grid-area:4/1/6/-1}
-.g-rail .is-off :is(.inf,.tkb){display:none}
+.g-rail .off{grid-area:sup}
 .g-rail .is-over{grid-template:"map" minmax(0,1fr) "fin" auto/minmax(0,1fr)}
-.g-rail .is-over :is(.pl,.lb,.inf,.tkb,.sup,.hand){display:none}
+.g-rail .is-over :is(.pl,.lb,.inf,.sup,.hand){display:none}
 .g-rail .fin{grid-area:fin}
 
 /* 지도 */
@@ -111,7 +107,6 @@
 .g-rail .sh .ibtn{width:44px;height:44px}
 .g-rail .pnl p{padding-bottom:4px}
 .g-rail .pay{display:flex;align-items:flex-end;gap:8px}
-.g-rail .pay .btn{flex:none;min-width:76px;min-height:44px}
 .g-rail .ways{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-3px;padding:3px}
 :is(.g-rail,.g-rail-sheet) .opt{flex:none;display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:3px 8px;border:1px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);font-size:14px;line-height:1.43;text-align:left}
 .g-rail .ways .opt{justify-content:center;gap:4px;white-space:nowrap}
@@ -128,11 +123,9 @@
 .g-rail .tc.done{background:var(--color-success-soft);color:var(--color-success-text)}
 .g-rail .tc.done>.ic{color:inherit}
 .g-rail .tc[aria-pressed=true]{border-color:var(--color-primary);box-shadow:inset 0 0 0 2px var(--color-primary)}
-.g-rail .tc[data-a=tkt][aria-pressed=true]:not(.done){border-color:var(--pin);box-shadow:inset 0 0 0 2px var(--pin)}
 .g-rail .pnl .pt{padding:6px 0 0;font-size:12px;color:var(--color-text-muted)}
-.g-rail .off{display:grid;gap:8px;align-content:start}
+.g-rail .off{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
 .g-rail .off[hidden]{display:none}
-.g-rail .off h3{font-size:15px}
 .g-rail .ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .g-rail .oc{display:grid;grid-template-columns:1fr auto;gap:2px 4px;padding:4px 6px}
 .g-rail .oc>.ic{display:none}
@@ -146,9 +139,8 @@
 
 /* 사람들 */
 .g-rail .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
-.g-rail .pl button{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-height:46px;align-content:center;gap:1px;padding:2px 5px;border:1px solid var(--color-border);border-left:4px solid var(--sc);border-radius:var(--radius-control);background:var(--color-surface);font-size:12px;line-height:1.450;text-align:left}
-.g-rail .pl .turn button{border-color:var(--color-primary);border-left-color:var(--sc);background:var(--color-primary-soft);box-shadow:inset 0 0 0 1px var(--color-primary)}
-.g-rail .pl button[aria-pressed=true]{background:var(--sc);border-color:var(--sc);color:#fff;box-shadow:none}
+.g-rail .pl button{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-height:46px;align-content:center;gap:1px;padding:2px 5px;border-left:4px solid var(--sc);line-height:1.450}
+.g-rail .pl button[aria-pressed=true]{background:var(--sc);color:#fff}
 .g-rail .pl [aria-pressed=true] .st .ic{color:inherit}
 .g-rail .nl{display:flex;align-items:baseline;gap:4px}
 .g-rail .nl b{flex:1;min-width:0;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -163,14 +155,16 @@
 .g-rail .lb{padding:3px 10px;border-radius:var(--radius-control);background:var(--color-warning-soft);color:var(--color-warning-text)}
 
 /* 할 일 한 줄 */
-.g-rail .inf{display:flex;align-items:center;gap:8px;min-width:0}
-.g-rail .inf p{flex:1;min-width:0;display:grid}
+.g-rail .inf{min-height:52px}
+.g-rail .inf p{display:grid}
 .g-rail .inf p>*{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-rail .inf p>span:only-child{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .g-rail .inf .do+span{color:var(--color-text-muted)}
 .g-rail .inf .do+span b{font-weight:400}
-.g-rail .tkb .btn{min-height:44px;padding-inline:10px;font-size:14px}
-.g-rail .tkb .ic{width:16px;height:16px}
+.g-rail .inf .btn{padding-inline:10px;font-size:14px}
+.g-rail .inf .ic{width:16px;height:16px}
+@container rail (max-width:379.98px){.g-rail .inf [data-a=tix] u{display:none}}   /* 작은 폰: 깃발과 수만 */
+.g-rail .inf u{text-decoration:none}
 
 /* 카드 */
 .g-rail :is(.mc,.hc){position:relative;display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;width:100%;min-width:0;height:64px;padding:3px;border:1px solid rgba(0,0,0,.55);border-radius:6px;background:var(--kc);color:var(--ki);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);font:600 12px/1.200 var(--font-sans)}
@@ -189,7 +183,7 @@
 .g-rail .deck{--kc:#1F3B4D;--ki:#fff;box-shadow:inset 0 0 0 2px #1F3B4D,inset 0 0 0 3px rgba(255,255,255,.55)}
 .g-rail .tick>span{grid-row:auto}
 .g-rail .tick{--kc:#6A4A2C;box-shadow:inset 0 0 0 2px #6A4A2C,inset 0 0 0 3px rgba(255,255,255,.55);grid-template-rows:none;align-content:center;justify-items:center}
-.g-rail .is-draw2 .mc:not(:disabled,[aria-disabled]){outline:3px solid var(--glow)}
+.g-rail .is-draw2 .mc:not(:disabled,[aria-disabled]){outline:3px solid var(--color-primary)}
 .g-rail .sent{opacity:.6}
 .g-rail .fly{position:absolute;z-index:5;pointer-events:none}
 
@@ -205,11 +199,10 @@
 .g-rail .hc em{position:absolute;right:-3px;top:-5px;z-index:2;padding:0 4px;border-radius:var(--radius-mark);background:var(--color-text);color:var(--color-surface);font:700 12px/16px var(--font-sans)}
 @container (max-width:43px){.g-rail .hc{gap:2px;padding-inline:1px}.g-rail .hc b{font-size:15px}.g-rail .hc>.sy{width:9px;height:9px}}
 .g-rail .hc:disabled{cursor:default}
-.g-rail .hc.got{outline:3px solid var(--glow);outline-offset:1px}
+.g-rail .hc.got{outline:3px solid var(--color-primary);outline-offset:1px}
 .g-rail .mc[aria-pressed=true]{outline:3px solid var(--color-primary)!important;outline-offset:1px;translate:0 -4px}
-.g-rail .inf .btn{flex:none;min-height:44px}
 .g-rail .inf:has([data-a=take]) p>b{white-space:normal}
-.g-rail .hc[aria-pressed=true]{outline:3px solid var(--color-primary);outline-offset:1px}
+.g-rail .hc[aria-pressed=true]{outline:4px solid var(--color-primary);outline-offset:0}
 
 /* 끝난 뒤 */
 .g-rail .fin ol{display:grid;gap:4px}
@@ -236,8 +229,8 @@
 .g-rail-sheet .ll{display:grid;gap:8px;font-size:14px;line-height:1.43}
 
 @media (hover:hover){
-  .g-rail :is(.mb button,.tc:not(.done,[aria-pressed=true]),.pl li:not(.turn) button),:is(.g-rail,.g-rail-sheet) .opt:not([aria-pressed=true]){transition:background-color var(--motion-fast) var(--ease-standard)}
-  .g-rail :is(.mb button,.tc:not(.done,[aria-pressed=true]),.pl li:not(.turn) button):hover,:is(.g-rail,.g-rail-sheet) .opt:not([aria-pressed=true]):hover{background:var(--color-surface-alt)}
+  .g-rail :is(.mb button,.tc:not(.done,[aria-pressed=true]),.pl button:not(.on,[aria-pressed=true])),:is(.g-rail,.g-rail-sheet) .opt:not([aria-pressed=true]){transition:background-color var(--motion-fast) var(--ease-standard)}
+  .g-rail :is(.mb button,.tc:not(.done,[aria-pressed=true]),.pl button:not(.on,[aria-pressed=true])):hover,:is(.g-rail,.g-rail-sheet) .opt:not([aria-pressed=true]):hover{background:var(--color-surface-alt)}
   .g-rail :is(.mc:not(:disabled,[aria-disabled]),.hc:not(:disabled)):hover{translate:0 -2px}
 }
 @media (prefers-reduced-motion:no-preference){
@@ -270,11 +263,11 @@
   .g-rail .st .pc{width:26px;height:14px}
   .g-rail .tix{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-y:auto;margin:-3px;padding:3px}
   .g-rail .tix .tc{flex:0 1 48px;min-height:44px}
-  .g-rail .tkb,.g-rail .pins{display:none}
+  .g-rail .inf [data-a=tix],.g-rail .pins{display:none}
   .g-rail .off{grid-area:sup;align-content:center}
   .g-rail .ol{grid-template-columns:minmax(0,1fr)}
   .g-rail .mini{height:min(12cqh,84px)}
-  .g-rail .is-off .inf{display:flex}
+  .g-rail .is-off{grid-template-columns:minmax(188px,17cqw) minmax(180px,32cqw) minmax(0,1fr) minmax(140px,13cqw)}
   .g-rail .sup{grid-template:repeat(7,minmax(0,1fr))/none;gap:8px}
   .g-rail .mc{height:auto}
   .g-rail .mc .car{height:100%;max-height:44px;max-width:80%}
@@ -292,7 +285,10 @@
 }
 /* 가로로 눕힌 폰 */
 @container rail (min-width:600px) and (min-aspect-ratio:11/10) and (max-height:479.98px){
-  .g-rail .rb{grid-template-columns:132px 134px minmax(0,1fr) 124px;gap:6px;padding:4px 8px}
+  .g-rail .rb{grid-template:"left map map sup" minmax(0,1fr) "inf inf hand sup" auto/132px 134px minmax(0,1fr) 124px;gap:6px;padding:4px 8px}
+  .g-rail .is-off{grid-template-columns:132px 206px minmax(0,1fr) 124px}
+  .g-rail .is-watch .inf{grid-column:1/4}
+  .g-rail .inf{padding-block:2px}
   .g-rail .left{gap:4px}
   .g-rail .pl{gap:2px}
   .g-rail .lb{padding:2px 8px;font-size:12px;line-height:1.300}
@@ -300,8 +296,7 @@
   .g-rail .st{justify-content:space-between;gap:4px}
   .g-rail .st .pc{width:20px;height:11px}
   .g-rail .tix{display:none}
-  .g-rail .tkb{display:block;margin-top:auto}.g-rail .pins:not([hidden]){display:flex}.g-rail .pnl .pt{display:none}
-  .g-rail .tkb .btn{width:100%}
+  .g-rail .inf [data-a=tix]{display:inline-flex}.g-rail .inf [data-a=tix] u{display:none}.g-rail .pins:not([hidden]){display:flex}.g-rail .pnl .pt{display:none}
   .g-rail .sup{grid-template:repeat(4,minmax(0,1fr))/1fr 1fr;gap:5px}
   .g-rail .tick{grid-column:1/-1}
   .g-rail .hand{justify-content:flex-start}
@@ -312,13 +307,9 @@
   .g-rail .inf p>span:only-child{-webkit-line-clamp:3}
   .g-rail .inf p>.do+span{white-space:nowrap}
   .g-rail .inf p{line-height:1.250}
-  .g-rail .inf:has([data-a=take]) p{display:none}
-  .g-rail .inf [data-a=take]{flex:1;min-width:0;padding:0 4px;font-size:14px;line-height:1.25;white-space:normal;word-break:keep-all}
   .g-rail .mini{display:none}
   .g-rail .oc{min-height:60px;grid-template-columns:auto 1fr auto;padding-inline:4px;font-size:12px}
   .g-rail .oc .on{position:static}
-  .g-rail .off h3{font-size:14px}
-  .g-rail .off .btn{padding-inline:4px;font-size:14px}
   .g-rail .mb{flex-direction:column}
   .g-rail .ways{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
   .g-rail .pnl{display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);padding-block:4px}
@@ -328,12 +319,13 @@
   .g-rail .sh .ibtn{order:1;margin-right:-6px}
   .g-rail .pnl p{padding:0}
   .g-rail .pay{min-width:0}
-  .g-rail .is-over{grid-template-columns:320px minmax(0,1fr)}
+  .g-rail .is-over{grid-template:"fin map" minmax(0,1fr)/320px minmax(0,1fr)}
   .g-rail .tg{min-width:0;max-height:none;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;overflow:auto hidden}
 }
 /* 작은 폰을 눕힘 */
 @container rail (min-width:600px) and (max-width:759.98px) and (min-aspect-ratio:11/10) and (max-height:479.98px){
   .g-rail .rb{grid-template-columns:112px 76px minmax(0,1fr) 104px}
+  .g-rail .is-off{grid-template-columns:112px 190px minmax(0,1fr) 104px}
   .g-rail .hand{gap:4px}
   .g-rail .inf p{font-size:12px}
   .g-rail .inf p>.do{-webkit-line-clamp:3}
@@ -344,15 +336,9 @@
 
 /* 지금 할 일과 상관없는 칸은 옅게 (rail.js focus) */
 .g-rail :is(.pl>li,.tix,.mv,.pins,.sup,.hand){transition:opacity .2s}
-.g-rail .dz:not(.pl){opacity:.45}
-.g-rail :is(.tix,.sup,.hand).dz{filter:saturate(.3)}
+.g-rail .pl.dz{opacity:1}.g-rail :is(.pl,.mv).dz{filter:none}   /* 사람 칸은 나만 또렷하게, 지도는 색을 그대로 */
 .g-rail .pl.dz>li:not(.me){opacity:.45;filter:saturate(.3)}
-.g-rail .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-rail *{transition:none!important}}
 
 /* 추천 */
-.g-rail .tip{padding:0 4px;border-radius:var(--radius-mark);background:var(--color-primary-soft);color:var(--color-primary-text)}
-.g-rail .inf .ht{padding:0 12px}
-.g-rail .off{grid-template-columns:minmax(0,1fr)}.g-rail .kb{display:flex;gap:6px}.g-rail .kb .pri{flex:1;min-width:0}.g-rail .kb .ht{flex:none;padding:0 12px}
 .g-rail .tipd{box-shadow:0 0 0 3px var(--color-primary)}
-@container rail (min-width:600px) and (min-aspect-ratio:11/10) and (max-height:479.98px){.g-rail .off .kb{gap:4px}.g-rail .off .kb .ht{min-width:44px;padding:0 6px}.g-rail .off .kb .pri{padding:0 2px;line-height:1.2;white-space:normal;word-break:keep-all}.g-rail .inf .ht{padding:0 8px}}

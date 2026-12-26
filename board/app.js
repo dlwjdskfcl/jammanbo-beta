@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.7.1';
+const VER = '1.8.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -23,7 +23,8 @@ const INFO = {
   sparrow: { t: 'light', name: '참새작', like: '', desc: '패 여섯 개로 하는 작은 마작. 세 개씩 두 묶음을 먼저 만들어요', c: '#495057', ic: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9.5 7v4M14.5 7v4M9.5 13.5v4M14.5 13.5v4"/>' },
   brass: { t: 'plan', name: '브라스 버밍엄', like: '', desc: '도시에 산업을 짓고 운하와 철길을 이어 두 시대 동안 점수를 모아요', c: '#8a4b1f', ic: '<path d="M3 20h18M5 20V10l5 3v-3l5 3V5h4v15M8 16h2M13 16h2"/>' },
   signal: { t: 'plan', name: '세티', like: '카드는 새로 만듦', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
-  tichu: { t: 'light', name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
+  mighty: { t: 'light', name: '마이티', like: '', desc: '점수를 몇 장 모을지 부르고, 숨은 프렌드와 함께 지키는 카드게임', c: '#8a2f4f', ic: '<path d="M12 3c-2.500 4.200-7 6.300-7 10.300a3.700 3.700 0 0 0 6.200 2.700M12 3c2.500 4.200 7 6.300 7 10.300a3.700 3.700 0 0 1-6.200 2.700"/><path d="M12 14c0 3-1 5-3 6.500h6c-2-1.500-3-3.500-3-6.500z"/>' },
+  tichu: { t: 'light', name: '티츄', like: '', desc: '2 대 2로 편을 나눠, 손에 든 카드를 먼저 터는 팀 카드게임', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
 };
 const IDS = Object.keys(INFO).filter((k) => k !== 'tichu');
 const opened = () => IDS.filter((k) => S.games && S.games[k]);   // 여는 게임은 서버(OPEN_GAMES)가 정함 — 화면에 따로 적지 않음
@@ -36,7 +37,7 @@ const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { retur
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 const lsJSON = (k) => { try { return JSON.parse(lsGet(k) || 'null'); } catch (e) { return null; } };
 const V = $('#view'), band = $('#band'), toastEl = $('#toast');
-const S = { token: '', me: null, off: 0, games: null, tichu: 1.5, lobby: null, route: { n: 'boot' }, room: null, roomId: '', pw: '', rank: {}, mute: lsGet(LS.mute) === '1', still: lsGet(LS.still) === '1' };
+const S = { token: '', me: null, off: 0, games: null, tichu: 1.5, lobby: null, trooms: [], route: { n: 'boot' }, room: null, roomId: '', pw: '', rank: {}, mute: lsGet(LS.mute) === '1', still: lsGet(LS.still) === '1' };
 const now = () => Date.now() + S.off;
 const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const gname = (id) => (INFO[id] ? INFO[id].name : id);
@@ -158,10 +159,12 @@ function lobbyOpen() {
     if (j.e) { const e = errOf(j); if (isAuth(e.code)) return authFail(e); lobbyClose(); netBand(true); lbT = setTimeout(lobbyOpen, 5000); if (!S.me) renderLogin(e.message, 'retry'); return; }
     lbFail = 0; netBand(false);
     if (j.me) { S.me = j.me; noteSync(); } const had = opened().join(); if (j.games) { S.games = j.games; S.tichu = j.tichu; }
-    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (had !== opened().join() && /^(home|rank)$/.test(S.route.n)) return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
+    if (j.trooms) { S.trooms = j.trooms; if (!j.lobby) return paintRooms(); }
+    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (had !== opened().join() && /^(home|rank)$/.test(S.route.n)) return route(); if (/^(home|tichu)$/.test(S.route.n)) paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
   }, () => { LB = null; if (S.route.n === 'login' || S.route.n === 'room') return; lbFail++; netBand(true); if (S.route.n === 'boot' && lbFail >= 3) { renderLogin(NET, 'retry'); netBand(false); return; } lbT = setTimeout(lobbyOpen, Math.min(8000, 700 * lbFail)); });
   LB.onopen = () => LB && LB.send({ fn: 'hello', t: S.token });
 }
+setInterval(() => { if (/^(home|tichu)$/.test(S.route.n) && !document.hidden && LB && LB.ws.readyState === 1 && S.me) LB.send({ fn: 'tichu' }); }, 15000);   // 티츄 방은 다른 서버에 있어 바뀔 때 알려 오지 않음
 function lobbyClose() { clearTimeout(lbT); if (LB) { LB.close(); LB = null; } }
 /* 방 */
 let RM = null, rmFail = 0, rmT = 0, seq = 0; const wait = new Map();
@@ -227,17 +230,19 @@ function route() {
   if (p[0] === 'room' && /^B[0-9A-Z]{6,14}$/.test(p[1] || '')) return openRoom(p[1]);
   lobbyOpen();
   if (p[0] === 'g' && Object.hasOwn(INFO, p[1]) && p[1] !== 'tichu') { S.route = { n: 'game', id: p[1] }; return renderGame(p[1]); }
+  if (p[0] === 'g' && p[1] === 'tichu') { S.route = { n: 'tichu' }; return renderTichu(); }
   if (p[0] === 'rank') { S.route = { n: 'rank' }; return renderRank(); }
   if (p[0] === 'me') { S.route = { n: 'me' }; return renderMine(); }
   S.route = { n: 'home' }; renderHome();
 }
 
 /* ---------- 놀기 ---------- */
+const howMany = (m) => (m.min === m.max ? m.min + '명(빈자리는 AI)' : m.min + '~' + m.max + '명');
 function renderHome() {
   const show = opened().concat('tichu'), kinds = KIND.map(([t, tn]) => [tn, show.filter((k) => INFO[k].t === t)]).filter((x) => x[1].length);
   head('온라인 보드게임', S.me ? S.me.name : '', true);
   V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2>' + kinds.map(([tn, ks]) => { return ks.length ? (kinds.length > 1 ? '<h3 class="gk">' + tn + '</h3>' : '') + '<div class="games">' +
-    ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
+    ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="#/g/' + k + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명(빈자리는 AI) · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? howMany(m) + ' · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
     '</section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
   $$('[data-fb]', V).forEach((b) => { b.onclick = () => openFeedback(b.dataset.fb); });
   paintRooms();
@@ -280,13 +285,13 @@ function openFeedback(kind) {
 }
 function paintRooms() {
   const el = $('#rooms'); if (!el) return;
-  const L = S.lobby, st = { wait: '기다리는 중', play: '게임 중', end: '끝난 판' };
+  const only = S.route.n === 'tichu', L = S.lobby && (only ? [] : S.lobby).concat(S.trooms).sort((a, b) => (b.mine - a.mine) || ((a.st === 'wait' ? 0 : 1) - (b.st === 'wait' ? 0 : 1)) || (b.upd - a.upd)), st = { wait: '기다리는 중', play: '게임 중', end: '끝난 판' };
   const row = (r) => {
     const n = r.seats.filter(Boolean).length, full = n >= r.cap;
-    return '<li><a class="room' + (r.mine ? ' mine' : '') + '" href="#/room/' + r.id + '">' + icon(r.gid, 40) + '<span class="gtx"><b>' + esc(r.name) + '</b><small>' + gname(r.gid) + ' · ' + n + '/' + r.cap + '명' + (r.lock ? ' · 비밀번호' : '') + '</small><small class="who">' + r.seats.filter(Boolean).map((s) => esc(s.n)).join(', ') + '</small></span><span class="st ' + r.st + '">' + (r.st === 'play' && r.brief ? esc(r.brief) : st[r.st]) + '<em>' + (r.mine ? '이어서 하기' : r.st === 'wait' && !full ? '들어가기' : '구경하기') + '</em></span></a></li>';
+    return '<li><a class="room' + (r.mine ? ' mine' : '') + '" href="' + (r.gid === 'tichu' ? ROOT + 'tichu/' : '') + '#/room/' + r.id + '">' + icon(r.gid, 40) + '<span class="gtx"><b>' + esc(r.name) + '</b><small>' + gname(r.gid) + ' · ' + n + '/' + r.cap + '명' + (r.lock ? ' · 비밀번호' : '') + '</small><small class="who">' + r.seats.filter(Boolean).map((s) => esc(s.n)).join(', ') + '</small></span><span class="st ' + r.st + '">' + (r.st === 'play' && r.brief ? esc(r.brief) : st[r.st]) + '<em>' + (r.mine ? '이어서 하기' : r.st === 'wait' && !full ? '들어가기' : '구경하기') + '</em></span></a></li>';
   };
   const key = JSON.stringify(L && L.map(({ upd, ...x }) => x)); if (el.dataset.k === key) return; el.dataset.k = key || '';
-  el.innerHTML = '<h2>열린 방</h2>' + (!L ? skel() : L.length ? '<ul class="rooms">' + L.map(row).join('') + '</ul>' : '<p class="empty">지금 열린 방이 없어요. 아래에서 게임을 골라 방을 만들거나 AI와 연습해 보세요.</p>');
+  el.innerHTML = '<h2>열린 방</h2>' + (!L ? skel() : L.length ? '<ul class="rooms">' + L.map(row).join('') + '</ul>' : '<p class="empty">' + (only ? '지금 열린 티츄 방이 없어요. 방을 만들거나 AI와 연습해 보세요.' : '지금 열린 방이 없어요. 아래에서 게임을 골라 방을 만들거나 AI와 연습해 보세요.') + '</p>');
 }
 
 /* ---------- 게임 하나: 방 만들기 · 연습 · 규칙 ---------- */
@@ -320,7 +325,7 @@ function renderGame(id) {
   if (!m) { V.innerHTML = S.games ? '<div class="wrap"><p class="empty">지금은 열지 않은 게임이에요. <a href="#/">다른 게임 보기</a></p></div>' : skel(); return; }
   const sv = (lsJSON(LS.opt) || {})[id] || {}, o = { cap: sv.cap >= m.min && sv.cap <= m.max ? sv.cap : Math.max(m.min, Math.min(4, m.max)), timer: sv.timer == null ? m.timer : sv.timer, lv: sv.lv == null ? 1 : sv.lv, g: {} };
   m.opts.forEach((x) => { const v = (sv.g || {})[x.k]; o.g[x.k] = x.vals.some((y) => String(y[0]) === String(v)) ? v : x.def; });
-  V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(id, 56) + '<div><h2>' + g.name + '</h2><p>' + g.desc + '</p><small>' + m.min + '~' + m.max + '명 · 약 ' + m.minutes + '분 · 시즌 점수 ' + m.weight + '배</small></div></div>' + optForm(id, o) +
+  V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(id, 56) + '<div><h2>' + g.name + '</h2><p>' + g.desc + '</p><small>' + howMany(m) + ' · 약 ' + m.minutes + '분 · 시즌 점수 ' + m.weight + '배</small></div></div>' + optForm(id, o) +
     '<div class="acts cta"><button type="button" class="btn" id="solo">AI와 연습</button><button type="button" class="btn pri" id="make">방 만들기</button></div><p class="cap">AI와 연습한 판은 내 기록에만 남고 순위에는 들어가지 않아요.</p></section><section class="card rules" id="rules"><h2>규칙</h2>' + skel() + '</section></div>';
   bindOpt(V);
   const make = async (practice, b) => {
@@ -331,6 +336,14 @@ function renderGame(id) {
   };
   $('#solo').onclick = (e) => make(true, e.currentTarget); $('#make').onclick = (e) => make(false, e.currentTarget);
   loadMod(id).then((M) => { const r = $('#rules'); if (r && S.route.id === id) r.innerHTML = '<h2>규칙</h2>' + M.rules(); }, () => { const r = $('#rules'); if (r) r.innerHTML = '<h2>규칙</h2><p class="empty">규칙을 불러오지 못했어요.</p>'; });
+}
+/* 티츄는 화면 · 서버 · 기록이 따로 있음 → 여기서는 입구만. 나가면 이 화면으로 돌아옴(tichu/app.js 의 toLobby) */
+function renderTichu() {
+  const g = INFO.tichu, t = ROOT + 'tichu/#/'; head(g.name, '', false);
+  V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon('tichu', 56) + '<div><h2>티츄</h2><p>' + g.desc + '</p><small>4명(빈자리는 AI) · 약 40분 · 시즌 점수 ' + S.tichu + '배</small></div></div>' +
+    '<div class="acts cta"><a class="btn" href="' + t + 'ai">AI와 연습</a><a class="btn pri" href="' + t + 'make">방 만들기</a></div><p class="cap">티츄 화면으로 이어지고, 나가면 여기로 돌아와요. 전적과 레벨은 티츄에 그대로 쌓여요.</p>' +
+    '<div class="acts"><a class="btn" href="' + t + 'me">내 전적</a><a class="btn" href="' + t + 'rank">티츄 순위</a><a class="btn" href="' + t + 'rules">규칙</a></div>' + noteLine(1) + '</section><section id="rooms" aria-live="polite"></section></div>';
+  const nb = $('#note'); if (nb) nb.onclick = noteToggle; paintRooms();
 }
 const MODS = {};
 function loadMod(id) {
@@ -407,7 +420,7 @@ function paintPlay(r) {
   delete V.dataset.w;
   if (!G || G.id !== r.id || G.match !== r.matchId) {
     leaveScreen(); G = { id: r.id, gid: r.gid, match: r.matchId, mod: null }; const mine = G;
-    V.innerHTML = '<div class="play"><div class="status" id="status"><span id="stx" role="status" aria-live="polite"></span><b id="cnt" aria-hidden="true"></b><span id="sbt"></span></div><div class="g g-' + r.gid + '" id="board">' + skel() + '</div><div class="nxt" id="nxt"></div></div>';
+    V.innerHTML = '<div class="play" data-t="' + r.gid + '"><div class="status" id="status"><span id="stx" role="status" aria-live="polite"></span><b id="cnt" aria-hidden="true"></b><span id="sbt"></span></div><div class="g g-' + r.gid + '" id="board">' + skel() + '</div><div class="nxt" id="nxt"></div></div>';
     loadMod(r.gid).then((M) => {
       if (G !== mine) return; const root = $('#board'); root.innerHTML = ''; if (M.fit) document.documentElement.dataset.fit = 1;
       mine.mod = M.mount(root, {
@@ -493,7 +506,7 @@ function noteWhy() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
   return ios ? '아이폰은 잠만보를 홈 화면에 추가하고, 거기서 열면 켤 수 있어요' : '이 브라우저에서는 알림을 쓸 수 없어요. 크롬 · 엣지 · 삼성 인터넷에서 열어 주세요';
 }
-const noteLine = () => { const why = noted() ? '' : noteWhy(); return why || noted() ? '<p class="cap">' + (why || '내 차례 알림이 켜져 있어요. 메뉴에서 끌 수 있어요.') + '</p>' : '<div class="acts"><button type="button" class="btn" id="note">내 차례 알림 켜기</button></div><p class="cap">다른 앱을 보고 있어도 내 차례가 오면 알려 줘요.</p>'; };
+const noteLine = (sw) => { if (sw && noted()) return '<div class="acts"><button type="button" class="btn" id="note">내 차례 알림 끄기</button></div><p class="cap">이 기기에 온라인 보드게임과 티츄의 내 차례를 알려 줘요.</p>'; const why = noted() ? '' : noteWhy(); return why || noted() ? '<p class="cap">' + (why || '내 차례 알림이 켜져 있어요. 메뉴에서 끌 수 있어요.') + '</p>' : '<div class="acts"><button type="button" class="btn" id="note">내 차례 알림 켜기</button></div><p class="cap">다른 앱을 보고 있어도 내 차례가 오면 알려 줘요.</p>'; };
 /** 지금 화면을 보고 있는지 서버에 알림 (알림을 켠 기기만). 돌아오면 떠 있던 알림을 지움 */
 function see(p) {
   const c = RM, h = away(); if (!c || !S.room || c.ws.readyState !== 1 || (p === undefined && (!noted() || h === c.away))) return;
@@ -524,7 +537,7 @@ async function noteToggle() {
       if (await Notification.requestPermission() !== 'granted') return toast(noteWhy() || '알림을 허용해야 켤 수 있어요', true);
       await noteOn(); see(1); toast('내 차례 알림을 켰어요');
     }
-  } catch (e) { if (!isAuth(e.code)) toast(e.code !== undefined ? e.message : '알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요', true); } finally { noteBusy = false; if (S.room) applyRoom(S.room); }
+  } catch (e) { if (!isAuth(e.code)) toast(e.code !== undefined ? e.message : '알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요', true); } finally { noteBusy = false; if (S.room) applyRoom(S.room); else if (S.route.n === 'tichu') { renderTichu(); $('#rooms').dataset.k = ''; paintRooms(); } }
 }
 if (canNote) navigator.serviceWorker.addEventListener('message', (e) => { const id = e.data && e.data.room; if (id && id !== S.roomId && S.route.n !== 'login') location.hash = '#/room/' + id; });   // 알림을 누름
 function openMenu() {

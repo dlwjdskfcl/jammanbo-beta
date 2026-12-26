@@ -11,7 +11,7 @@ const say = c => `${c}, 방울 ${heads(c)}개`;
 
 function mount(root, ctx) {
   const { esc } = ctx; let v = null, room = null, pick = null, sent = null, tip = false, asking = false, close = null, all = false, heard = -1, tm = 0, drawn = '', since = 0, t0 = 0;
-  root.innerHTML = '<div class="w"><div class="mt"></div><ol class="ps"></ol><div class="tb"></div><div class="ac"></div><div class="hd"></div></div>';
+  root.innerHTML = '<div class="w"><div class="mt x-top"></div><ol class="ps"></ol><div class="tb"></div><div class="ac x-act"></div><div class="hd"></div></div>';
   const [mt, ps, tb, ac, hd] = root.firstChild.children, w = root.firstChild;
   const nm = i => i === v.me ? '나' : esc(ctx.name(i)), who = i => i === v.me ? '내가' : `${esc(ctx.name(i))}님이`;
   const av = i => `<i class="av" style="--c:${ctx.color(i)}" aria-hidden="true">${esc([...String(ctx.name(i))][0] || '?')}</i>`;
@@ -39,7 +39,7 @@ function mount(root, ctx) {
     const late = sc ? v.show.steps.slice(sc.at && sc.at.full ? sc.done - 1 : sc.done) : [], end = v.phase === 'round' || v.over;
     return v.players.map((p, i) => {
       const hide = late.filter(x => x.s === i).reduce((a, x) => a + x.heads, 0), ok = v.phase === 'pick' && p.picked, on = v.turn === i || (sc && sc.at && sc.at.s === i);
-      return `<li class="${i === v.me ? 'me' : ''}${on ? ' on' : ''}" style="--c:${ctx.color(i)}"><span class="nx">${av(i)}<b>${nm(i)}</b></span><span class="sc">${BELL}<b>${p.score - hide}</b>${ok ? '<em>✓ 냄</em>' : v.phase !== 'pick' && !end && p.now - hide ? `<small aria-label="이번 라운드 ${p.now - hide}개">+${p.now - hide}</small>` : ''}</span></li>`;
+      return `<li class="x-p${i === v.me ? ' me' : ''}${on ? ' on' : ''}" style="--c:${ctx.color(i)}"><span class="nx">${av(i)}<b>${nm(i)}</b></span><span class="sc">${BELL}<b>${p.score - hide}</b>${ok ? '<em>✓ 냄</em>' : v.phase !== 'pick' && !end && p.now - hide ? `<small aria-label="이번 라운드 ${p.now - hide}개">+${p.now - hide}</small>` : ''}</span></li>`;
     }).join('');
   }
   function board(sc) {
@@ -65,11 +65,11 @@ function mount(root, ctx) {
   function low(sc) {
     const cs = sc ? v.show.steps : v.table;
     if (cs.length) return cs.map((x, i) => `<span class="pl${sc && i < sc.done ? ' did' : ''}${sc ? (i === sc.done - 1 ? ' now' : '') : i ? '' : ' now'}${x.s === v.me ? ' me' : ''}" data-s="${x.s}">${face(x.c)}<span class="nn" style="--c:${ctx.color(x.s)}">${nm(x.s)}</span></span>`).join('');
-    return v.hand.map(c => `<button type="button" class="hc" data-c="${c}" aria-pressed="${pick === c}" aria-label="${say(c)}">${face(c)}</button>`).join('');
+    return v.hand.map(c => `<button type="button" class="hc x-c" data-c="${c}" aria-pressed="${pick === c}" aria-label="${say(c)}">${face(c)}</button>`).join('');
   }
   function action(sc) {
     const p = (t, bad) => `<p${bad ? ' class="bad"' : ''}>${t}</p>`, go = (t, on) => `<button type="button" class="btn pri" data-a="go"${on && !busy() ? '' : ' disabled'}>${t}</button>`;
-    const help = ctx.hint && mine() && !tip && !busy() ? `<button type="button" class="btn ht" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
+    const help = ctx.hint && mine() && !tip && !busy() ? `<button type="button" class="btn x-hint" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
     if (sc) { const x = sc.at; return p(!x ? '모두 공개! 작은 수부터 놓아요.' : x.full ? `${who(x.s)} ${x.low ? '줄을 골라' : '여섯 번째라'} ${x.row + 1}번 줄을 가져가요.` : `${who(x.s)} <b>${x.c}</b> 카드를 ${x.row + 1}번 줄에 놓았어요.`) + (sc.end || all ? '' : '<button type="button" class="btn" data-a="all">한꺼번에 보기</button>'); }
     if (v.phase === 'take') {
       if (!mine()) return p(`${who(v.turn)} 가져갈 줄을 고르고 있어요.`);
@@ -78,7 +78,7 @@ function mount(root, ctx) {
     if (v.me < 0) return p('모두 카드를 고르고 있어요.');
     if (!mine()) return p(`<b>${v.mine}</b> 카드를 냈어요. 다른 사람을 기다려요.`);
     if (pick === null) return p('<b>낼 카드를 골라 주세요.</b> 모두 고르면 함께 공개해요.') + help + go('내기', false);
-    const f = v.legal.fit[pick], t = tip ? '<b class="tip">추천</b> ' : '';
+    const f = v.legal.fit[pick], t = tip ? '<b class="x-tip">추천</b> ' : '';
     return p(t + (f.row < 0 ? '지금은 놓을 줄이 없어요. 가장 작으면 한 줄을 가져가요.' : f.at > 5 ? `지금대로면 ${f.row + 1}번 줄 여섯 번째라 방울 ${sum(v.rows[f.row])}개를 받아요.` : `지금대로면 ${f.row + 1}번 줄 ${f.at}번째예요.`), f.row < 0 || f.at > 5) + help + go(`${pick} 내기`, true);
   }
 

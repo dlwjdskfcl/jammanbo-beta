@@ -19,20 +19,20 @@ const ST = { stay: '멈춤', ice: '멈춤 당함', bust: '꽝', seven: '일곱 �
 
 function mount(root, ctx) {
   const { esc } = ctx; let v = null, room = null, to = null, sent = null, tip = null, asking = false, close = null, heard = -1, since = 0, last = null, fxT = 0;
-  root.innerHTML = '<div class="w"><div class="mt"></div><div class="ps"></div><div class="dk"></div><div class="my"></div><div class="ac"></div></div><div class="fx" aria-hidden="true"></div>';
+  root.innerHTML = '<div class="w"><div class="mt x-top"></div><div class="ps"></div><div class="dk"></div><div class="my"></div><div class="ac x-act"></div></div><div class="fx" aria-hidden="true"></div>';
   const w = root.firstChild, [mt, ps, dk, my, ac] = w.children, fx = root.lastChild;
   const nm = i => i === v.me ? '나' : esc(ctx.name(i)), who = i => i === v.me ? '내가' : `${esc(ctx.name(i))}님이`, to_ = i => i === v.me ? '나에게' : `${esc(ctx.name(i))}님에게`;
   const av = i => `<i class="av" style="--c:${ctx.color(i)}" aria-hidden="true">${esc([...String(ctx.name(i))][0] || '?')}</i>`;
   const mine = () => v.me >= 0 && v.pend.includes(v.me), sig = () => [v.phase, v.round, v.deck, v.disc, v.log.length ? v.log.at(-1).n : 0].join(), busy = () => sent !== null && sent === sig();
   const live = () => !ctx.reduced && !document.hidden && !!root.animate;
 
-  const meta = () => `<p><b>${v.round}라운드 · ${v.goal}점 먼저</b><span>더미 ${v.deck}장 · 지난 카드 ${v.disc}장</span></p><button type="button" class="btn sm" data-a="left">남은 카드</button><button type="button" class="btn sm" data-a="score">점수</button>`;
+  const meta = () => `<p><b>${v.round}라운드 · ${v.goal}점 먼저</b><span>더미 ${v.deck}장 · 지난 카드 ${v.disc}장</span></p><button type="button" class="btn" data-a="left">남은 카드</button><button type="button" class="btn" data-a="score">점수</button>`;
   const state = (p, i) => p.st !== 'in' ? `<em class="${p.st}">${ST[p.st]}</em>` : v.tri && v.tri.s === i ? `<em class="tri">${v.tri.left}장 더</em>` : v.turn === i ? '<em class="turn">차례</em>' : '';
   function tile(i) {
     const p = v.players[i], can = mine() && v.phase === 'target' && v.legal.to.includes(i), cs = [...p.nums, ...p.dup.map(c => [c]), ...p.mods, ...(p.save ? [SAVE] : [])], fresh = last && last.s === i ? last.c : -1;
     const chips = p.nums.map(c => chip(c, c === fresh ? ' new' : '')).join('') + p.dup.map(c => chip(c, ' dup')).join('') + mods(p.mods, cs.length > 6) + (p.save ? chip(SAVE) : '');
     const lab = `${ctx.name(i)}, 모두 ${p.score}점, 이번 ${p.now}점${p.st !== 'in' ? ', ' + ST[p.st] : ''}, 카드 ${cs.map(c => text(Array.isArray(c) ? c[0] : c)).join(' ') || '없음'}`;
-    const cls = `p${p.st === 'in' ? '' : ' ' + p.st}${v.turn === i || (v.tri && v.tri.s === i) ? ' on' : ''}${cs.length > 6 ? ' dense' : ''}${can ? ' can' : ''}`, inner = `<span class="nx">${av(i)}<b>${nm(i)}</b>${state(p, i)}</span><span class="cs">${chips}</span><span class="sc"><b>${v.phase === 'round' || v.over ? '' : p.st === 'bust' ? '0' : '+' + p.now}</b><small>모두 ${p.score}</small></span>`;
+    const cls = `p x-p${p.st === 'in' ? '' : ' ' + p.st}${v.turn === i || (v.tri && v.tri.s === i) ? ' on' : ''}${cs.length > 6 ? ' dense' : ''}${can ? ' can' : ''}`, inner = `<span class="nx">${av(i)}<b>${nm(i)}</b>${state(p, i)}</span><span class="cs">${chips}</span><span class="sc"><b>${v.phase === 'round' || v.over ? '' : p.st === 'bust' ? '0' : '+' + p.now}</b><small>모두 ${p.score}</small></span>`;
     return can ? `<button type="button" class="${cls}" data-p="${i}" aria-pressed="${to === i}" aria-label="${esc(lab)}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(lab)}">${inner}</div>`;
   }
   /** 방금 뽑은 카드와 한 줄 설명 */
@@ -59,13 +59,13 @@ function mount(root, ctx) {
   function action() {
     if (v.me < 0) return ''; const p = v.players[v.me], q = (t, b) => `<p${b ? ' class="bad"' : ''}>${t}</p>`, off = busy() ? ' disabled' : '';
     if (!mine()) return q(p.st === 'bust' ? '이번 라운드는 꽝이에요. 다음 라운드에 다시 해요.' : p.st !== 'in' ? `${p.now}점을 챙겼어요. 라운드가 끝나길 기다려요.` : v.turn >= 0 ? `${esc(ctx.name(v.turn))}님이 고르고 있어요.` : '카드를 뽑고 있어요.');
-    const help = ctx.hint && !tip && !busy() ? `<button type="button" class="btn ht" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
+    const help = ctx.hint && !tip && !busy() ? `<button type="button" class="btn x-hint" data-a="hint"${asking ? ' disabled' : ''}>추천</button>` : '';
     if (v.phase === 'target') {
       const c = v.legal.c, why = { 31: '받은 사람은 지금 점수로 멈춰요.', 32: '받은 사람은 석 장을 이어서 뽑아요.', 33: '받은 사람은 한 번 꽝을 피해요.' }[c];
-      return q(to === null ? `<b>${FULLN[c]} 카드를 줄 사람을 눌러 주세요.</b> ${why}` : `${tip ? '<b class="tip">추천</b> ' : ''}<b>${to_(to)}</b> 줄까요? ${why}`) + help + `<button type="button" class="btn pri" data-a="give"${to === null || busy() ? ' disabled' : ''}>${to === null ? '주기' : to === v.me ? '내가 쓰기' : `${NAME[c]} 주기`}</button>`;
+      return q(to === null ? `<b>${FULLN[c]} 카드를 줄 사람을 눌러 주세요.</b> ${why}` : `${tip ? '<b class="x-tip">추천</b> ' : ''}<b>${to_(to)}</b> 줄까요? ${why}`) + help + `<button type="button" class="btn pri" data-a="give"${to === null || busy() ? ' disabled' : ''}>${to === null ? '주기' : to === v.me ? '내가 쓰기' : `${NAME[c]} 주기`}</button>`;
     }
-    const mark = k => tip === k ? '<b class="tip">추천</b> ' : '';
-    return `<div class="two">${help}<button type="button" class="btn" data-a="stay"${off || (v.legal.stay ? '' : ' disabled')}><span>${mark('stay')}멈추기<small>${v.legal.stay ? `${p.now}점 챙기기` : '첫 장은 뽑아야 해요'}</small></span></button><button type="button" class="btn pri" data-a="hit"${off}><span>${mark('hit')}한 장 더<small>${p.nums.length ? p.save ? `꽝 ${p.same}/${v.deck}장 · 봐주기 있음` : `더미 ${v.deck}장 중 꽝 ${p.same}장` : '꽝 걱정 없어요'}</small></span></button></div>`;
+    const mark = k => tip === k ? '<b class="x-tip">추천</b> ' : '';
+    return `<p class="wide">한 장 더 뽑거나, 멈추고 점수를 챙겨요.</p><button type="button" class="btn two" data-a="stay"${off || (v.legal.stay ? '' : ' disabled')}><span>${mark('stay')}멈추기<small>${v.legal.stay ? `${p.now}점 챙기기` : '첫 장은 뽑아야 해요'}</small></span></button>${help}<button type="button" class="btn pri two" data-a="hit"${off}><span>${mark('hit')}한 장 더<small>${p.nums.length ? p.save ? `꽝 ${p.same}/${v.deck}장 · 봐주기 있음` : `더미 ${v.deck}장 중 꽝 ${p.same}장` : '꽝 걱정 없어요'}</small></span></button>`;
   }
 
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };

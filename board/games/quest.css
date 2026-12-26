@@ -1,18 +1,14 @@
-/* 원탁의 원정대 — 게임판 모양. 어두운 홀 안의 참나무 원탁, 가운데 양피지 진행판. 할 일 칸 · 창은 glass.css 토큰 */
-.g-quest{--hall:#2B1F17;--oak:#7B5433;--oak2:#5F3F25;--pap:#F1E4C3;--ink:#2B1A0E;--gold:#F0BE4E;--blue:#1F4E8C;--red:#8E1B22;--cell:#46321F;--cream:#FBF3DF;
-  container:g/size;position:relative;background:var(--hall);color:var(--cream);word-break:keep-all}
-@media (prefers-color-scheme:dark){.g-quest{--hall:#1B130E;--oak:#5E4027;--oak2:#46301D;--cell:#38281A;--pap:#E3D3AC}}
+/* 원탁의 원정대 — 게임판 모양. 어두운 홀 안의 참나무 원탁, 가운데 양피지 진행판. 색 · 참가자 칸 · 버튼 줄은 table.css */
+.g-quest{--oak:#7B5433;--oak2:#5F3F25;--pap:#EBDCB6;--ink:#2B1A0E;--gold:var(--color-primary);--blue:#1F4E8C;--red:#8E1B22;--cream:#FBF3DF;
+  container:g/size;position:relative;word-break:keep-all}
 @media (max-height:330.98px){.g-quest{height:460px}}
-.g-quest :focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px #10151B}
 .g-quest .i{width:22px;height:22px;flex:none}
 .g-quest .w{position:absolute;inset:0;display:grid;gap:6px;padding:4px 6px 6px;grid-template:"mt" 44px "tk" auto "ps" minmax(0,1fr) "ac" auto/minmax(0,1fr)}
 
 /* 위 줄 */
-.g-quest .mt{grid-area:mt;display:flex;align-items:center;gap:4px;min-width:0}
-.g-quest .mt p{flex:1;min-width:0;text-align:center;font-size:12px;line-height:16px;white-space:nowrap}
-.g-quest .pk{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:48px;padding:0 8px;border:0;border-radius:var(--radius-control);background:var(--cell);color:var(--cream);font:600 14px/18px var(--font-sans);white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.g-quest .pk .i{width:18px;height:18px}
-.g-quest .mt .g{color:#B9D5FA}.g-quest .mt .e{color:#FFBDB4}
+.g-quest .mt{grid-area:mt}
+.g-quest .pk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.g-quest .gd{color:#B9D5FA}.g-quest .mt .e{color:#FFBDB4}
 
 /* 진행판 */
 .g-quest .trk{grid-area:tk;padding:6px 6px 4px;border-radius:var(--radius-card);background:var(--pap);color:var(--ink);box-shadow:inset 0 0 0 2px #B08A4E}
@@ -37,13 +33,14 @@
 /* 참가자 */
 .g-quest .ps{grid-area:ps;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));grid-auto-rows:minmax(0,132px);gap:5px;min-height:0;align-content:center}
 .g-quest .p{min-width:0;min-height:0;display:grid}
-.g-quest .p button{display:grid;grid-template-rows:minmax(0,1fr) 17px 17px;gap:0;min-width:0;width:100%;height:100%;padding:3px 4px 2px;border:0;border-radius:var(--radius-control);background:var(--cell);color:var(--cream);box-shadow:inset 0 0 0 1px #8A6A47;text-align:center;cursor:default}
-.g-quest .p.can button{cursor:pointer;box-shadow:inset 0 0 0 2px var(--cream)}
-.g-quest .p.on button{box-shadow:inset 0 0 0 3px var(--gold);background:#5B3F16}
-.g-quest .p.sel button{box-shadow:inset 0 0 0 4px var(--gold)}
-.g-quest .p.out button{background:#2F241B}
+.g-quest .p button{display:grid;grid-template-rows:minmax(0,1fr) 17px 17px;gap:0;width:100%;height:100%;padding:3px 4px 2px;text-align:center;cursor:default}
+.g-quest .p.can button{cursor:pointer;box-shadow:inset 0 0 0 2px var(--color-border-strong)}
+.g-quest .p.on .x-p{box-shadow:inset 0 0 0 3px var(--gold)}
+.g-quest .p.sel .x-p{box-shadow:inset 0 0 0 4px var(--gold)}
+.g-quest :is(.p.on,.p.sel) .x-p.on{box-shadow:inset 0 0 0 3px var(--color-on-primary)}   /* 대장이면서 원정대: 노란 칸에 검은 테두리 */
+.g-quest .p.out button:not(.on){background:var(--tt2)}
 .g-quest .p.out .av{opacity:.55}
-.g-quest .p.good button{background:#163C6C}.g-quest .p.evil button{background:#6A141A}
+.g-quest .p.good button:not(.on){background:#163C6C}.g-quest .p.evil button:not(.on){background:#6A141A}
 .g-quest .hd{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-height:0;--a:28px}
 .g-quest .av,.g-quest-sheet .av{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font:700 12px/1 var(--font-sans);font-style:normal}
 .g-quest .hd :is(.av,.vo .i){width:var(--a);height:var(--a);font-size:16px;box-shadow:0 0 0 2px var(--cream)}
@@ -55,22 +52,21 @@
 .g-quest .bd{position:absolute;right:0;top:0;display:grid;gap:1px}
 .g-quest .bd .i{width:19px;height:19px}
 .g-quest .p .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/17px var(--font-sans)}
-.g-quest .p.me .nm{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
 .g-quest .sy{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:17px;letter-spacing:-.03em}
 .g-quest .sy.bub{padding:0 3px;border-radius:var(--radius-mark);background:var(--cream);color:var(--ink)}
-.g-quest .sy.ok{color:#BDF0C8}.g-quest .sy.dim{color:#DCC9A8}
+.g-quest .sy.ok{color:#BDF0C8}.g-quest .sy.dim{color:var(--color-text-muted)}.g-quest .on>.sy.ok{color:inherit}
 .g-quest .sy:is(.good,.evil){font-weight:700}
 
 /* 할 일 */
-.g-quest .ac{grid-area:ac;display:grid;align-content:center;gap:6px;min-width:0;min-height:108px;padding:8px;border-radius:var(--radius-card);background:var(--color-surface);color:var(--color-text);box-shadow:inset 0 0 0 1px var(--color-border)}
-.g-quest .ac.my{box-shadow:inset 0 0 0 2px var(--color-primary)}
-.g-quest .ac.good{box-shadow:inset 0 6px 0 #2C66B4}.g-quest .ac.evil{box-shadow:inset 0 6px 0 #B0282F}
-.g-quest .tx{min-width:0;text-align:center}
-.g-quest .tx h3{font:700 16px/21px var(--font-sans);overflow-wrap:anywhere}
-.g-quest .tx p{font-size:14px;line-height:18px;color:var(--color-text-muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.g-quest .ac{grid-area:ac;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:6px;min-height:174px;padding:8px}   /* 설명 → 고르기 → 단추. 어느 단계든 같은 높이, 단추는 맨 아래 */
+.g-quest .ac:is(.good,.evil){padding-top:10px}.g-quest .ac.good{box-shadow:inset 0 6px 0 #2C66B4}.g-quest .ac.evil{box-shadow:inset 0 6px 0 #B0282F}
+.g-quest .tx{align-self:center;padding:0 4px}
+.g-quest .tx b{display:block;font-size:16px;line-height:21px;overflow-wrap:anywhere}
+.g-quest .tx b.x-tip{display:inline-block;margin-right:4px;font-size:12px;line-height:18px}
+.g-quest .tx span{color:var(--color-text-muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .g-quest .tx .bad{color:var(--color-danger-text);font-weight:600}
-.g-quest .bt{display:flex;gap:6px}
-.g-quest .bt .btn{flex:0 1 auto;min-width:0;min-height:48px;padding:4px 12px;font-size:15px}
+.g-quest .bt{display:flex;justify-content:flex-end;gap:6px}
+.g-quest .bt .btn{flex:0 1 auto;min-width:0;padding:4px 10px}
 .g-quest .bt :is(.pri,.dng),.g-quest .bt .btn:only-child{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;display:block}
 .g-quest .cs{display:flex;justify-content:center;gap:8px}
 .g-quest .ch{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;max-width:200px;min-height:52px;padding:4px 8px;border:2px solid var(--color-border-strong);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);font-size:16px}
@@ -115,7 +111,7 @@
 .ht td.on{background:var(--color-warning-soft);box-shadow:inset 0 0 0 1.5px var(--color-warning-text)}
 .ht td.ld span{border-bottom:3px double currentColor}
 :is(.ht,.lg) .y{color:var(--color-primary-text);font-weight:800}:is(.ht,.lg) .x{color:var(--color-danger-text);font-weight:800}
-.ht .rs.g,.ct .g{color:var(--color-primary-text)}.ht .rs.e,.ct .e{color:var(--color-danger-text)}
+.ht .rs.gd,.ct .gd{color:var(--color-primary-text)}.g-quest :is(.ht,.lg) .y,.g-quest .hs .gd{color:#B9D5FA}.ht .rs.e,.ct .e{color:var(--color-danger-text)}
 .lg{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px!important;font-size:12px;line-height:18px;color:var(--color-text-muted)}
 .lg i{display:inline-block;width:14px;height:12px;vertical-align:-1px}.lg .on{background:var(--color-warning-soft);box-shadow:inset 0 0 0 1.5px var(--color-warning-text)}.lg .ld{border-bottom:3px double currentColor}
 .wh{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 8px;margin-top:8px!important}
@@ -129,19 +125,17 @@
 .g-quest .fx .evil{background:var(--red)}
 
 /* 낮은 폰 */
-@container g (max-height:600px) and (max-width:559px){.g-quest .w{gap:4px}.g-quest .trk{--d:40px;padding-top:4px}.g-quest .bd:has(.i+.i){gap:0}.g-quest .bd .i+.i,.g-quest .bd .i:has(+.i){width:14px;height:14px}.g-quest .ac{min-height:96px;padding:6px 8px}.g-quest .ch{min-height:48px}.g-quest .ch .qc{height:46px}.g-quest .fl{width:40px}.g-quest .hd2 .art{width:60px}.g-quest .fc{gap:5px;padding:9px}}
-@container g (max-width:350px){.g-quest .pk{padding:0 6px;gap:3px;font-size:13px}.g-quest .mt p{font-size:12px}}
+@container g (max-height:600px) and (max-width:559px){.g-quest .w{gap:4px}.g-quest .trk{--d:40px;padding-top:4px}.g-quest .bd:has(.i+.i){gap:0}.g-quest .bd .i+.i,.g-quest .bd .i:has(+.i){width:14px;height:14px}.g-quest .ac{min-height:164px;padding:6px 8px}.g-quest .w:is(.ph-voted,.ph-quested,.ph-over) .ac{min-height:110px}.g-quest .ch{min-height:48px}.g-quest .ch .qc{height:46px}.g-quest .fl{width:40px}.g-quest .hd2 .art{width:60px}.g-quest .fc{gap:5px;padding:9px}}
 @container g (min-width:380px) and (min-height:640px){.g-quest .trk{--d:54px}.g-quest .sy{letter-spacing:-.02em}.g-quest .hd{--a:46px}.g-quest .hd .art{max-height:76px}}
 @container g (max-width:340px) and (max-height:500px){.g-quest .trk{--d:34px}.g-quest .ps:has(.p:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr))}}
 @container g (max-height:470px) and (max-width:559px){.g-quest .ps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.g-quest .hd{--a:24px}.g-quest .hd .av{font-size:12px}.g-quest .trk{--d:34px;padding:3px 6px 2px}.g-quest .p button{padding:2px 2px 1px}}
 /* 가로로 든 폰: 왼쪽 참가자, 오른쪽 진행판과 할 일 */
 @container g (max-height:470px) and (min-width:560px){
   .g-quest .w{grid-template:"ps mt" 44px "ps tk" auto "ps ac" minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:4px 8px;padding:4px 8px 6px}
-  .g-quest .trk{--d:38px;padding:4px 6px 2px}.g-quest .ac{align-content:center;min-height:0;padding:6px 8px;gap:4px}
+  .g-quest .trk{--d:38px;padding:4px 6px 2px}.g-quest .ac{min-height:0;padding:6px 8px;gap:4px}
   .g-quest .rc{grid-area:ps;grid-row:1/-1;grid-column:1}
   .g-quest .hd{--a:32px}.g-quest .ch{min-height:48px}.g-quest .ch .qc{height:42px}.g-quest .fl{width:38px}.g-quest .hd2 .art{width:64px}
 }
-@container g (max-height:470px) and (min-width:560px) and (max-width:680px){.g-quest .mt .pk .i{display:none}}
 /* 원탁: 넓은 화면은 실제 탁자처럼 둘러앉음. 나는 맨 아래, 시계 방향이 대장 차례 */
 @container g (min-width:700px) and (min-height:560px){
   .g-quest .w{grid-template:"mt" 48px "ps" minmax(0,1fr) "ac" auto/minmax(0,1fr);padding:8px 12px 12px;gap:8px}
@@ -150,11 +144,10 @@
   .g-quest .ps{position:relative;display:block;--pw:126px;--ph:104px}
   .g-quest .ps::before{content:"";position:absolute;inset:calc(var(--ph)*.5) calc(var(--pw)*.5);border-radius:50%;background:radial-gradient(closest-side,var(--oak) 0 86%,var(--oak2) 86.500% 97%,#3A2614 97.500%)}
   .g-quest .p{position:absolute;width:var(--pw);height:var(--ph);max-height:none;left:calc(50% + (50% - var(--pw)/2)*var(--x));top:calc(50% + (50% - var(--ph)/2)*var(--y));transform:translate(-50%,-50%)}
-  .g-quest .p button{grid-template-rows:minmax(0,1fr) 20px 18px;box-shadow:inset 0 0 0 2px #8A6A47}
+  .g-quest .p button{grid-template-rows:minmax(0,1fr) 20px 18px}
   .g-quest .hd{--a:44px}.g-quest .hd .art{max-height:56px}.g-quest .p .nm{font-size:15px;line-height:20px}.g-quest .hd>.crown{width:28px;height:28px}.g-quest .bd .i{width:25px;height:25px}
   .g-quest .rc{grid-area:ps;background:#1B130ECC}
-  .g-quest .ac{min-height:150px;padding:12px;justify-items:center}.g-quest .ac>*{width:min(100%,520px)}.g-quest .tx h3{font-size:19px;line-height:25px}
-  .g-quest .mt p{font-size:14px}
+  .g-quest .ac{min-height:196px;padding:12px;justify-items:center}.g-quest .ac>*{width:min(100%,520px)}.g-quest .tx b:not(.x-tip){font-size:18px;line-height:24px}
 }
 @container g (min-width:1000px) and (min-height:560px){
   .g-quest .w{grid-template:"ps mt" 48px "ps ac" auto "ps hs" minmax(0,1fr)/minmax(0,1fr) 372px;gap:10px 14px}
@@ -162,13 +155,10 @@
   .g-quest .rc{grid-area:ps;grid-row:1/-1}
   .g-quest .hs{grid-area:hs;display:block;overflow:auto;padding:12px;border-radius:var(--radius-card);background:var(--color-surface)}
   .g-quest .hb{display:none}
-  .g-quest .ac{min-height:196px;align-content:center}
 }
 @container g (min-width:1500px) and (min-height:800px){.g-quest .ps{--pw:170px;--ph:132px}.g-quest .hd{--a:60px}.g-quest .hd .art{max-height:76px}.g-quest .p .nm{font-size:17px;line-height:22px}.g-quest .p button{grid-template-rows:minmax(0,1fr) 24px 22px}.g-quest .sy{font-size:14px;line-height:20px}.g-quest .trk{width:720px;--d:104px}}
 @media (prefers-reduced-motion:reduce){.g-quest *{animation:none!important}}
 
 /* 지금 할 일과 상관없는 곳은 옅게 (quest.js focus) */
 .g-quest :is(.p,.qs>li,.vt,.hs){transition:opacity .2s}
-.g-quest .dz{opacity:.45;filter:saturate(.3)}
-.g-quest :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-quest :is(.p,.qs>li,.vt,.hs){transition:none}}

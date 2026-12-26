@@ -49,7 +49,7 @@ function put(el, h) {
 }
 
 function mount(root, ctx) {
-  root.innerHTML = SPRITE + '<div class="w"><div class="os"></div><div class="tb"><div class="fs"></div><div class="ctr"></div></div><div class="ac"></div><div class="me"></div><div class="lg"></div></div><div class="fl" aria-hidden="true"></div>';
+  root.innerHTML = SPRITE + '<div class="w"><div class="os"></div><div class="tb"><div class="fs"></div><div class="ctr"></div></div><div class="ac x-act"></div><div class="me"></div><div class="lg"></div></div><div class="fl" aria-hidden="true"></div>';
   const $ = q => root.querySelector(q), W = $('.w'), OS = $('.os'), TB = $('.tb'), FS = $('.fs'), MI = $('.ctr'), AC = $('.ac'), ME = $('.me'), LG = $('.lg'), FL = $('.fl');
   let v = null, room = null, sel = null, row = -1, rowAt = 0, spot = -1, note = '', flying = false, asking = false, evN = -1, big = null, dead = false;
   let sh = { id: '', i: 9, tm: 0 };                   // 라운드 정리 보여 주기: i 줄까지 놓음(0~4), 5 바닥, 6 끝
@@ -107,7 +107,7 @@ function mount(root, ctx) {
     put(OS, a.map((s, i) => {
       const q = shown(s), t = v.turn === s, m = v.last && v.last.s === s && v.phase === 'draft' ? v.last.r : -1, bn = v.bonus && v.phase === 'bonus' ? v.bonus[s].pts : 0, pen = q.floor.length ? penalty(q.floor.length) : 0;
       const d = q.got ? `<em class="up">+${q.got}</em>` : q.pen ? `<em class="dn">-${q.pen}</em>` : bn ? `<em class="up">+${bn}</em>` : pen ? `<em class="dn" title="바닥 감점"><u>바닥 </u>-${pen}</em>` : '';
-      return `<button type="button" class="o p${i}${t ? ' turn' : ''}" style="--c:${ctx.color(s)}" data-a="big" data-s="${s}" data-id="o${s}" aria-label="${nm(s)}님 판 크게 보기, ${q.score}점${pen ? ', 바닥 감점 ' + pen : ''}"><span class="h">${v.first === s && v.phase === 'draft' ? '<i class="fst" title="이번 라운드 시작">1</i>' : ''}<b>${nm(s)}</b><strong>${q.score}</strong></span>${mini(q, v.free, m)}${d}</button>`;
+      return `<button type="button" class="o x-p p${i}${t ? ' turn' : ''}" style="--c:${ctx.color(s)}" data-a="big" data-s="${s}" data-id="o${s}" aria-label="${nm(s)}님 판 크게 보기, ${q.score}점${pen ? ', 바닥 감점 ' + pen : ''}"><span class="h">${v.first === s && v.phase === 'draft' ? '<i class="fst" title="이번 라운드 시작">1</i>' : ''}<b>${nm(s)}</b><strong>${q.score}</strong></span>${mini(q, v.free, m)}${d}</button>`;
     }).join(''));
   }
 
@@ -150,7 +150,7 @@ function mount(root, ctx) {
   function drawAct() {
     const l = L(), t = pick(); let h, b = '';
     if (l && l.k === 'take') {
-      if (!t) { h = `<p><b>${note ? ctx.esc(note) : '접시나 가운데에서 타일을 골라 주세요'}</b><span>${lastText() || `${v.round}라운드 · 주머니 ${v.bag}장`}</span></p>`; if (ctx.hint) b = `<button type="button" class="btn ht" data-a="hint" data-id="hint"${asking || flying ? ' disabled' : ''}>추천</button>`; } else {
+      if (!t) { h = `<p><b>${note ? ctx.esc(note) : '접시나 가운데에서 타일을 골라 주세요'}</b><span>${lastText() || `${v.round}라운드 · 주머니 ${v.bag}장`}</span></p>`; if (ctx.hint) b = `<button type="button" class="btn x-hint" data-a="hint" data-id="hint"${asking || flying ? ' disabled' : ''}>추천</button>`; } else {
         const cs = R5.filter(c => inSrc(sel.f, c));
         h = `<p><b>${note ? ctx.esc(note) : row < 0 ? `${NM[t.c]} ${t.k}장을 놓을 줄을 골라 주세요` : `${row === FLOOR ? '바닥줄' : row + 1 + '번째 줄'}: ${text(t, row)}`}</b></p><div class="cs">${cs.map(c => `<button type="button" class="cp${c === sel.c ? ' on' : ''}" data-a="src" data-f="${sel.f}" data-c="${c}" data-id="c${c}" aria-pressed="${c === sel.c}" aria-label="${NM[c]} ${inSrc(sel.f, c)}장">${T(c)}<b>${inSrc(sel.f, c)}</b></button>`).join('')}</div>`;
         b = `<button type="button" class="btn pri" data-a="go" data-id="go"${row < 0 || flying ? ' disabled' : ''}>${row < 0 ? '놓기' : row === FLOOR ? '바닥에 두기' : '놓기'}</button>`;
@@ -158,7 +158,7 @@ function mount(root, ctx) {
     } else if (l) {
       const o = l.cols.find(x => x.c === spot);
       h = `<p><b>${note ? ctx.esc(note) : `${l.r + 1}번째 줄 ${NM[l.c]} 타일, 벽 어디에 놓을까요?`}</b><span>${o ? `${spot + 1}번째 칸 · +${o.pts}점` : '적힌 수가 얻는 점수예요'}</span></p>`;
-      b = !o && ctx.hint ? `<button type="button" class="btn ht" data-a="hint" data-id="hint"${asking || flying ? ' disabled' : ''}>추천</button>` : `<button type="button" class="btn pri" data-a="go" data-id="go"${!o || flying ? ' disabled' : ''}>놓기</button>`;
+      b = !o && ctx.hint ? `<button type="button" class="btn x-hint" data-a="hint" data-id="hint"${asking || flying ? ' disabled' : ''}>추천</button>` : `<button type="button" class="btn pri" data-a="go" data-id="go"${!o || flying ? ' disabled' : ''}>놓기</button>`;
     } else if (v.show) {
       const s = base(), w = v.show[s], g = sum(w.steps.map(x => x.pts)), d = sh.i >= 6;
       h = `<p><b>${d ? `${v.round}라운드: ${w.from}점 → ${w.to}점` : sh.i === 5 ? '바닥줄 감점을 빼요' : '가득 찬 줄의 타일을 벽으로 옮겨요'}</b><span>${d ? `벽 +${g}${w.pen ? ` · 바닥 -${w.pen}` : ' · 감점 없음'}${w.fail.length ? ' · 놓을 칸이 없던 줄은 바닥으로' : ''}` : '판을 누르면 바로 끝까지 보여요'}</span></p>`;

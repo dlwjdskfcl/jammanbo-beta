@@ -1,0 +1,67 @@
+/* 공통 탁자 틀 — 게임 12종이 같이 쓰는 색 · 점수 칸 · 버튼 줄 · 추천 · 고른 표시. 티츄 조작 방식이 기준 (규격: board_rt/규격.txt '공통 탁자 틀')
+ * 순서는 늘 같음: .x-top(지금 상황 · 기록 단추) → .x-ps(사람마다 점수 칸) → 게임판 → .x-act(할 일 한 줄 · 추천 · 확인) → 손패
+ * 탁자는 화면 모드와 상관없이 늘 어두움(티츄와 같음). 게임마다 다른 것은 아래 색 세 개와 게임판 · 카드 그림뿐
+ *   --tt 탁자  --tt2 버튼 줄(더 어두움)  --ttp 점수 칸(더 밝음) */
+.play{--tt:#1F3A4A;--tt2:#132733;--ttp:#2E5164}
+.play[data-t=skull]{--tt:#17394B;--tt2:#0E2532;--ttp:#26536C}
+.play[data-t=bulls]{--tt:#23503B;--tt2:#143325;--ttp:#336450}
+.play[data-t=flip]{--tt:#2B3A67;--tt2:#1A2446;--ttp:#3F5085}
+.play[data-t=sparrow]{--tt:#1A5543;--tt2:#0F362B;--ttp:#2B6B57}
+.play[data-t=mighty]{--tt:#4A2436;--tt2:#2D1420;--ttp:#66384D}
+.play[data-t=wolf]{--tt:#1B2450;--tt2:#10163A;--ttp:#2F3B74}
+.play[data-t=quest]{--tt:#33251B;--tt2:#1D140D;--ttp:#50392A}
+.play[data-t=tiles]{--tt:#1D444B;--tt2:#112B30;--ttp:#2D5B63}
+.play[data-t=parks]{--tt:#4A241B;--tt2:#2C140E;--ttp:#673A2D}
+.play[data-t=brass]{--tt:#2C3338;--tt2:#191E21;--ttp:#434D54}
+.play[data-t=signal]{--tt:#101A33;--tt2:#080E1E;--ttp:#26365F}
+.play[data-t=rail]{--tt:#234550;--tt2:#142B33;--ttp:#356070}
+
+/* 탁자 위에서는 공용 색 이름이 이 색을 뜻함 → 게임 화면은 그대로 var(--color-…) 를 쓰면 됨. 위 막대 · 차례 띠 · 창은 바깥이라 안 바뀜 */
+.play :is(.g,.nxt){
+  color-scheme:dark;
+  --color-background:var(--tt);--color-surface:var(--tt2);--color-surface-alt:var(--ttp);--color-border:#FFFFFF33;--color-border-strong:#FFFFFF99;
+  --color-text:#F4F7FA;--color-text-muted:#CBD5DF;
+  --color-primary:#FFD666;--color-primary-hover:#FFE08F;--color-primary-pressed:#F0C24A;--color-on-primary:#1D1600;--color-primary-text:#FFD666;--color-primary-soft:#FFD66626;
+  --color-danger:#F58381;--color-danger-hover:#FB9795;--color-danger-pressed:#E57573;--color-on-danger:#260909;--color-danger-text:#FFB3AF;--color-danger-soft:#F5838126;
+  --color-warning-text:#FFCF7A;--color-warning-soft:#FFCF7A26;--color-success-text:#94E5AE;--color-success-soft:#94E5AE26;
+  background:var(--tt);color:var(--color-text)
+}
+.play .nxt{background:var(--tt2);border-color:transparent}
+html[data-game] .play .g :focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px #10151B}
+
+/* 맨 위 한 줄 */
+.g .x-top{display:flex;align-items:center;gap:4px;min-width:0;min-height:44px}
+.g .x-top>p{flex:1;min-width:0;overflow:hidden;font-size:12px;line-height:16px;color:var(--color-text-muted);white-space:nowrap;text-overflow:ellipsis}
+.g .x-top>p b{display:block;overflow:hidden;font-size:14px;line-height:18px;font-weight:700;color:var(--color-text);text-overflow:ellipsis}
+.g .x-top .btn.btn{flex:none;min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;color:var(--color-text);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){.g .x-top .btn:hover{background:var(--ttp)}}
+
+/* 점수 칸: 지금 차례는 노란 칸, 나는 테두리 */
+.g .x-p{min-width:0;padding:3px 6px;border:0;border-radius:var(--radius-control);background:var(--ttp);color:var(--color-text);font-size:12px;line-height:16px;text-align:left;white-space:nowrap;overflow:hidden}
+.g .x-p.me{box-shadow:inset 0 0 0 2px var(--color-border-strong)}
+.g .x-p.on{background:var(--color-primary);color:var(--color-on-primary);--color-text-muted:var(--color-on-primary)}
+.g .x-p b{font-weight:600}
+
+/* 버튼 줄: 늘 손패 바로 위(손패가 없으면 맨 아래). 왼쪽 설명, 오른쪽 끝 확인 단추, 그 옆 추천 */
+.g .x-act{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 6px 4px 12px;border-radius:var(--radius-card);background:var(--tt2);color:var(--color-text)}
+.g .x-act>p{flex:1;min-width:0;font-size:14px;line-height:18px}
+.g .x-act>p.bad{color:var(--color-danger-text)}
+.g .x-act .btn{flex:none;min-height:48px;padding:0 16px}
+.g .x-act .btn:not(.pri,.dng){background:none;color:var(--color-text)}
+@media (hover:hover){.g .x-act .btn:not(.pri,.dng,:disabled):hover{background:var(--ttp)}}
+.g .btn.x-hint{gap:4px;padding:0 10px}
+.g .x-hint::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--bulb) center/contain no-repeat;mask:var(--bulb) center/contain no-repeat}
+.g{--bulb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5h6M10 21h4M8.5 14.500a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 3H9.400c0-1.800-.3-2.500-.9-3z'/%3E%3C/svg%3E")}
+:is(.g,.bsheet) .x-tip{display:inline-block;padding:0 6px;border-radius:var(--radius-mark);background:var(--color-primary);color:var(--color-on-primary);font-size:12px;font-weight:700;line-height:18px}
+.pri .x-tip{background:var(--color-on-primary);color:var(--color-primary)}
+
+/* 손패: 고른 카드는 위로 올라오고 노란 테두리 */
+.g .x-c{transition:transform var(--motion-fast) var(--ease-standard)}
+.g .x-c[aria-pressed=true]{transform:translateY(-6px)}
+
+/* 지금 할 일과 상관없는 곳은 옅게 (각 게임의 focus) */
+.g .dz{opacity:.45;filter:saturate(.3)}
+.g svg .dz{filter:none}   /* 지도 안의 조각은 흐리게만 (거르는 효과는 느림) */
+.g :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (min-width:840px) and (min-height:560px){.g .x-act>p{font-size:16px;line-height:22px}.g .x-top>p{font-size:14px;line-height:20px}.g .x-top>p b{font-size:16px;line-height:22px}}
+@media (prefers-reduced-motion:reduce){.g .x-c{transition:none}}

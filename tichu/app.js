@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.31.9';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.32.0';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -529,10 +529,16 @@
   }
 
   /* ================= 라우팅 ================= */
+  // 온라인 보드게임(../board/)에서 왔으면 방에서 나갈 때 거기로 돌아감. 잠만보 메뉴에서 바로 들어왔으면 지금처럼 티츄 방 목록으로
+  var LS_FROM = 'tichu_from_board', HERE = new URL('./', location.href).pathname, BOARD = new URL('../board/', location.href).pathname;
+  (function () { try { var r = document.referrer && new URL(document.referrer); if (r && r.origin === location.origin && r.pathname.indexOf(HERE) !== 0) { if (r.pathname.indexOf(BOARD) === 0) sessionStorage.setItem(LS_FROM, '1'); else sessionStorage.removeItem(LS_FROM); } } catch (e) {} })();
+  function fromBoard() { try { return sessionStorage.getItem(LS_FROM) === '1'; } catch (e) { return false; } }
+  function toLobby() { if (!fromBoard()) { location.hash = '#/'; return; } S.leaving = true; location.href = BOARD + '#/g/tichu'; }
   function parseHash() {
     var h = location.hash.replace(/^#\/?/, '').split('/');
     if (h[0] === 'room' && h[1]) return { name: 'room', id: decodeURIComponent(h[1]).replace(/[^0-9A-Z]/g, '') };
     if (h[0] === 'rank' || h[0] === 'me' || h[0] === 'rules') return { name: h[0] };
+    if (h[0] === 'make' || h[0] === 'ai') return { name: 'lobby', open: h[0] };   // 온라인 보드게임의 '방 만들기' · 'AI와 연습'
     return { name: 'lobby' };
   }
   function route() {
@@ -548,6 +554,7 @@
     clearInterval(S.lobbyT);
     if (r.name === 'room') return enterRoom(r.id);
     renderLobby();
+    if (r.open) { try { history.replaceState(null, '', '#/'); } catch (e) {} if (r.open === 'ai') practice($('#bPractice')); else createRoomSheet(); }
     if (r.name === 'lobby') { loadLobby(); S.lobbyT = setInterval(function () { if (!document.hidden && S.route.name === 'lobby' && !S.modal) loadLobby(); }, 6000); }
     if (r.name === 'rank' || !S.rank) loadRank();
     if (r.name === 'rank' && S.rankSort === 'time') loadTB();
@@ -563,19 +570,26 @@
     if (!S.guard || S.route.name !== 'room') return;
     S.guard = false;
     if (S.modal) { closeModal(); armGuard(); return; }
-    if (Date.now() - S.backAt < 2000) { S.backAt = 0; location.hash = '#/'; return; }
+    if (Date.now() - S.backAt < 2000) { S.backAt = 0; toLobby(); return; }
     S.backAt = Date.now();
-    toast('한 번 더 누르면 로비로 나가요');
+    toast(fromBoard() ? '한 번 더 누르면 보드게임으로 나가요' : '한 번 더 누르면 로비로 나가요');
     armGuard();
   });
   window.addEventListener('beforeunload', function (e) {
     var r = S.room;
-    if (S.route.name === 'room' && r && r.status === 'play' && r.me >= 0) { e.preventDefault(); e.returnValue = ''; }
+    if (!S.leaving && S.route.name === 'room' && r && r.status === 'play' && r.me >= 0) { e.preventDefault(); e.returnValue = ''; }
   });
 
   /* ================= 로비 ================= */
+  // 온라인 보드게임 화면과 같은 선 그림 (메뉴 · 점수표 · 참가자 · 채팅 · 뒤로)
+  function ico(k) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + { back: 'M15 5l-7 7 7 7', menu: 'M4 7h16M4 12h16M4 17h16', sheet: 'M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4',
+      people: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.600c1.900.8 3 2.500 3 4.900',
+      chat: 'M5 5h14a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 17h-7l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5z',
+      hint: 'M9 17.500h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 3H9.400c0-1.800-.3-2.500-.9-3z', cap: 'M12 4.500 2.500 9l9.500 4.500L21.500 9zM6.500 11v4.500c1.500 1.300 3.400 2 5.500 2s4-.7 5.500-2V11M21.500 9v5.500' }[k] + '"/></svg>';
+  }
   function header() {
-    return '<div class="hdr"><div class="title"><span class="logo-mark">T</span>잠만보 티츄</div>' +
+    return '<div class="hdr"><a class="iconbtn" href="' + (fromBoard() ? BOARD : ROOT) + '" aria-label="' + (fromBoard() ? '온라인 보드게임으로' : '잠만보 홈으로') + '">' + ico('back') + '</a><div class="title"><span class="logo-mark">T</span>잠만보 티츄</div>' +
       '<button class="chip" id="meChip">' + (S.user ? lvTag(rankOf(S.user.name)) + ' ' : '') + esc(S.user ? S.user.name : '') + (S.user && S.user.admin ? ' <span class="adm">운영진</span>' : '') + ' ▾</button></div>';
   }
   function tabbar(on) {
@@ -1233,6 +1247,7 @@
   window.addEventListener('pagehide', function () { sendVis(true); });
   // 홈으로 나가거나 다른 앱으로 가면 서버에 알림 → 다른 사람에게 '📱 화면 나감', 방장이면 1분 뒤 다음 사람에게 방장이 넘어감 (실시간 서버 방만)
   function sendVis(hidden) {
+    if (!hidden && S.roomId && navigator.serviceWorker) navigator.serviceWorker.getRegistration(BOARD).then(function (g) { return g && g.getNotifications({ tag: 'board-' + S.roomId }); }).then(function (l) { (l || []).forEach(function (n) { n.close(); }); }, function () {});   // 돌아오면 떠 있던 '내 차례' 알림을 지움 (알림은 보드게임에서 켬)
     if (S.route.name !== 'room' || !S.room || S.room.me < 0 || !RT.ok || RT.id !== S.roomId || !RT.ws || RT.ws.readyState !== 1) return;
     rtSend('vis', { room: S.roomId, h: hidden ? 1 : 0 }).then(function (r) { if (!hidden && r && r.id) applyRoom(r); }, function () {});
   }
@@ -1407,9 +1422,9 @@
       return '<div class="wseat p' + p + (s === me ? ' me' : '') + '">' + inner + '</div>';
     }).join('');
     var full = r.seats.every(Boolean);
-    var h = '<div class="shell"><div class="hdr"><button class="iconbtn" id="wBack" aria-label="로비">←</button><div class="title" style="min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (r.opt.lock ? '🔒 ' : '') + esc(r.name) + '</span></div>' +
-      '<button class="iconbtn" id="wPeople" aria-label="참가자·관전자">👥</button>' +
-      '<button class="iconbtn" id="wChat" aria-label="채팅">💬' + (S.unread ? '<span class="badge-dot">' + S.unread + '</span>' : '') + '</button></div>' +
+    var h = '<div class="shell"><div class="hdr"><button class="iconbtn" id="wBack" aria-label="' + (fromBoard() ? '온라인 보드게임으로' : '로비') + '">' + ico('back') + '</button><div class="title" style="min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (r.opt.lock ? '🔒 ' : '') + esc(r.name) + '</span></div>' +
+      '<button class="iconbtn" id="wPeople" aria-label="참가자·관전자">' + ico('people') + '</button>' +
+      '<button class="iconbtn" id="wChat" aria-label="채팅">' + ico('chat') + (S.unread ? '<span class="badge-dot">' + S.unread + '</span>' : '') + '</button></div>' +
       '<div class="content wait-wrap">' +
       '<div class="wait-info"><span class="chip">' + (timeOf(r.opt) ? '⏱ ' + r.opt.time + '분 타임 어택' : '🎯 목표 ' + r.opt.target + '점') + '</span><span class="chip">⏱ ' + (r.opt.timer ? '턴 ' + r.opt.timer + '초' : '시간 제한 없음') + '</span><span class="chip">' + botLvLabel(botLvOf(r.opt)) + ' AI · ' + botDelayLabel(botDelayOf(r.opt)) + '</span>' + (r.opt.lock ? '<span class="chip">🔒 비밀방</span>' : '') + (r.opt.hide ? '<span class="chip">🙈 목록에 숨김</span>' : '') + (r.opt.peek ? '<span class="chip">👀 관전자 패 보기</span>' : '') + '</div>' +
       watchersHTML(r) + '<div class="idle-note" id="wIdle" hidden></div>' +
@@ -1425,7 +1440,7 @@
     var focused = document.activeElement && document.activeElement.id === 'wMsg', val = focused ? $('#wMsg').value : '';
     app.innerHTML = h;
     if (focused) { var mi = $('#wMsg'); mi.value = val; mi.focus(); }
-    $('#wBack').onclick = function () { location.hash = '#/'; };
+    $('#wBack').onclick = toLobby;
     $('#wChat').onclick = openChat;
     $('#wPeople').onclick = openPeople;
     $('#wInvite').onclick = copyInvite;
@@ -1522,7 +1537,7 @@
   function leaveRoom(yes) {
     var playing = S.room.status === 'play' && S.room.me >= 0;
     if (playing && yes !== true) return JMB_ASK('게임 중에 나갈까요?\n봇이 대신하고, 이번 판은 전적에 남지 않아요.', '나가기', function () { leaveRoom(true); }, 1);
-    api('leave', { room: S.roomId }).then(function () { location.hash = '#/'; }, function (e) { toast(e.message, true); });
+    api('leave', { room: S.roomId }).then(toLobby, function (e) { toast(e.message, true); });
   }
 
   /* ----- 채팅 ----- */
@@ -1670,13 +1685,13 @@
 
     var h = '<div class="game">';
     // 상단: 점수
-    h += '<div class="gbar"><button class="iconbtn" id="gMenu" aria-label="메뉴">≡</button>' +
+    h += '<div class="gbar"><button class="iconbtn" id="gMenu" aria-label="메뉴">' + ico('menu') + '</button>' +
       '<div class="score"><div class="tm ' + (myTeam ? 'tB' : 'tA') + (live ? ' live' : '') + '"><span>' + scoreUs + rpUs + '</span><small>' + (me >= 0 && !live ? '우리 · ' : '') + esc(nmUs) + '</small></div>' +
       '<div class="vs">' + g.round + 'R<small>' + (timeOf(r.opt) ? '<span id="gClock" title="타임 어택 남은 시간">⏱ ' + clockText(r) + '</span>' : '/' + g.target) + '</small></div>' +
       '<div class="tm ' + (myTeam ? 'tA' : 'tB') + (live ? ' live' : '') + '"><span>' + scoreThem + rpThem + '</span><small>' + (me >= 0 && !live ? '상대 · ' : '') + esc(nmThem) + '</small></div></div>' +
-      '<button class="iconbtn" id="gSheet" aria-label="점수표">📋</button>' +
-      '<button class="iconbtn" id="gPeople" aria-label="참가자·관전자">👥' + ((r.watchers || []).length ? '<span class="cnt">' + r.watchers.length + '</span>' : '') + '</button>' +
-      '<button class="iconbtn" id="gChat" aria-label="채팅">💬' + (S.unread ? '<span class="badge-dot">' + S.unread + '</span>' : '') + '</button></div>';
+      '<button class="iconbtn" id="gSheet" aria-label="점수표">' + ico('sheet') + '</button>' +
+      '<button class="iconbtn" id="gPeople" aria-label="참가자·관전자">' + ico('people') + ((r.watchers || []).length ? '<span class="cnt">' + r.watchers.length + '</span>' : '') + '</button>' +
+      '<button class="iconbtn" id="gChat" aria-label="채팅">' + ico('chat') + (S.unread ? '<span class="badge-dot">' + S.unread + '</span>' : '') + '</button></div>';
 
     // 테이블
     h += '<div class="felt">';
@@ -1878,8 +1893,8 @@
     if (S.optim) wait = '보내는 중…';
     else if (g.phase === 'play' && g.counts[me] > 0) {
       var must = myTurn && TE.wishPlays(fakeG(g, me), me);
-      if (myTurn) acts += '<button class="btn hint" id="bHint" aria-label="추천 조합">💡<small>추천</small></button>';
-      if (myTurn && coachOn()) acts += '<button class="btn hint coach" id="bCoach" aria-label="마스터라면?">🎓<small>마스터라면</small></button>';
+      if (myTurn) acts += '<button class="btn hint" id="bHint" aria-label="추천 조합">' + ico('hint') + '<small>추천</small></button>';
+      if (myTurn && coachOn()) acts += '<button class="btn hint coach" id="bCoach" aria-label="마스터라면?">' + ico('cap') + '<small>마스터라면</small></button>';
       if (r.canTichu) acts += '<button class="btn tichu" id="bTichu">티츄<small>+100</small></button>';
       acts += '<button class="btn pass" id="bPass" ' + (myTurn && top && !must ? '' : 'disabled') + '>패스</button>';
       acts += '<button class="btn primary play" id="bPlay" disabled>내기</button>';
@@ -1893,7 +1908,7 @@
     var tbtn = '';
     if (r.canTichu && g.phase !== 'play') { tbtn = '<button class="btn sm tichu" id="bTichu">스몰 티츄 +100</button>'; acts = acts.replace(/<button class="btn tichu" id="bTichu">[^]*?<\/button>/, ''); }
     return '<div class="dock' + (isPend ? ' turn' : '') + '"><div class="dk-top"><span class="av sm ' + t + (thumb(st) ? ' pxav' : '') + '">' + (thumb(st) || initial(st.name)) + '</span><b class="dk-name">' + esc(st.name) + '</b>' + tags +
-      '<span class="dk-msg" id="selinfo">' + (myTurn ? '<b class="myturn">내 차례</b>' : '') + '</span><span class="dk-sec" id="mySec"></span></div>' +
+      '<span class="dk-msg" id="selinfo">' + (myTurn ? '<b class="myturn">내 차례예요</b>' : '') + '</span><span class="dk-sec" id="mySec"></span></div>' +
       (acts ? '<div class="dk-acts">' + acts + '</div>' : '<div class="dk-wait"><span>' + esc(wait) + '</span>' + tbtn + '</div>') + '</div>';
   }
   // 모두 패스했지만 트릭을 아직 안 가져간 짧은 틈 (서버 v1.5+ 의 g.trick.closing). 이때도 폭탄 가능
@@ -2181,7 +2196,7 @@
     });
     $('#mRules').onclick = function () { openModal('<h2>규칙<button class="x" data-x aria-label="닫기">✕</button></h2>' + rulesBody()); };
     $('#mInvite').onclick = function () { closeModal(); copyInvite(); };
-    $('#mLobby').onclick = function () { closeModal(); location.hash = '#/'; };
+    $('#mLobby').onclick = function () { closeModal(); toLobby(); };
     var ml = $('#mLeave'); if (ml) ml.onclick = function () { closeModal(); leaveRoom(); };
     var mc = $('#mClose'); if (mc) mc.onclick = function () { var id = S.roomId; JMB_ASK('이 방을 닫을까요?\n안에 있는 사람도 모두 나가게 돼요.', '방 닫기', function () { api('adminClose', { room: id }).then(function () { closeModal(); location.hash = '#/'; }, function (e) { toast(e.message, true); }); }, 1); };
     $$('[data-rep]', modalEl).forEach(function (b) { b.onclick = function () { closeModal(); roomCall('replace', { seat: +b.getAttribute('data-rep') }); }; });
@@ -2244,7 +2259,7 @@
     };
     var rn = $('#rNext'); if (rn) rn.onclick = function () { act('ready', {}, rn).then(function () { rn.textContent = '다른 사람 기다리는 중…'; }); };
     var ra = $('#rAgain'); if (ra) ra.onclick = function () { closeModal(); roomCall('rematch', {}, ra); };
-    var rl = $('#rLobby'); if (rl) rl.onclick = function () { closeModal(); location.hash = '#/'; };
+    var rl = $('#rLobby'); if (rl) rl.onclick = function () { closeModal(); toLobby(); };
   }
 
   /* ----- 타이머 (0.25초마다 링·막대만 갱신) ----- */

@@ -1,10 +1,9 @@
 /* 타일 공방 — 게임판 모양. 회반죽 벽 색 작업대 위에 둥근 접시. 단추 · 창은 glass.css 토큰 */
-.g-tiles,.g-tiles-sheet{--bench:#D5E0DC;--card:#FFFDF7;--ink:#1D292D;--mut:#46565B;--sock:#DCD6C6;--edge:#8C938C;--plate:#FBF8EF;--up:#0B6034;--dn:#A3182A;--hl:var(--color-primary);--hs:var(--color-primary-soft);--of:.3}
-.g-tiles{container:g/size;position:relative;background:var(--bench);color:var(--ink);word-break:keep-all;-webkit-tap-highlight-color:transparent}
-@media (prefers-color-scheme:dark){.g-tiles,.g-tiles-sheet{--bench:#121A1D;--card:#202B2F;--ink:#EEF2F0;--mut:#B0BDBE;--sock:#11181B;--edge:#77878B;--plate:#34434A;--up:#7FE0A3;--dn:#FFA9A6;--of:.34}}
+.g-tiles,.g-tiles-sheet{--card:#FFFDF7;--ink:#1D292D;--mut:#46565B;--sock:#DCD6C6;--edge:#8C938C;--plate:#FBF8EF;--up:#0B6034;--dn:#A3182A;--hl:var(--color-primary);--hs:var(--color-primary-soft);--of:.3}
+.g-tiles{--card:var(--ttp);--ink:#F4F7FA;--mut:var(--color-text-muted);--sock:#132C31;--edge:#8FB0B5;--plate:#3C6B73;--up:#94E5AE;--dn:#FFB3AF;--hs:#6B6233;--of:.36;container:g/size;position:relative;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+@media (prefers-color-scheme:dark){.g-tiles-sheet{--card:#202B2F;--ink:#EEF2F0;--mut:#B0BDBE;--sock:#11181B;--edge:#77878B;--plate:#34434A;--up:#7FE0A3;--dn:#FFA9A6;--of:.34}}
 @media (max-height:330.98px){.g-tiles{height:420px}}
 .g-tiles .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.g-tiles :focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 .g-tiles button{font:inherit;color:inherit}
 .g-tiles i{font-style:normal}
 .g-tiles :is(.t,.mini){display:block;width:100%;height:auto;stroke:none}
@@ -19,7 +18,7 @@
 /* 다른 사람 판 */
 .g-tiles .os{grid-area:os;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
 .g-tiles .o{position:relative;display:grid;justify-items:center;gap:2px;min-width:0;padding:2px 4px 3px;border:2px solid transparent;border-top:4px solid var(--c);border-radius:var(--radius-control);background:var(--card);text-align:left}
-.g-tiles .o.turn{border-color:var(--c)}
+.g-tiles .o.turn{border-color:var(--hl)}
 .g-tiles .o .h{display:flex;align-items:center;gap:4px;width:100%;min-width:0;font-size:12px;line-height:16px}
 .g-tiles .o .h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .g-tiles .o .h strong{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -53,7 +52,7 @@
 .g-tiles .nx{font-size:12px;font-weight:700;line-height:14px;text-align:center;padding:2px 3px;border-bottom:4px solid var(--c)}
 
 /* 할 일 */
-.g-tiles .ac{grid-area:ac;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:2px 8px;border-radius:var(--radius-control);background:var(--card);min-width:0}
+.g-tiles .ac{grid-area:ac;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
 .g-tiles .ac p{min-width:0;font-size:14px;line-height:19px}
 .g-tiles .ac p :is(b,span){display:block;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .g-tiles .ac p span{font-size:13px;line-height:17px;color:var(--mut)}
@@ -167,6 +166,4 @@
 
 /* 지금 할 일과 상관없는 곳은 옅게 (tiles.js focus) */
 .g-tiles :is(.o,.lg,.f,.ctr>*){transition:opacity .2s}
-.g-tiles :is(.dz,.f.dz){opacity:.45;filter:saturate(.3)}
-.g-tiles :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-tiles :is(.o,.lg,.f,.ctr>*){transition:none}}
