@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.6.1';
+const VER = '1.7.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -26,6 +26,7 @@ const INFO = {
   tichu: { t: 'light', name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
 };
 const IDS = Object.keys(INFO).filter((k) => k !== 'tichu');
+const opened = () => IDS.filter((k) => S.games && S.games[k]);   // 여는 게임은 서버(OPEN_GAMES)가 정함 — 화면에 따로 적지 않음
 const KIND = [['light', '가볍게'], ['guess', '속이고 맞히기'], ['plan', '느긋하게 전략']];   // INFO 의 t: 로비에서 묶는 갈래
 const LV = ['쉬움', '보통', '어려움'];
 
@@ -113,11 +114,12 @@ function startKakao() {
 function renderLogin(msg, code) {
   lobbyClose(); roomClose(); leaveScreen(); closeSheets(); S.route = { n: 'login' }; head('온라인 보드게임', '', true);
   const link = code === 'nolink', left = code === 'left', retry = code === 'retry';
-  V.innerHTML = '<div class="login"><div class="lics">' + IDS.map((k) => icon(k, 56)).join('') + '</div><h2>잠만보 회원끼리 하는 보드게임</h2><p>티츄처럼 카카오로 로그인하면 바로 들어와요. 기록은 티츄와 합쳐 통합 순위에 올라가요.</p>' +
+  V.innerHTML = '<div class="login"><div class="lics"></div><h2>잠만보 회원끼리 하는 보드게임</h2><p>티츄처럼 카카오로 로그인하면 바로 들어와요. 기록은 티츄와 합쳐 통합 순위에 올라가요.</p>' +
     (msg ? '<p class="note warn" role="alert">' + esc(msg) + '</p>' : '') +
     (link || left ? '<a class="btn pri" href="' + ROOT + '">잠만보로 가기</a>' : retry ? '<button type="button" class="btn pri" id="again">다시 시도</button>' : '<button type="button" class="btn kakao" id="kakao">카카오 로그인</button>') +
     (left ? '' : '<p class="cap">모임 닉네임이 연결된 활동 회원만 들어올 수 있어요.</p>') + '</div>';
   const k = $('#kakao'); if (k) k.onclick = startKakao;
+  fetch(RT + '/ping').then((r) => r.json()).then((j) => { const L = $('.lics'); if (L) L.innerHTML = (j.open || []).filter((x) => IDS.includes(x)).map((x) => icon(x, 56)).join(''); }).catch(() => {});   // 로그인 전에는 여는 게임 그림만 (못 받으면 그림 없이)
   const a = $('#again'); if (a) a.onclick = () => { V.innerHTML = skel(); boot(); };
 }
 /** 서버가 로그인 문제라고 답했을 때 */
@@ -155,8 +157,8 @@ function lobbyOpen() {
   LB = sock('/lobby', (j) => {
     if (j.e) { const e = errOf(j); if (isAuth(e.code)) return authFail(e); lobbyClose(); netBand(true); lbT = setTimeout(lobbyOpen, 5000); if (!S.me) renderLogin(e.message, 'retry'); return; }
     lbFail = 0; netBand(false);
-    if (j.me) { S.me = j.me; noteSync(); } if (j.games) { S.games = j.games; S.tichu = j.tichu; }
-    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
+    if (j.me) { S.me = j.me; noteSync(); } const had = opened().join(); if (j.games) { S.games = j.games; S.tichu = j.tichu; }
+    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (had !== opened().join() && /^(home|rank)$/.test(S.route.n)) return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
   }, () => { LB = null; if (S.route.n === 'login' || S.route.n === 'room') return; lbFail++; netBand(true); if (S.route.n === 'boot' && lbFail >= 3) { renderLogin(NET, 'retry'); netBand(false); return; } lbT = setTimeout(lobbyOpen, Math.min(8000, 700 * lbFail)); });
   LB.onopen = () => LB && LB.send({ fn: 'hello', t: S.token });
 }
@@ -232,8 +234,9 @@ function route() {
 
 /* ---------- 놀기 ---------- */
 function renderHome() {
+  const show = opened().concat('tichu'), kinds = KIND.map(([t, tn]) => [tn, show.filter((k) => INFO[k].t === t)]).filter((x) => x[1].length);
   head('온라인 보드게임', S.me ? S.me.name : '', true);
-  V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2>' + KIND.map(([t, tn]) => { const ks = Object.keys(INFO).filter((k) => INFO[k].t === t); return ks.length ? '<h3 class="gk">' + tn + '</h3><div class="games">' +
+  V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2>' + kinds.map(([tn, ks]) => { return ks.length ? (kinds.length > 1 ? '<h3 class="gk">' + tn + '</h3>' : '') + '<div class="games">' +
     ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (k === 'tichu' ? ROOT + 'tichu/' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명 · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? m.min + '~' + m.max + '명 · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
     '</section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
   $$('[data-fb]', V).forEach((b) => { b.onclick = () => openFeedback(b.dataset.fb); });
@@ -257,7 +260,7 @@ function fbInfo(r) {   // 버그를 찾는 데 필요한 것만
 function openFeedback(kind) {
   const r = S.route.n === 'room' ? S.room : null, info = fbInfo(r); let k = kind, busy = false; if (r) fbD.g = r.gid;
   sheet('의견 보내기', '<form class="fb"><div class="seg" role="group" aria-label="종류">' + Object.keys(FB).map((x) => '<button type="button" data-v="' + x + '">' + FB[x].name + '</button>').join('') + '</div>' +
-    '<label class="sel" id="fbgl">어느 게임인가요?<select class="inp" id="fbg"><option value="">게임과 상관없음</option>' + IDS.concat('tichu').map((x) => '<option value="' + x + '"' + (x === fbD.g ? ' selected' : '') + '>' + gname(x) + '</option>').join('') + '</select></label>' +
+    '<label class="sel" id="fbgl">어느 게임인가요?<select class="inp" id="fbg"><option value="">게임과 상관없음</option>' + [...new Set([fbD.g, ...opened(), 'tichu'])].filter(Boolean).map((x) => '<option value="' + x + '"' + (x === fbD.g ? ' selected' : '') + '>' + gname(x) + '</option>').join('') + '</select></label>' +
     '<div class="fld"><label for="fbt">내용</label><textarea class="inp" id="fbt" maxlength="600" required></textarea></div>' +
     (S.me ? '<label class="chk"><input type="checkbox" id="fbn"' + (fbD.nick ? ' checked' : '') + '> 내 닉네임(' + esc(S.me.name) + ')도 함께 보내기</label>' : '') +
     '<p class="cap"><span id="fbc"></span>운영진에게 전달돼요. 답변은 잠만보 소통의 ‘익명 건의’에 올라오고, 답변이 공개되면 보낸 글도 함께 보여요.</p><p class="err" role="alert"></p><button type="submit" class="btn pri">보내기</button></form>', (el, close) => {
@@ -314,7 +317,7 @@ function readOpt(el) {
 }
 function renderGame(id) {
   const g = INFO[id], m = S.games && S.games[id]; head(g.name, g.like, false);
-  if (!m) { V.innerHTML = S.games ? '<p class="empty">아직 서버에 없는 게임이에요. 잠시 뒤 다시 열어 주세요.</p>' : skel(); return; }
+  if (!m) { V.innerHTML = S.games ? '<div class="wrap"><p class="empty">지금은 열지 않은 게임이에요. <a href="#/">다른 게임 보기</a></p></div>' : skel(); return; }
   const sv = (lsJSON(LS.opt) || {})[id] || {}, o = { cap: sv.cap >= m.min && sv.cap <= m.max ? sv.cap : Math.max(m.min, Math.min(4, m.max)), timer: sv.timer == null ? m.timer : sv.timer, lv: sv.lv == null ? 1 : sv.lv, g: {} };
   m.opts.forEach((x) => { const v = (sv.g || {})[x.k]; o.g[x.k] = x.vals.some((y) => String(y[0]) === String(v)) ? v : x.def; });
   V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(id, 56) + '<div><h2>' + g.name + '</h2><p>' + g.desc + '</p><small>' + m.min + '~' + m.max + '명 · 약 ' + m.minutes + '분 · 시즌 점수 ' + m.weight + '배</small></div></div>' + optForm(id, o) +
@@ -547,12 +550,12 @@ async function renderRank(season, gid) {
   let r; try { r = await api('rank', { season: season || S.rkS || '' }); } catch (e) { const el = $('#rk'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = () => { el.innerHTML = skel(); renderRank(season, gid); }; } return; }
   const el = $('#rk'); if (!el || S.route.n !== 'rank') return; S.rkS = r.season;
   const list = gid === 'all' ? r.all : r.by[gid] || [], me = S.me && S.me.name, score = gid !== 'all' && gid !== 'tichu', mine = list.find((x) => x.name === me);
-  el.innerHTML = '<div class="sels">' + selBox('rg', '게임', [['all', '통합'], ['tichu', '티츄'], ...IDS.map((k) => [k, gname(k)])], gid) + selBox('rs', '시즌', r.seasons.map((s) => [s, seasonName(s)]), r.season) + '</div>' +
+  el.innerHTML = '<div class="sels">' + selBox('rg', '게임', [['all', '통합'], ['tichu', '티츄'], ...opened().map((k) => [k, gname(k)])], gid) + selBox('rs', '시즌', r.seasons.map((s) => [s, seasonName(s)]), r.season) + '</div>' +
     (r.tichuOk ? '' : '<p class="note warn">티츄 기록을 읽지 못해 빼고 계산했어요. 잠시 뒤 다시 열어 주세요.</p>') +
     (mine ? '<p class="myr">내 순위 <b>' + mine.r + '위</b> · ' + num(mine.pts) + '점 · ' + mine.n + '판 ' + mine.w + '승</p>' : list.length ? '<p class="myr">이번 시즌 내 기록이 아직 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>' : '') +
     (list.length ? '<div class="tblw"><table class="tbl"><thead><tr><th class="n">순위</th><th>닉네임</th><th class="n">점수</th><th class="n">판</th><th class="n">승</th>' + (score ? '<th class="n">최고 기록</th>' : '') + '</tr></thead><tbody>' + list.map((x) => '<tr' + (x.name === me ? ' class="me"' : '') + '><td class="n">' + x.r + '</td><td><span class="who">' + av(x.name, 28) + '<span>' + esc(x.name) + (gid === 'all' ? '<small>' + Object.entries(x.g).filter((e) => e[1]).sort((a, b) => b[1] - a[1]).map((e) => esc(gname(e[0])) + ' ' + num(e[1])).join(' · ') + '</small>' : '') + '</span></span></td><td class="n"><b>' + num(x.pts) + '</b></td><td class="n">' + x.n + '</td><td class="n">' + x.w + '</td>' + (score ? '<td class="n">' + (x.best == null ? '없음' : num(x.best)) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<p class="empty">이 시즌에는 아직 기록이 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>') +
     '<details class="more"><summary>점수는 이렇게 계산해요</summary><p>한 판을 끝내면 참가 10점, 나보다 순위가 낮은 사람 1명마다 10점, 비긴 사람 1명마다 5점을 더하고 게임 길이에 맞춘 배수를 곱해요. 도중에 나가면 0점이고, AI는 이겨도 점수에 넣지 않아요.</p><table class="tbl sm"><thead><tr><th>게임</th><th class="n">배수</th><th class="n">4명 중 1등</th></tr></thead><tbody>' +
-    [['tichu', S.tichu, Math.round(S.tichu * 30)], ...IDS.filter((k) => S.games && S.games[k]).map((k) => [k, S.games[k].weight, Math.round(S.games[k].weight * 40)])].map((x) => '<tr><td>' + gname(x[0]) + '</td><td class="n">' + x[1] + '배</td><td class="n">' + x[2] + '점</td></tr>').join('') + '</tbody></table><p>티츄는 두 팀이 겨루므로 이기면 상대 2명을 이긴 것으로 봐요. 티츄 기록은 카드 기록이 남기 시작한 2026년 11월 13일부터, 사람 4명이 시작해 승부가 난 판만 들어가요. 티츄 레이팅과는 따로예요.</p></details>';
+    [['tichu', S.tichu, Math.round(S.tichu * 30)], ...opened().map((k) => [k, S.games[k].weight, Math.round(S.games[k].weight * 40)])].map((x) => '<tr><td>' + gname(x[0]) + '</td><td class="n">' + x[1] + '배</td><td class="n">' + x[2] + '점</td></tr>').join('') + '</tbody></table><p>티츄는 두 팀이 겨루므로 이기면 상대 2명을 이긴 것으로 봐요. 티츄 기록은 카드 기록이 남기 시작한 2026년 11월 13일부터, 사람 4명이 시작해 승부가 난 판만 들어가요. 티츄 레이팅과는 따로예요.</p></details>';
   $('#rg').onchange = (e) => renderRank(r.season, e.target.value); $('#rs').onchange = (e) => renderRank(e.target.value, gid);
 }
 
