@@ -236,8 +236,17 @@ function run(ROOT) {
     if (spot) spot.appendChild(box);
     else if (tiles) view.insertBefore(box, tiles.nextSibling);
     else view.insertBefore(box, view.firstChild);
+    clearTimeout(warmT); warmT = setTimeout(warm, 1500);
   }
 
+  /* 홈에 보이는 게임을 한가할 때 미리 받아 둠 → 누르면 바로 열림 (sw.js 'jmb-warm'). 데이터 절약 · 느린 회선에서는 안 함 */
+  var warmT;
+  function warm() {
+    var sw = navigator.serviceWorker, n = navigator.connection || {}, u = [];
+    if (!sw || n.saveData || /2g/.test(n.effectiveType || '')) return;
+    document.querySelectorAll('#jmbMiniCards a[data-g]').forEach(function (a) { if (!a.target) u.push(a.href); });
+    if (u.length) sw.ready.then(function (g) { g.active.postMessage({ type: 'jmb-warm', urls: u }); }).catch(function () {});
+  }
   /* 꼬맨틀 카드 문구: 오늘 몇 명이 맞혔는지 · 아직 안 푼 사람 (메인 서버 semBrief, 5분 캐시, 실패해도 카드는 그대로) */
   function semCardText(b) {
     var n = b.solvedToday || 0;

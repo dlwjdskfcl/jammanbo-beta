@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var A = window.JMB_ARCADE, ROOT = A.ROOT, FX = window.JMB_FX;
   var PROD = /^\/jammanbo\/$/.test(ROOT);
@@ -49,7 +49,7 @@
     return '<a class="game" href="' + esc(g.href) + '"' + (g.ext ? ' target="_blank" rel="noopener"' : '') + '>' +
       '<span class="ic" style="background:' + (isDark() ? g.bgDark : g.bg) + '">' + (g.icon || g.emoji) + '</span>' +
       '<span class="tx"><b>' + esc(g.name) + (g.ext ? ' <i class="ext">↗</i>' : '') + (isNew ? ' <i class="new">NEW</i>' : '') + (g.dev ? ' <i class="tag">개발자</i>' : '') + '</b><small>' + esc(g.desc) + '</small>' + statLine(g) + '</span>' +
-      (A.BOARDS[g.id] ? '<button type="button" class="rank" data-board="' + g.id + '" aria-label="' + esc(g.name) + ' 랭킹">🏆</button>' : '<span class="go" aria-hidden="true">›</span>') + '</a>';
+      (A.BOARDS[g.id] ? '<button type="button" class="rank" data-board="' + g.id + '" aria-label="' + esc(g.name) + ' 랭킹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H4.5V7A3.5 3.5 0 0 0 8 10.5M16 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8.5 20h7M10 17h4"/></svg></button>' : '<span class="go" aria-hidden="true">›</span>') + '</a>';
   }
 
   function hero(list) {
@@ -109,7 +109,7 @@
     });
     var etc = list.filter(function (g) { return !cats.some(function (c) { return c.id === g.cat; }); });
     if (etc.length) h += '<section><h2>그 밖에</h2><div class="games">' + etc.map(card).join('') + '</div></section>';
-    h += '<p class="ver">오락실 v' + VER + ' · 기록은 이 기기와 모임 랭킹에 저장돼요</p>';
+    h += '<p class="ver">기록은 이 기기와 모임 랭킹에 저장돼요</p>';
     $('view').innerHTML = h;
     var nick = A.nick(), b = $('acct');
     b.textContent = nick || (A.session() ? '닉네임 연결' : '로그인'); b.className = 'acct' + (nick ? ' on' : '');

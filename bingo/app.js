@@ -9,7 +9,7 @@
   var C = window.BingoCore;
   if (!C) return;
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {}, capture: function () { return Promise.reject(new Error('이미지 도구를 불러오지 못했어요')); } };
-  var VER = '1.0.6';
+  var VER = '1.0.7';
   if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -168,7 +168,7 @@
       '<button type="button" class="mode" data-act="go" data-v="topicSetup"><span class="ic">💬</span><span><b>주제 빙고</b><small>보드게임 제목 · 사람 찾기 · 직접 만든 낱말</small></span></button>' +
       '</div>' + statsHtml() +
       (window.JMB_ARCADE ? '<div class="btns"><button type="button" class="btn" id="arcRank">모임 랭킹 <small style="font-weight:500;opacity:.7">어려움 AI 연승 · 빠른 빙고</small></button></div>' : '') +
-      '<p class="hint ct">서버 없이 이 기기에서만 동작해요 · v' + VER + '</p>';
+      '<p class="hint ct">서버 없이 이 기기에서만 동작해요</p>';
   }
 
   /* ================= 모임 빙고: 들어가기 · 방 만들기 ================= */

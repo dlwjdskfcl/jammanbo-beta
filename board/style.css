@@ -98,7 +98,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 
 /* 로그인 */
 .login{max-width:420px;margin:0 auto;padding:48px var(--space-margin);display:grid;gap:16px;text-align:center}
-.lics{display:flex;justify-content:center;gap:8px}
+.lics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .login .btn{min-height:var(--size-cta)}
 
 /* 순위 */

@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.JR_CORE, FX = window.JMB_FX || {}, ARC = window.JMB_ARCADE || null;   // ARC: 모임 랭킹(../arcade.js)
   var TAU = Math.PI * 2, AIR = C.AIR;
@@ -887,7 +887,7 @@
   scanClub();
   $('btnMeet').hidden = !CLUB.meet; $('btnPick').hidden = !CLUB.members.length;
   $('homeRank').hidden = !ARC;
-  $('ver').textContent = '단체 줄넘기 v' + VER + ' · 기록은 이 기기에만 저장돼요';
+  $('ver').textContent = '기록은 이 기기에만 저장돼요';
   readColors(); renderHome(); demoStart();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (DEMO && DEMO.still) demoStart(); });
   requestAnimationFrame(tick);

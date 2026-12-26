@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.4';
+  var VER = '1.0.5';
   if (window.JMB_GVER) JMB_GVER(VER);
   var C = window.ROGUE_CORE, FX = window.JMB_FX || null, ARC = window.JMB_ARCADE || null, CFG = window.JMB_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -182,7 +182,7 @@
     var seen = M.seen.e.length + M.seen.q.length + M.seen.r.length, all = C.ENEMY_IDS.length + C.EQ_IDS.length + Object.keys(C.RELIC).length;
     h += '<div class="two"><button type="button" class="btn" data-a="board" data-m="run">모임 랭킹</button><button type="button" class="btn" data-a="rec">내 기록</button></div>';
     h += '<div class="two"><button type="button" class="btn ghost" data-a="codex">도감 ' + seen + '/' + all + '</button><button type="button" class="btn ghost" data-a="help">하는 법</button></div>';
-    h += '<p class="hint ctr">' + (M.best ? '최고 ' + num(M.best.score) + '점 · ' : '') + M.runs + '판 ' + M.wins + '승 · v' + VER + '</p>';
+    h += '<p class="hint ctr">' + (M.best ? '최고 ' + num(M.best.score) + '점 · ' : '') + M.runs + '판 ' + M.wins + '승</p>';
     return h;
   }
 

@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();

@@ -37,16 +37,16 @@ svg.jmb-av{fill:initial;stroke:none;stroke-width:0;display:block}
 .wrap{padding:6px 14px 16px}
 
 /* 맨 위: 인사 + 도장판 */
-.hero{border-radius:12px;padding:18px 16px 14px;margin-bottom:6px;color:#fff;background:#1e2a5a}
+.hero{border-radius:12px;padding:18px 16px 14px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line)}
 .who{display:flex;align-items:center;gap:12px}
-.who .av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.who .av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface2)}
 .who .av.em{font-size:var(--text-title-lg)}
 .who h1{margin:0;font-size:var(--text-title);line-height:1.25}
-.who p{margin:2px 0 0;font-size:var(--text-caption);opacity:.8}
-.stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
-.stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:var(--text-body);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);filter:grayscale(1);opacity:.55}
-.stamp.on{filter:none;opacity:1;background:#fff;border:1px solid #fff;color:#1e2a5a}
-/* 게임 선 아이콘(games.js) — 카드 안에서는 보조 글자색, 도장(남색 바탕)에서는 글자색을 따라감 */
+.who p{margin:2px 0 0;font-size:var(--text-caption);color:var(--muted)}
+.stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:var(--text-body);background:var(--surface2);color:var(--muted);filter:grayscale(1);opacity:.6}
+.stamp.on{filter:none;opacity:1;background:var(--accent);color:var(--accent-ink)}
+/* 게임 선 아이콘(games.js) — 카드 안에서는 보조 글자색, 도장에서는 글자색을 따라감 */
 .jmb-gi{color:var(--ink2,#4e5968)}
 .stamp .jmb-gi{width:18px;height:18px;color:inherit}
 .stamps .cnt{margin-left:auto;font-size:var(--text-caption);opacity:.9;white-space:nowrap}
@@ -77,7 +77,8 @@ h2 small{font-weight:400;color:var(--muted);font-size:var(--text-caption)}
 .game .new{display:inline-block;font-size:var(--text-tab);font-weight:700;padding:0 6px;border-radius:4px;background:var(--color-danger);color:var(--color-on-danger);vertical-align:2px}
 .game .tag{display:inline-block;font-size:var(--text-caption);font-weight:700;padding:0 6px;border-radius:999px;background:var(--surface2);color:var(--muted);vertical-align:2px}
 .game .go{color:var(--muted);font-size:var(--text-title);flex:none;padding:0 6px}
-.game .rank{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--gold-soft);font-size:var(--text-title)}
+.game .rank{flex:none;width:44px;height:44px;border-radius:var(--radius-control);border:1px solid var(--color-border-strong);background:var(--surface);color:var(--ink);display:grid;place-items:center}
+.game .rank svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .stats{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}
 .st{font-size:var(--text-caption);font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface2);color:var(--ink2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .st.champ{background:var(--gold-soft);color:var(--ink)}

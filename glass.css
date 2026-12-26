@@ -1,10 +1,10 @@
-/* 잠만보 공용 디자인 glass.css v3 (2026-12-23) — 메인 앱(theme.css 앞에 실림)과 미니게임이 함께 쓰는 값과 막대 · 창 · 알림
+/* 잠만보 공용 디자인 glass.css v4 (2026-12-26) — 메인 앱(theme.css 앞에 실림)과 미니게임이 함께 쓰는 값과 막대 · 창 · 알림
  * 기준은 '디자인 규정집 1.3'. 값은 규정집 토큰(tokens.css) 그대로이고, 강조색도 규정집 기본 파랑을 씀 → 색을 바꿀 때는 1번의 --color-primary 묶음만
  *  · 비치는 재질(--color-glass)은 위 막대 · 아래 탭 · 메뉴 · 떠 있는 단추에만: 면 88% + blur(20px) + 내용 쪽 선 1개. 창 · 표 · 입력칸 · 카드는 불투명 (S3 S5 S6)
  *  · 빛 테두리 · 부풀기 · 용수철 · 페이드 그러데이션은 쓰지 않음 (S4 S7)
  *  · 흐림 값은 변수(var)로 넘기지 말고 그대로 적을 것 — 일부 Safari 가 -webkit-backdrop-filter: var() 를 무시함(WebKit 297620)
  *  · 오피스 모드(html.xl)는 규정 예외: 업무 화면처럼 보이는 것이 목적이라 자기 색 · 크기를 그대로 씀
- * 구성: 1 토큰  2 예전 이름  3 탭 줄(.tabs)  4 미니게임 공통  5 미니게임 단추 · 고르기 · 입력칸  6 묻는 창(JMB_ASK) */
+ * 구성: 1 토큰  2 예전 이름  3 탭 줄(.tabs)  4 미니게임 공통  5 미니게임 단추 · 고르기 · 입력칸  6 묻는 창(JMB_ASK)  7 페이지 이동 · 오피스 모양 */
 
 /* 1. 토큰 ------------------------------------------------------------------ */
 :root{
@@ -80,9 +80,19 @@ html[data-game]:where(:not(.xl,[data-game=tichu])){
 html[data-game]:where(:not(.xl)) body{word-break:keep-all;overflow-wrap:break-word;letter-spacing:0}   /* 한글은 낱말 단위로 줄바꿈 (본체와 같음) */
 html[data-game]:where(:not(.xl)) :focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 /* 위 줄: 비치는 막대 + 아래 선 하나. 꼬맨틀 · 꼬들 · 야구는 .bar 를 감싼 .top 이 고정되는 줄, 마이티는 스크롤이 없음 */
-html[data-game]:where(:not(.xl,[data-game=map])) :is(#app>.bar,.screen>.bar,.top:has(>.bar)){background:var(--color-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-bottom:1px solid var(--color-border);box-shadow:none}
+html[data-game]:where(:not(.xl,[data-game=map])) :is(#app>.bar,.screen>.bar,.top:has(>.bar)){--bar-bg:var(--color-glass);--bar-line:var(--color-border);background:none;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:0;border-bottom:1px solid transparent;border-image:linear-gradient(to top,var(--bar-line) 1px,var(--bar-bg) 1px) fill 0/0/0 100vw;box-shadow:none}   /* border-image: 내용 폭이 좁은 게임도 막대는 본체처럼 화면 끝까지 (옆으로 밀림은 생기지 않음) */
 html[data-game]:where(:not(.xl,[data-game=map])) .top>.bar{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
-html[data-game]:where(:not(.xl)) #app>.bar:has(+.tabs){border-bottom-color:transparent}
+html[data-game]:where(:not(.xl)) #app>.bar:has(+.tabs){--bar-line:transparent}
+/* 위 줄의 높이 · 글자: 본체 머리글과 같게 — 높이 56, 제목은 왼쪽. 낮은 가로 화면은 48. 지도(떠 있는 막대) · 티츄 · 보드게임(자기 style.css 에 같은 값)은 제외 */
+@media (max-height:480px){html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar{gap:4px;min-height:48px;padding-top:env(safe-area-inset-top);padding-bottom:0}}
+@media (min-height:481px){
+  html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar{gap:4px;min-height:56px;padding:4px 8px;padding-top:max(4px,env(safe-area-inset-top))}
+}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar .ttl{text-align:left;justify-content:flex-start}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar .ttl :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar .ttl b{font:600 var(--text-label)/1.3 var(--font-sans)}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar .ttl small{font:400 var(--text-caption)/1.3 var(--font-sans);color:var(--color-text-muted)}
+html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu],[data-game=board])) .bar .ibtn:is(.ph,:empty){display:none}   /* 제목을 가운데 두려고 넣었던 빈 칸 */
 /* 위 줄의 단추: 바탕 없는 단추. 올리거나 누르면 바탕색만 바뀜 */
 html[data-game]:where(:not(.xl,[data-game=map])) .bar :is(.ibtn:not(.ph,:empty),.acct){background:none;border:0;border-radius:var(--radius-control);box-shadow:none;color:var(--color-text);min-width:var(--size-control);min-height:var(--size-control);transition:background-color var(--motion-fast) var(--ease-standard)}
 @media (hover:hover){html[data-game]:where(:not(.xl,[data-game=map])) .bar :is(.ibtn:not(.ph,:empty),.acct):hover{background:var(--color-surface-alt)}}
@@ -90,6 +100,7 @@ html[data-game]:where(:not(.xl,[data-game=map])) .bar :is(.ibtn:not(.ph,:empty),
 /* 창: 폰은 화면 아래에 붙는 시트, 넓으면 가운데 (P4 P5) */
 html[data-game]:where(:not(.xl,[data-game=map])) :is(.mbg,.sheet-bg,.mback){background:var(--color-scrim)}
 html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu])) :is(.mbg,.sheet-bg,.mback)>.sheet{border:0;border-radius:var(--radius-sheet);background:var(--color-surface);box-shadow:var(--shadow-3)}
+html[data-game]:where(:not(.xl,[data-game=tichu])) .sheet .x{width:var(--size-control);height:var(--size-control);margin:-8px -8px 0 8px;border:0;border-radius:var(--radius-control);background:var(--color-surface)}   /* 닫기 단추: 어느 게임이든 같은 자리 · 같은 크기 */
 @media (max-width:599.98px){
   html[data-game]:where(:not(.xl,[data-game=map],[data-game=tichu])) :is(.mbg,.sheet-bg,.mback)>.sheet{width:100%;max-width:none;margin:0;max-height:calc(100dvh - 48px - env(safe-area-inset-top));border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
@@ -133,3 +144,21 @@ dialog.jask::backdrop{background:rgba(0,0,0,.5)}
 .jask button.d{background:var(--color-danger);border-color:var(--color-danger);color:var(--color-on-danger)}
 .jask button:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 @media (min-width:600px){dialog.jask{margin:auto;max-width:420px;padding:24px;border-radius:var(--radius-sheet)}.jask button{flex:none}}
+
+/* 7. 페이지 이동 · 오피스 모양 -------------------------------------------------
+ * 본체 ↔ 게임을 오갈 때 흰 화면 대신 앞 화면에서 바로 이어짐 (지원하지 않는 브라우저는 예전 그대로) */
+@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--motion-fast)}
+/* 본체가 오피스 모드(PC 기본)면 게임도 같은 색으로 — data-office 는 adaptive.js 가 붙임: w 워드(짬뽕) · x 엑셀만. 본체처럼 어두운 설정이어도 밝게 */
+html[data-office]{
+  --color-background:#F0F0F0; --color-surface:#FFFFFF; --color-surface-alt:#F3F3F3; --color-border:#D4D4D4; --color-border-strong:#7F7F7F; --color-text:#222222; --color-text-muted:#555555;
+  --color-primary:#2B579A; --color-primary-hover:#1F4478; --color-primary-pressed:#193862; --color-on-primary:#FFFFFF; --color-primary-text:#2B579A; --color-primary-soft:#DCE6F4;
+  --color-danger:#B91B25; --color-danger-hover:#A2111D; --color-danger-pressed:#8A0E18; --color-on-danger:#FFFFFF; --color-danger-text:#AC1922; --color-danger-soft:#FDE9E7;
+  --color-warning-text:#805002; --color-warning-soft:#FDEFD2; --color-success-text:#016732; --color-success-soft:#E0F5E5;
+  --shadow-2:0 4px 16px rgba(16,24,40,.14); --shadow-3:0 16px 48px rgba(16,24,40,.24); color-scheme:light;
+  --font-sans:"Malgun Gothic","맑은 고딕","Segoe UI",sans-serif; --radius-control:2px; --radius-card:2px; --radius-sheet:2px;
+}
+html[data-office=x]{--color-primary:#217346; --color-primary-hover:#1A5C38; --color-primary-pressed:#144A2D; --color-primary-text:#217346; --color-primary-soft:#E2EFDA}
+html[data-office]:not(.xl) :is(#app>.bar,.screen>.bar,.top:has(>.bar)){--bar-bg:var(--color-primary);--bar-line:var(--color-primary);color:#fff}
+html[data-office]:not(.xl) .bar :is(.ttl,.ttl b,.ttl small,.ibtn:not(.ph,:empty),.acct){color:#fff}
+html[data-office]:not(.xl) .bar :is(.ibtn:not(.ph,:empty),.acct):is(:hover,:active){background:var(--color-primary-pressed)}

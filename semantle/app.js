@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.37.4';
+  var VER = '1.38.0';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -44,13 +44,18 @@
     { id: 'n50', e: '🎖️', n: '단골', d: '정답 50번' },
     { id: 'sharp', e: '🧠', n: '감 좋은 사람', d: '평균 25번 안 (10번 이상)' }
   ];
+  /** 엑셀 모드 처음 값: 이 기기에서 고른 적이 있으면 그대로, 없으면 본체와 같게 (폰 = 기본 모양 · PC = 본체 오피스 모드가 켜져 있으면 엑셀) */
+  function xlFirst() {
+    var v = lsGet(LS.xl), o = lsGet('jmb_xl');
+    return v !== null ? v !== '0' : o !== 'off' && o !== '0' && !!window.matchMedia && matchMedia('(min-width:900px) and (pointer:fine)').matches;
+  }
   var S = { view: 'play', vocab: null, idx: null, sims: null, ans: -1, rankOf: null, top: null, srv: null, L: null, rank: null, rkTab: lsGet(LS.tab) || 'today',
             nick: '', hist: null, histAt: 0, startP: null, busy: false, fb: null, lastW: '', t0: 0, scale: null,
             // sort: 기본은 유사도 순 (입력 순서를 직접 고른 사람만 입력 순서)
             sort: lsGet(LS.sort) === 'order' ? 'order' : 'sim', scrollNew: false, scrollRes: false, sharing: false, focused: false,
             // (1.7.0) 연습 탭: 오늘 판과 연습 판의 문제 · 추측 상태를 갈아끼움 (ctx = 지금 S 에 들어 있는 쪽, hold = 안 쓰는 쪽 보관)
             ctx: 'td', hold: { td: null, pz: null }, pDone: [], pK: null,
-            xl: lsGet(LS.xl) !== '0', sel: null, xAddr: '', queue: [], loading: false, optimistic: false };
+            xl: xlFirst(), sel: null, xAddr: '', queue: [], loading: false, optimistic: false };
   S.kSub = { prac: 'sem', hist: 'sem' };   // (1.16.0) 연습 · 내 기록 탭 안에서 보는 게임: 'sem' 꼬맨틀 · 'kodle' 꼬들 · (1.36.0) 'bb' 숫자야구  // (1.8.0) 엑셀 모드 — 기본 켜짐, 헤더 버튼(xlBtn)으로 끔 (기기에 저장)
   var CTX_KEYS = ['srv', 'L', 'sims', 'ans', 'rankOf', 'top', 'scale', 'lastW', 'fb'];
   function snap() { var o = {}; CTX_KEYS.forEach(function (k) { o[k] = S[k]; }); return o; }

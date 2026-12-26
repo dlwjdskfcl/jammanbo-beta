@@ -133,7 +133,7 @@ svg.jmb-av{width:auto;height:auto;stroke:none;flex:none;border-radius:50%}
 /* 창 */
 .mbg{position:fixed;inset:0;z-index:30;background:rgba(10,14,22,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s both}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(24px);opacity:0}}
-.sheet{width:100%;max-width:520px;max-height:88vh;height:88dvh;max-height:88dvh;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--shadow-lg);padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .2s both}
+.sheet{width:100%;max-width:520px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--shadow-lg);padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .2s both}
 @media (min-width:600px){.mbg{align-items:center}.sheet{border-radius:16px}}
 .sheet h2{margin:0 0 8px;font-size:var(--text-body)}
 .mem{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 8px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;font-weight:700}

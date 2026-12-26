@@ -8,7 +8,7 @@
   var DATA = window.JMB_PARTY_DATA;
   if (!DATA) return;
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
-  var VER = '1.0.4';
+  var VER = '1.0.5';
   if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -251,7 +251,7 @@
       '<div class="games">' + GAMES.map(function (g) {
         return '<button type="button" class="game g-' + g.id + '" data-act="go" data-v="' + g.id + '"><span class="ic">' + g.icon + '</span><span class="tx"><b>' + g.name + '</b><small>' + g.desc + '</small></span><em>' + g.meta + '</em></button>';
       }).join('') + '</div>' +
-      '<p class="ver">파티 게임 v' + VER + ' · 낱말 ' + TOPICS.reduce(function (a, t) { return a + t.words.length; }, 0) + '개 · 금지어 카드 ' + DATA.taboo.length + '장 · 질문 ' + (DATA.balance.length + DATA.ice.length) + '개</p>';
+      '<p class="ver">낱말 ' + TOPICS.reduce(function (a, t) { return a + t.words.length; }, 0) + '개 · 금지어 카드 ' + DATA.taboo.length + '장 · 질문 ' + (DATA.balance.length + DATA.ice.length) + '개</p>';
   }
   function vRoster() {
     var n = ROSTER.length;

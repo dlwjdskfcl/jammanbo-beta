@@ -11,9 +11,25 @@
   function set() {
     h.setAttribute('data-pointer', mq('(pointer: coarse)') ? 'coarse' : 'fine');
     h.setAttribute('data-orient', window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+    // 본체의 오피스 모드(PC 에서 기본 켜짐, jmb_xl)를 게임도 따라감 — 모양은 glass.css 7번. 티츄(카드 테이블) · 꼬맨틀(자기 엑셀 모드) · 지도는 제외
+    var o = 'mix'; try { o = localStorage.getItem('jmb_xl') || 'mix'; } catch (e) {}
+    if (m && !/^(tichu|semantle|map)$/.test(m[1]) && o !== 'off' && o !== '0' && mq('(min-width:900px) and (pointer:fine)')) h.setAttribute('data-office', o === 'xl' ? 'x' : 'w'); else h.removeAttribute('data-office');
     h.setAttribute('data-standalone', (mq('(display-mode: standalone)') || navigator.standalone) ? '1' : '0');
   }
+  /* 오피스 모양은 어두운 설정에서도 밝은 화면(본체와 같게) → 각 게임 style.css 의 '어두운 설정' 색을 잠시 끔. 끄지 않으면 밝은 바탕에 어두운 판 · 안 보이는 글자가 섞임 */
+  function noDark() {
+    var on = h.hasAttribute('data-office');
+    [].forEach.call(document.styleSheets, function (s) {
+      var rs; try { rs = s.cssRules; } catch (e) { return; }
+      [].forEach.call(rs || [], function (r) {
+        if (!r.media) return;
+        if (on && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) { r.jmbM = r.media.mediaText; r.media.mediaText = 'not all'; }
+        else if (!on && r.jmbM) { r.media.mediaText = r.jmbM; r.jmbM = ''; }
+      });
+    });
+  }
   set();
+  if (mq('(prefers-color-scheme: dark)')) { noDark(); document.addEventListener('DOMContentLoaded', noDark); window.addEventListener('resize', noDark); }
   window.addEventListener('resize', set);
   window.addEventListener('orientationchange', set);
   /* 맨 아래 '화면 vX.Y.Z' — 각 페이지가 자기 VER 한 곳의 값을 넘김. 이미 #gver 가 있으면(마피아 · 티츄) 글자만 채움.

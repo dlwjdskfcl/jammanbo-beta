@@ -1,4 +1,6 @@
-/* 잠만보 서비스 워커 v3.9 — 재방문을 빠르게 (안전하게)
+/* 잠만보 서비스 워커 v3.11 — 재방문을 빠르게 (안전하게)
+ * - v3.11: 미니게임도 빠르게 — 게임 페이지는 10분 안에 받은 것이면 바로, 아니면 새로(2.5초 넘게 걸리거나 끊기면 저장본).
+ *          ?v= 가 붙은 게임 파일은 저장본을 바로 쓰고 10분이 지났으면 뒤에서 확인. 홈이 보내는 'jmb-warm' 으로 보이는 게임을 미리 받음(extras.js)
  * - v3.10: 온라인 보드게임(board/) 추가 → SKIP_DIRS
  * - v3.9: 숫자야구(baseball/) 추가 → SKIP_DIRS
  * - v3.8: 벨라리아 아이소(iso/, 테스트 전용 프로토타입) 추가 → SKIP_DIRS
@@ -26,15 +28,57 @@
  * - Apps Script·카카오(다른 출처)와 로그인 복귀(?code=…)·초기화(?reset)는 건드리지 않음
  */
 var SCOPE = new URL(self.registration.scope).pathname;   // '/jammanbo/' 또는 '/jammanbo-beta/'
-var CACHE = 'jmb-static-v3.10:' + SCOPE;
+var CACHE = 'jmb-static-v3.11:' + SCOPE;
 // 미니게임 등 따로 동작하는 하위 폴더 (앱 첫 화면으로 바꿔치기하지 않음). 새 게임을 만들면 여기에 '폴더이름/' 추가
 var SKIP_DIRS = ['quiz/', 'tichu/', 'roulette/', 'map/', 'timer/', 'sound/', 'escape/', 'aging/', 'semantle/', 'kodle/', 'arcade/', 'mighty/', 'bingo/', 'jumprope/', 'rogue/', 'party/', 'toolbox/', 'stack/', 'mafia/', 'forest/', 'dex/', 'classic/', 'iso/', 'baseball/', 'board/'];
+var SCOPE_URL = self.registration.scope;
+function inGame(path) { var rel = path.indexOf(SCOPE) === 0 ? path.slice(SCOPE.length) : ''; return SKIP_DIRS.some(function (d) { return rel.indexOf(d) === 0; }); }
 // 이 범위의 옛 캐시인지: 'jmb-static-…:범위' 형식이거나, 범위 표시가 없던 예전 이름(운영에서만 쓰던 것)
 function isMineOld(k) {
   if (k === CACHE || k.indexOf('jmb-static-') !== 0) return false;
   var i = k.indexOf(':');
   return i < 0 ? SCOPE === '/jammanbo/' : k.slice(i + 1) === SCOPE;
 }
+var FRESH = 10 * 60e3;   // GitHub 이 브라우저에 주는 저장 시간(max-age=600)과 같게 → 예전보다 오래된 화면을 보여 주지는 않음
+function fresh(r) { return Date.now() - Date.parse(r.headers.get('date') || 0) < FRESH; }
+function good(r) { return r && r.ok && r.type === 'basic' && !r.redirected; }
+function gamePage(req, url) {
+  var key = url.origin + url.pathname;
+  return caches.open(CACHE).then(function (c) {
+    return c.match(key).then(function (hit) {
+      if (hit && fresh(hit) && req.cache !== 'no-cache' && req.cache !== 'reload') return hit;   // 새로고침(F5)은 늘 서버에서
+      var net = fetch(req).then(function (r) { if (good(r)) c.put(key, r.clone()); return r; });
+      if (!hit) return net;
+      return Promise.race([net.catch(function () { return hit; }), new Promise(function (ok) { setTimeout(function () { ok(hit); }, 2500); })]);
+    });
+  });
+}
+function gameFile(url) {   // 버전이 붙은 파일: 같은 이름의 다른 버전은 지움
+  return caches.open(CACHE).then(function (c) {
+    function get(mode) { return fetch(url.href, mode ? { cache: mode } : {}).then(function (r) { if (good(r)) c.put(url.href, r.clone()); return r; }); }
+    return c.match(url.href).then(function (hit) {
+      if (hit) { if (!fresh(hit)) get('no-cache').catch(function () {}); return hit; }
+      return get().then(function (r) {
+        if (good(r)) c.keys().then(function (ks) { ks.forEach(function (k) { var u = new URL(k.url); if (u.pathname === url.pathname && u.search && u.search !== url.search) c.delete(k); }); });
+        return r;
+      });
+    });
+  });
+}
+self.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'jmb-warm' || !Array.isArray(e.data.urls)) return;
+  e.waitUntil(e.data.urls.slice(0, 12).reduce(function (p, u) {   // 한 게임씩 차례로 (다른 요청을 밀어내지 않게)
+    return p.then(function () {
+      var url = new URL(u, SCOPE_URL);
+      if (url.origin !== self.location.origin || !inGame(url.pathname)) return;
+      return gamePage(new Request(url.origin + url.pathname), url).then(function (r) { return r.clone().text(); }).then(function (t) {
+        var re = /(?:href|src)="([^"]+\.(?:css|js)\?v=[^"]+)"/g, m, all = [];
+        while ((m = re.exec(t))) { var f = new URL(m[1], url.origin + url.pathname); if (f.origin === self.location.origin) all.push(gameFile(f)); }
+        return Promise.all(all);
+      });
+    }).catch(function () {});
+  }, Promise.resolve()));
+});
 function sigOf(r) { return (r.headers.get('etag') || r.headers.get('last-modified') || ''); }
 function tellClients() {
   self.clients.matchAll({ type: 'window' }).then(function (cs) { cs.forEach(function (c) { try { c.postMessage({ type: 'jmb-static-updated' }); } catch (e) {} }); });
@@ -58,9 +102,14 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;                    // Apps Script · 카카오는 그대로 통과
+  if (inGame(url.pathname)) {   // 미니게임 폴더: 앱 첫 화면으로 바꿔치기하지 않음
+    if (req.mode === 'navigate') { if (!url.search || url.search === '?reset') e.respondWith(gamePage(req, url)); }   // 다른 값이 붙은 주소(?x=1 로 새로 보기 · 로그인 복귀)는 그대로 통과
+    else if (/[?&]v=/.test(url.search) && /\.(js|css|txt|json|png|webp|svg)$/.test(url.pathname) && !req.headers.has('range')) e.respondWith(gameFile(url));
+    return;
+  }
   if (/[?&](code|error|state|reset)=?/.test(url.search)) return;      // 카카오 로그인 복귀 · 초기화는 캐시 안 씀
   var rel = url.pathname.indexOf(SCOPE) === 0 ? url.pathname.slice(SCOPE.length) : '';
-  if (SKIP_DIRS.some(function (d) { return rel.indexOf(d) === 0; }) || rel === 'stack') return;   // 미니게임: 따로 동작 ('stack' = 끝 / 없이 연 시험 페이지)
+  if (rel === 'stack') return;   // 미니게임: 따로 동작 ('stack' = 끝 / 없이 연 시험 페이지)
 
   var nav = req.mode === 'navigate';
   // 화면 이동(주소창 입력·새로고침)은 어느 탭 주소든 앱 첫 화면 하나(./)로 처리 — 탭은 router.js 가 주소를 보고 엶
