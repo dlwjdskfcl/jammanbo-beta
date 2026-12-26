@@ -3,11 +3,11 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.5.0';
+const VER = '1.6.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
-const LS = { auth: 'jmb_kakao_v2' + SFX, state: 'jmb_kakao_state' + SFX, test: 'jmb_board_test', opt: 'jmb_board_opt', mute: 'jmb_board_mute', still: 'jmb_board_still', seen: 'jmb_board_rules' };
+const LS = { auth: 'jmb_kakao_v2' + SFX, state: 'jmb_kakao_state' + SFX, test: 'jmb_board_test', opt: 'jmb_board_opt', mute: 'jmb_board_mute', still: 'jmb_board_still', seen: 'jmb_board_rules', note: 'jmb_board_note' + SFX };
 const FX = window.JMB_FX || {}, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* 게임 소개 (인원 · 시간 · 고를 것은 서버가 알려 줌) */
@@ -155,7 +155,7 @@ function lobbyOpen() {
   LB = sock('/lobby', (j) => {
     if (j.e) { const e = errOf(j); if (isAuth(e.code)) return authFail(e); lobbyClose(); netBand(true); lbT = setTimeout(lobbyOpen, 5000); if (!S.me) renderLogin(e.message, 'retry'); return; }
     lbFail = 0; netBand(false);
-    if (j.me) S.me = j.me; if (j.games) { S.games = j.games; S.tichu = j.tichu; }
+    if (j.me) { S.me = j.me; noteSync(); } if (j.games) { S.games = j.games; S.tichu = j.tichu; }
     if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
   }, () => { LB = null; if (S.route.n === 'login' || S.route.n === 'room') return; lbFail++; netBand(true); if (S.route.n === 'boot' && lbFail >= 3) { renderLogin(NET, 'retry'); netBand(false); return; } lbT = setTimeout(lobbyOpen, Math.min(8000, 700 * lbFail)); });
   LB.onopen = () => LB && LB.send({ fn: 'hello', t: S.token });
@@ -174,7 +174,7 @@ function roomOpen(id, hello) {
     if (j.ok) w.ok(j.r); else w.bad(errOf(j));
   }, () => { if (RM !== c) return; RM = null; wait.forEach((w) => { clearTimeout(w.tm); w.bad(errOf(null)); }); wait.clear(); if (S.roomId === id && S.route.n === 'room') { rmFail++; netBand(true); rmT = setTimeout(() => join(id), Math.min(5000, 600 * rmFail)); } });
   c.ready = new Promise((ok) => { c.onopen = ok; });
-  return raw('hello', hello, S.token);
+  c.away = noted() ? away() : 0; return raw('hello', noted() ? { ...hello, p: 1, h: c.away } : hello, S.token);
 }
 function raw(fn, a, t) {
   const c = RM; if (!c) return Promise.reject(errOf(null));
@@ -369,12 +369,12 @@ function applyRoom(r) {
   const was = S.room; S.room = r; netBand(false);
   head(r.name, gname(r.gid) + (r.watch.length ? ' · 구경 ' + r.watch.length + '명' : ''), false);
   if (r.status === 'wait') { leaveScreen(); shown = ''; paintWait(r); } else paintPlay(r);
-  awakeRoom(); chatTick(r, was); if (chatOpen) chatOpen();
+  awakeRoom(); see(); chatTick(r, was); if (chatOpen) chatOpen();
   if (r.status === 'end' && shown !== r.matchId) { shown = r.matchId; setTimeout(() => { if (S.room && S.room.matchId === r.matchId) showResult(true); }, REDUCED ? 0 : 900); } else if (resultPaint) resultPaint();
 }
 /* ---------- 기다리는 방 ---------- */
 function paintWait(r) {
-  const n = r.seats.filter(Boolean).length, m = (S.games && S.games[r.gid]) || null, min = m ? m.min : 2, sig = JSON.stringify([r.seats, r.opt, r.host, r.me, r.name, r.watch]);
+  const n = r.seats.filter(Boolean).length, m = (S.games && S.games[r.gid]) || null, min = m ? m.min : 2, sig = JSON.stringify([r.seats, r.opt, r.host, r.me, r.name, r.watch, noted()]);
   if (V.dataset.w === r.id + sig && $('.seats', V)) return; V.dataset.w = r.id + sig;
   const f = document.activeElement, fk = f && f !== V && V.contains(f) ? (f.id ? '#' + f.id : ['sit', 'bot', 'kick'].filter((k) => f.dataset[k] !== undefined).map((k) => '[data-' + k + '="' + f.dataset[k] + '"]').join('')) : null;
   const o = r.opt, optTx = [...(m ? m.opts.map((x) => x.name + ' ' + ((x.vals.find((y) => String(y[0]) === String(o.g[x.k])) || [])[1] || '')) : []), '차례 ' + secs(o.timer), 'AI ' + LV[o.lv], ...(o.lock ? ['비밀번호 있음'] : []), ...(o.hide ? ['목록에 숨김'] : [])];
@@ -382,14 +382,14 @@ function paintWait(r) {
     r.seats.map((s, i) => '<li class="' + (s ? '' : 'none') + (i === r.me ? ' me' : '') + '">' + (s ? av(s.name, 32) + '<span class="nm">' + esc(s.name) + '<small>' + (s.host ? '방장' : s.bot ? 'AI ' + LV[o.lv] : s.on ? '준비됨' : '연결 끊김') + '</small></span>' + (r.host && i !== r.me ? '<button type="button" class="btn sm" data-kick="' + i + '" aria-label="' + esc(s.name) + (s.bot ? ' 빼기' : ' 내보내기') + '">' + (s.bot ? '빼기' : '내보내기') + '</button>' : '')
       : '<span class="nm">빈자리</span>' + (r.me < 0 ? '<button type="button" class="btn sm" data-sit="' + i + '">앉기</button>' : r.host ? '<button type="button" class="btn sm" data-bot="' + i + '">AI 넣기</button>' : '')) + '</li>').join('') + '</ul>' +
     (r.watch.length ? '<p class="cap">구경: ' + r.watch.map(esc).join(', ') + '</p>' : '') +
-    '<div class="acts"><button type="button" class="btn" id="inv">초대 링크 보내기</button>' + (r.host ? '<button type="button" class="btn" id="opt">방 설정</button>' : '') + '</div>' +
+    '<div class="acts"><button type="button" class="btn" id="inv">초대 링크 보내기</button>' + (r.host ? '<button type="button" class="btn" id="opt">방 설정</button>' : '') + '</div>' + (r.me >= 0 ? noteLine() : '') +
     '<div class="acts cta">' + (r.host ? '<button type="button" class="btn pri" id="start"' + (n < min ? ' disabled' : '') + '>게임 시작</button>' : r.me < 0 && n < r.seats.length ? '<button type="button" class="btn pri" data-sit="">자리에 앉기</button>' : '') + '</div>' +
     '<p class="cap">' + (r.host ? (n < min ? '최소 ' + min + '명이 있어야 시작할 수 있어요. 빈자리에 AI를 넣어도 돼요.' : '앉는 순서는 시작할 때 무작위로 섞어요.') : r.me < 0 ? '구경하는 중이에요.' : esc(r.hostName) + '님이 시작하기를 기다리고 있어요.') + '</p></section><section class="card rules" id="rules"><h2>규칙</h2></section></div>';
   if (fk !== null) ((fk && $(fk, V)) || $('#seath')).focus({ preventScroll: true });   // 다시 그려도 누르던 자리를 잃지 않게 (키보드 · 화면 읽어주기)
   $$('[data-kick]').forEach((b) => { b.onclick = () => { const i = +b.dataset.kick, s = r.seats[i]; if (s.bot) go('kick', { seat: i }); else ask(s.name + '님을 내보낼까요?\n' + (s.on ? '이 방에는 다시 들어올 수 없어요' : '연결이 끊긴 상태예요. 돌아오면 다시 앉을 수 있어요'), '내보내기', () => go('kick', { seat: i, n: s.name }), true); }; });
   $$('[data-bot]').forEach((b) => { b.onclick = () => go('bot', { seat: +b.dataset.bot }); });
   $$('[data-sit]').forEach((b) => { b.onclick = () => go('join', b.dataset.sit === '' ? {} : { seat: +b.dataset.sit }); });
-  $('#inv').onclick = invite;
+  $('#inv').onclick = invite; const nb = $('#note'); if (nb) nb.onclick = noteToggle;
   const op = $('#opt'); if (op) op.onclick = () => sheet('방 설정', optForm(r.gid, r.opt, r) + '<div class="acts cta"><button type="button" class="btn pri" id="osave">저장</button></div>', (el, close) => { bindOpt(el); $('#osave', el).onclick = () => { const a = readOpt(el); if (a) call('opt', a).then(() => { close(); toast('방 설정을 바꿨어요'); }, () => {}); }; });
   const st = $('#start'); if (st) st.onclick = () => { st.disabled = true; call('start').catch(() => { st.disabled = false; }); };
   loadMod(r.gid).then((M) => { const x = $('#rules'); if (x) x.innerHTML = '<h2>규칙</h2>' + M.rules(); }, () => {});
@@ -480,15 +480,59 @@ function openChat() {
     $('#cf', el).onsubmit = (e) => { e.preventDefault(); const m = i.value.trim(); if (!m) return; i.value = ''; call('chat', { m }).catch(() => { if (!i.value) i.value = m; }); };
   }, () => { chatOpen = null; });
 }
+/* ---------- 내 차례 알림 (웹 푸시: 다른 앱을 보거나 화면을 닫아도 서버가 보냄) ---------- */
+const canNote = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const noted = () => canNote && lsGet(LS.note) === '1' && Notification.permission === 'granted';
+const away = () => (document.hidden || !document.hasFocus() ? 1 : 0);
+/** 못 켜는 까닭 (켤 수 있으면 빈 글) */
+function noteWhy() {
+  if (canNote) return Notification.permission === 'denied' ? '알림이 막혀 있어요. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요' : '';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  return ios ? '아이폰은 잠만보를 홈 화면에 추가하고, 거기서 열면 켤 수 있어요' : '이 브라우저에서는 알림을 쓸 수 없어요. 크롬 · 엣지 · 삼성 인터넷에서 열어 주세요';
+}
+const noteLine = () => { const why = noted() ? '' : noteWhy(); return why || noted() ? '<p class="cap">' + (why || '내 차례 알림이 켜져 있어요. 메뉴에서 끌 수 있어요.') + '</p>' : '<div class="acts"><button type="button" class="btn" id="note">내 차례 알림 켜기</button></div><p class="cap">다른 앱을 보고 있어도 내 차례가 오면 알려 줘요.</p>'; };
+/** 지금 화면을 보고 있는지 서버에 알림 (알림을 켠 기기만). 돌아오면 떠 있던 알림을 지움 */
+function see(p) {
+  const c = RM, h = away(); if (!c || !S.room || c.ws.readyState !== 1 || (p === undefined && (!noted() || h === c.away))) return;
+  c.away = h; c.send({ id: ++seq, fn: 'see', a: { h, p } });
+  if (!h && canNote) navigator.serviceWorker.getRegistration().then((g) => g && g.getNotifications({ tag: 'board-' + S.roomId })).then((l) => l && l.forEach((n) => n.close())).catch(() => {});
+}
+const noteReg = async () => { const g = await navigator.serviceWorker.register('sw.js'), w = g.active || g.waiting || g.installing; if (w.state !== 'activated') await new Promise((ok) => w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') ok(); })); return g; };
+async function noteOn() {
+  const [g, { key }] = await Promise.all([noteReg(), api('push')]), want = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0));
+  let sub = await g.pushManager.getSubscription(); const has = sub && sub.options && sub.options.applicationServerKey;
+  if (has && String(new Uint8Array(has)) !== String(want)) { await sub.unsubscribe(); sub = null; }   // 서버 열쇠가 바뀜
+  sub = sub || await g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+  await api('push', { sub: sub.toJSON() }); lsSet(LS.note, '1');
+}
+/** 켜 둔 기기는 열 때마다 한 번 받는 주소를 다시 맞춤 (브라우저가 바꾸기도 함) */
+let synced = false;
+function noteSync() { if (synced || !canNote || lsGet(LS.note) !== '1') return; synced = true; if (Notification.permission !== 'granted') return lsSet(LS.note, null); noteOn().catch((e) => { synced = false; console.warn('알림 등록', e.message); }); }
+let noteBusy = false;
+async function noteToggle() {
+  if (noteBusy) return; const why = noted() ? '' : noteWhy(); if (why) return toast(why, true);
+  noteBusy = true;
+  try {
+    if (noted()) {
+      lsSet(LS.note, null); see(0); const g = await navigator.serviceWorker.getRegistration(), sub = g && g.pushManager && await g.pushManager.getSubscription();
+      if (sub) { api('push', { off: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }   // 서버에 못 알려도 이 기기에는 더 오지 않음
+      toast('내 차례 알림을 껐어요');
+    } else {
+      if (await Notification.requestPermission() !== 'granted') return toast(noteWhy() || '알림을 허용해야 켤 수 있어요', true);
+      await noteOn(); see(1); toast('내 차례 알림을 켰어요');
+    }
+  } catch (e) { if (!isAuth(e.code)) toast(e.code !== undefined ? e.message : '알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요', true); } finally { noteBusy = false; if (S.room) applyRoom(S.room); }
+}
+if (canNote) navigator.serviceWorker.addEventListener('message', (e) => { const id = e.data && e.data.room; if (id && id !== S.roomId && S.route.n !== 'login') location.hash = '#/room/' + id; });   // 알림을 누름
 function openMenu() {
   const r = S.room; if (!r) return;
   const alone = r.solo || r.seats.filter((s) => s && !s.bot).length < 2;   // 혼자면 그만둘 때 방이 닫히고 기록이 안 남음
   const it = (id, t, c) => '<button type="button" class="mi" id="' + id + '">' + t + (c ? '<small>' + c + '</small>' : '') + '</button>';
-  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m8', '의견 보내기', '버그 제보 · 개선 제안 · 게임 추가 요청') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m9', '카드 효과 ' + (S.still || REDUCED ? '켜기' : '끄기'), REDUCED ? '기기 설정에서 움직임 줄이기를 켜 두어 꺼져 있어요' : '') + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
+  sheet('메뉴', '<div class="menu">' + it('m1', '규칙 보기') + it('m8', '의견 보내기', '버그 제보 · 개선 제안 · 게임 추가 요청') + it('m2', '소리 ' + (S.mute ? '켜기' : '끄기')) + it('m3', '진동 ' + (FX.hapticOn && FX.hapticOn() ? '끄기' : '켜기')) + it('m9', '카드 효과 ' + (S.still || REDUCED ? '켜기' : '끄기'), REDUCED ? '기기 설정에서 움직임 줄이기를 켜 두어 꺼져 있어요' : '') + it('m10', '내 차례 알림 ' + (noted() ? '끄기' : '켜기'), noted() ? '' : noteWhy() || '다른 앱을 보고 있어도 알려 줘요') + it('m4', '초대 링크 보내기', r.status === 'play' ? '들어온 사람은 구경할 수 있어요' : '') +
     it('m5', '로비로', r.status === 'play' && r.me >= 0 ? '자리는 그대로 두고, 차례 시간이 끝나면 자동으로 진행해요' : '') + (r.status === 'play' && r.me >= 0 ? it('m6', '게임 그만두기', alone ? '' : 'AI가 자리를 이어받고, 이 판은 0점으로 남아요') : '') + (r.admin && !r.solo ? it('m7', '방 닫기 (운영진)') : '') + '</div><p class="cap mver">잠만보 · 화면 v' + VER + '</p>', (el, close) => {
     const on = (id, f) => { const b = $('#' + id, el); if (b) b.onclick = () => { close(); f(); }; };
     on('m1', showRules); on('m8', () => openFeedback('bug')); on('m2', () => { S.mute = !S.mute; lsSet(LS.mute, S.mute ? '1' : null); toast(S.mute ? '소리를 껐어요' : '소리를 켰어요'); sfx('chip'); });
-    on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m9', () => { if (REDUCED) return toast('기기의 움직임 줄이기 설정을 끄고 다시 열면 보여요'); S.still = !S.still; lsSet(LS.still, S.still ? '1' : null); toast(S.still ? '카드 효과를 껐어요' : '카드 효과를 켰어요'); }); on('m5', () => { location.hash = '#/'; });
+    on('m3', () => { const v = !FX.hapticOn(); FX.setHaptic(v); toast(v ? '진동을 켰어요' : '진동을 껐어요'); haptic('tap'); }); on('m4', invite); on('m10', noteToggle); on('m9', () => { if (REDUCED) return toast('기기의 움직임 줄이기 설정을 끄고 다시 열면 보여요'); S.still = !S.still; lsSet(LS.still, S.still ? '1' : null); toast(S.still ? '카드 효과를 껐어요' : '카드 효과를 켰어요'); }); on('m5', () => { location.hash = '#/'; });
     on('m6', () => ask(alone ? '게임을 그만둘까요?\n지금까지 한 내용은 남지 않아요' : '게임을 그만둘까요?\nAI가 자리를 이어받고, 이 판은 0점으로 기록돼요', '그만두기', () => call('leave').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));
     on('m7', () => ask('이 방을 닫을까요?\n진행 중인 판은 기록되지 않고 모두 나가게 돼요', '방 닫기', () => call('close').then(() => { leaving = true; location.hash = '#/'; }, () => {}), true));
   });
@@ -542,7 +586,8 @@ addEventListener('hashchange', () => {
 });
 /* 초대 링크로 바로 들어온 방: 뒤로가기가 사이트 밖으로 나가지 않게 앞에 놀기 화면을 끼워 둠 (브라우저는 한 번 누른 뒤에 넣은 것만 인정) */
 if (/^#\/room\//.test(location.hash)) addEventListener('click', () => { const h = location.hash; if (/^#\/room\//.test(h)) { history.replaceState(null, '', '#/'); history.pushState(null, '', h); } }, { capture: true, once: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; awakeRoom(); if (RM) RM.check(); if (LB) LB.check(); });
+for (const e of ['focus', 'blur']) addEventListener(e, () => see());
+document.addEventListener('visibilitychange', () => { see(); if (document.hidden) return; awakeRoom(); if (RM) RM.check(); if (LB) LB.check(); });
 addEventListener('online', () => { if (RM) RM.check(); if (LB) LB.check(); });
 function boot() {
   if (location.search) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
