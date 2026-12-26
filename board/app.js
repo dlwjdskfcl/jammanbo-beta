@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.7.0';
+const VER = '1.7.1';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -12,17 +12,17 @@ const FX = window.JMB_FX || {}, REDUCED = matchMedia('(prefers-reduced-motion: r
 
 /* 게임 소개 (인원 · 시간 · 고를 것은 서버가 알려 줌) */
 const INFO = {
-  skull: { t: 'light', name: '해골 해적단', like: '스컬킹 규칙', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
-  rail: { t: 'plan', name: '기차여행', like: '티켓 투 라이드 규칙', desc: '기차 카드를 모아 도시를 잇고, 비밀 목적지 카드를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
-  parks: { t: 'plan', name: '국립공원 한 바퀴', like: '파크스 1판 규칙', desc: '하이커 둘이 트레일을 걸으며 토큰을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
-  wolf: { t: 'guess', team: 1, name: '하룻밤 늑대마을', like: '한밤의 늑대인간 규칙', desc: '하룻밤 사이 바뀐 역할을 추리해 늑대인간을 찾아요', c: '#2F6673', ic: '<path d="M4 4l5 4h6l5-4-1 9-7 8-7-8z"/><path d="M9 12h.01M15 12h.01M11 16h2"/>' },
-  tiles: { t: 'plan', name: '타일 공방', like: '아줄 규칙', desc: '접시에서 타일을 가져와 내 벽을 무늬로 채워요', c: '#0b7285', ic: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 13l3.5 3.5-3.5 3.5-3.5-3.5z"/>' },
-  bulls: { t: 'light', name: '워낭 목장', like: '젝스님트 규칙', desc: '동시에 한 장씩 내고, 줄의 여섯 번째만 피하는 카드게임', c: '#8a4b12', ic: '<path d="M9 5a3 3 0 0 1 6 0"/><path d="M7.5 6h9l3 11h-15z"/><path d="M10.5 20h3"/>' },
-  flip: { t: 'light', name: '두근두근 뽑기판', like: '플립 7 규칙', desc: '한 장 더? 같은 숫자가 나오면 꽝이에요', c: '#0b6e7a', ic: '<path d="M5 4h14v16H5z"/><path d="M9 8h6l-4 8"/>' },
-  quest: { t: 'guess', team: 1, name: '원탁의 원정대', like: '아발론 규칙', desc: '정체를 숨긴 채 원정대를 뽑고 투표해 악의 편을 찾는 추리 게임', c: '#8a5a14', ic: '<path d="M12 3l7 2.6v5.6c0 4.6-2.8 7.6-7 9.8-4.2-2.2-7-5.2-7-9.8V5.6z"/><path d="M12 7v9M9 10h6"/>' },
-  sparrow: { t: 'light', name: '참새 마작', like: '참새작 규칙', desc: '패 여섯 개로 하는 작은 마작. 세 개씩 두 묶음을 먼저 만들어요', c: '#495057', ic: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9.5 7v4M14.5 7v4M9.5 13.5v4M14.5 13.5v4"/>' },
-  brass: { t: 'plan', name: '운하와 철길', like: '브라스 버밍엄 규칙', desc: '도시에 산업을 짓고 운하와 철길을 이어 두 시대 동안 점수를 모아요', c: '#8a4b1f', ic: '<path d="M3 20h18M5 20V10l5 3v-3l5 3V5h4v15M8 16h2M13 16h2"/>' },
-  signal: { t: 'plan', name: '외계 신호 탐사', like: '세티 방식', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
+  skull: { t: 'light', name: '스컬킹', like: '', desc: '이번 라운드에 몇 번 이길지 먼저 말하고, 딱 그만큼만 이기는 카드게임', c: '#364a8a', ic: '<path d="M6 11a6 6 0 0 1 12 0c0 2.2-1 3.6-2.4 4.5V18H8.4v-2.5C7 14.6 6 13.2 6 11z"/><circle cx="9.6" cy="11.4" r="1.3"/><circle cx="14.4" cy="11.4" r="1.3"/><path d="M4 20l16-1.6M20 20L4 18.4"/>' },
+  rail: { t: 'plan', name: '티켓 투 라이드', like: '', desc: '기차 카드를 모아 도시를 잇고, 비밀 목적지 카드를 완성하는 게임', c: '#c2407e', ic: '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9 17l-2 3M15 17l2 3"/><circle cx="9.3" cy="14" r=".9"/><circle cx="14.7" cy="14" r=".9"/>' },
+  parks: { t: 'plan', name: '파크스', like: '1판 규칙', desc: '하이커 둘이 트레일을 걸으며 토큰을 모아 국립공원을 방문하는 게임', c: '#2f7d46', ic: '<path d="M3 19l6-10 4 6 2.5-4L21 19z"/><circle cx="17" cy="6" r="1.8"/>' },
+  wolf: { t: 'guess', team: 1, name: '한밤의 늑대인간', like: '', desc: '하룻밤 사이 바뀐 역할을 추리해 늑대인간을 찾아요', c: '#2F6673', ic: '<path d="M4 4l5 4h6l5-4-1 9-7 8-7-8z"/><path d="M9 12h.01M15 12h.01M11 16h2"/>' },
+  tiles: { t: 'plan', name: '아줄', like: '', desc: '접시에서 타일을 가져와 내 벽을 무늬로 채워요', c: '#0b7285', ic: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 13l3.5 3.5-3.5 3.5-3.5-3.5z"/>' },
+  bulls: { t: 'light', name: '젝스님트', like: '', desc: '동시에 한 장씩 내고, 줄의 여섯 번째만 피하는 카드게임', c: '#8a4b12', ic: '<path d="M9 5a3 3 0 0 1 6 0"/><path d="M7.5 6h9l3 11h-15z"/><path d="M10.5 20h3"/>' },
+  flip: { t: 'light', name: '플립 7', like: '', desc: '한 장 더? 같은 숫자가 나오면 꽝이에요', c: '#0b6e7a', ic: '<path d="M5 4h14v16H5z"/><path d="M9 8h6l-4 8"/>' },
+  quest: { t: 'guess', team: 1, name: '아발론', like: '', desc: '정체를 숨긴 채 원정대를 뽑고 투표해 악의 편을 찾는 추리 게임', c: '#8a5a14', ic: '<path d="M12 3l7 2.6v5.6c0 4.6-2.8 7.6-7 9.8-4.2-2.2-7-5.2-7-9.8V5.6z"/><path d="M12 7v9M9 10h6"/>' },
+  sparrow: { t: 'light', name: '참새작', like: '', desc: '패 여섯 개로 하는 작은 마작. 세 개씩 두 묶음을 먼저 만들어요', c: '#495057', ic: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9.5 7v4M14.5 7v4M9.5 13.5v4M14.5 13.5v4"/>' },
+  brass: { t: 'plan', name: '브라스 버밍엄', like: '', desc: '도시에 산업을 짓고 운하와 철길을 이어 두 시대 동안 점수를 모아요', c: '#8a4b1f', ic: '<path d="M3 20h18M5 20V10l5 3v-3l5 3V5h4v15M8 16h2M13 16h2"/>' },
+  signal: { t: 'plan', name: '세티', like: '카드는 새로 만듦', desc: '탐사선을 띄우고 별을 살펴 외계 생명의 흔적을 찾는 전략 게임', c: '#7048e8', ic: '<path d="M5 9a8 8 0 0 0 10 10zM10 14l4-4"/><circle cx="14.6" cy="9.4" r="1.2"/><path d="M15 5.5A4.5 4.5 0 0 1 18.5 9M15 2.8A7.2 7.2 0 0 1 21.2 9M7 17l-1.5 4h6"/>' },
   tichu: { t: 'light', name: '티츄', like: '', desc: '2 대 2 팀 카드게임. 티츄 화면으로 이동해요', c: '#c5353a', ic: '<rect x="4.5" y="4" width="11" height="16" rx="2"/><path d="M15.5 7.4l3.2.9a1.5 1.5 0 0 1 1 1.9L18 18.4"/>' }
 };
 const IDS = Object.keys(INFO).filter((k) => k !== 'tichu');
