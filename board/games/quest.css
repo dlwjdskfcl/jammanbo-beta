@@ -166,3 +166,9 @@
 }
 @container g (min-width:1500px) and (min-height:800px){.g-quest .ps{--pw:170px;--ph:132px}.g-quest .hd{--a:60px}.g-quest .hd .art{max-height:76px}.g-quest .p .nm{font-size:17px;line-height:22px}.g-quest .p button{grid-template-rows:minmax(0,1fr) 24px 22px}.g-quest .sy{font-size:14px;line-height:20px}.g-quest .trk{width:720px;--d:104px}}
 @media (prefers-reduced-motion:reduce){.g-quest *{animation:none!important}}
+
+/* 지금 할 일과 상관없는 곳은 옅게 (quest.js focus) */
+.g-quest :is(.p,.qs>li,.vt,.hs){transition:opacity .2s}
+.g-quest .dz{opacity:.45;filter:saturate(.3)}
+.g-quest :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-quest :is(.p,.qs>li,.vt,.hs){transition:none}}

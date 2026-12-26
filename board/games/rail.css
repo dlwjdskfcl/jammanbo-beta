@@ -341,3 +341,11 @@
   .g-rail .st .pc{width:16px;height:9px}
   .g-rail .st .ic{width:10px}
 }
+
+/* 지금 할 일과 상관없는 칸은 옅게 (rail.js focus) */
+.g-rail :is(.pl>li,.tix,.mv,.pins,.sup,.hand){transition:opacity .2s}
+.g-rail .dz:not(.pl){opacity:.45}
+.g-rail :is(.tix,.sup,.hand).dz{filter:saturate(.3)}
+.g-rail .pl.dz>li:not(.me){opacity:.45;filter:saturate(.3)}
+.g-rail .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-rail *{transition:none!important}}

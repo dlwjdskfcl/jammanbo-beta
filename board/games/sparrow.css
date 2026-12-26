@@ -207,3 +207,9 @@
 .g-sparrow-sheet .dot{list-style:none;padding:0}
 .g-sparrow-sheet table{border-collapse:collapse;width:100%}.g-sparrow-sheet :is(td,th){padding:6px 4px;border-bottom:1px solid var(--color-border);text-align:left;vertical-align:top}.g-sparrow-sheet td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.g-sparrow *{transition:none!important;animation:none!important}}
+
+/* 지금 할 일과 상관없는 곳은 옅게 (sparrow.js focus) */
+.g-sparrow :is(.s,.who,.bk,.pl,.sd){transition:opacity .2s}
+.g-sparrow .dz{opacity:.45;filter:saturate(.3)}
+.g-sparrow :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-sparrow :is(.s,.who,.bk,.pl,.sd){transition:none}}

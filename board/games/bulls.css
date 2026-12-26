@@ -112,3 +112,9 @@
   .g-bulls .tk{left:64px;font-size:16px;line-height:24px}
   .g-bulls .ac p{font-size:16px;line-height:22px}
 }
+
+/* 지금 할 일과 상관없는 곳은 옅게 (bulls.js focus) */
+.g-bulls :is(.ps>li){transition:opacity .2s}
+.g-bulls .dz{opacity:.45;filter:saturate(.3)}
+.g-bulls :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-bulls :is(.ps>li){transition:none}}

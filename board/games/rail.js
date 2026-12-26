@@ -81,7 +81,7 @@ const PK = 'jmb_rail_pin', SK = 'jmb_rail_sym', store = (v) => { try { if (v ===
 
 function mount(root, ctx) {
   const { esc } = ctx, $ = (s) => root.querySelector(s), nm = (i) => esc(ctx.name(i));
-  let J = null, M = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, linked = null, wasOff = false;
+  let J = null, M = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, linked = null, wasOff = false, lift = null;
   // 화면에서만 쓰는 고른 것: 노선 · 낼 카드 · 후보 노선 · 손패 색 · 목적지 표 · 표 창 열림 · 받을 표 · 끝난 뒤 살펴볼 사람
   const S = { sel: null, way: 0, cand: null, col: null, dr: null, tk: null, tix: false, pick: [], who: null, see: null, t: 0 };   // dr: 가져오려고 고른 자리(−1 더미), drc: 그때 그 자리의 카드
   root.innerHTML = `<div class="rb"><div class="left"><ul class="pl" aria-label="사람들"></ul><p class="lb" role="status" hidden></p><div class="tix" role="group" aria-label="내 목적지" hidden></div><div class="tkb" hidden></div></div>
@@ -262,8 +262,15 @@ function mount(root, ctx) {
       + v.open.map((c, i) => { const w = on && L.why.slots[i]; return c < 0 ? '<span class="mc none">빈 자리</span>' : `<button type="button" class="mc k${c}${flip.has(i) ? ' new' : ''}" data-a="slot" data-i="${i}" data-k="s${i}" aria-pressed="${S.dr === i}"${!on ? ' disabled' : w ? ' aria-disabled="true"' : ''}>${sym(c)}${car(c)}<span>${NAME[c]}</span></button>`; }).join('')
       + `<button type="button" class="mc deck tick" data-a="more" data-k="more"${on && L.tickets ? '' : ' disabled'} aria-label="목적지 더 받기, ${v.tdeck}장 남음">${gl('flag')}<span>목적지</span><span>${v.tdeck}</span></button>`);
   }
+  /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 (null = 모두 또렷) */
+  const ZONES = ['pl', 'tix', 'mv', 'pins', 'sup', 'hand'];
+  function focus() {
+    const L = legal(); if (!L || L.pass || v.over || lift === v.step || S.see != null || S.tix || S.tk != null) return null;
+    if (L.keep) return ['mv', 'pins', 'tix']; if (S.sel != null || S.cand || S.col != null) return ['mv', 'pins', 'hand'];
+    return S.dr != null || v.step === 'draw2' ? ['sup', 'hand'] : ['sup', 'mv', 'pins', 'hand', 'tix'];
+  }
   function paint() {
-    if (!M || !v || dead) return;
+    if (!M || !v || dead) return; if (lift !== null && (!legal() || lift !== v.step)) lift = null;
     const L = legal(), me = room.me, offer = !!(L && L.keep), over = v.over;
     if (S.sel != null && v.owner[S.sel] !== S.was) S.sel = null;   // 그사이 누가 놓음
     if (S.col != null && !routesOf(S.col).length) S.col = null;
@@ -289,7 +296,7 @@ function mount(root, ctx) {
     } else set('.off', '');
     if ((offer || over) !== wasOff) { wasOff = offer || over; requestAnimationFrame(() => { if (!dead) wasOff ? whole() : home(); }); }   // 목적지를 고르는 동안과 끝난 뒤에는 지도 전체
     set('.fin', over ? `<ol>${v.final.slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat).map((f) => `<li class="${f.seat === me ? 'me' : ''}" style="--sc:${ctx.color(f.seat)}"><button type="button" data-a="who" data-i="${f.seat}" data-k="f${f.seat}" aria-pressed="${S.who === f.seat}"><span class="rk">${f.rank}<span class="sr">등</span></span>${piece(f.seat)}<span class="fn"><b>${nm(f.seat)}</b><small>노선 ${v.players[f.seat].routePts} · 목적지 +${f.plus}${f.minus ? ' −' + f.minus : ''}${f.bonus ? ' · 긴 길 +' + f.bonus : ''}</small></span><strong>${f.score}<span class="sr">점</span></strong></button></li>`).join('')}</ol>` : '');
-    refocus();
+    refocus(); const f = focus(); for (const z of ZONES) $('.' + z).classList.toggle('dz', !!f && !f.includes(z));
   }
 
   /* ── 연출: 가져간 카드가 날아감 · 놓은 노선 위로 점수가 떠오름 ── */
@@ -340,6 +347,7 @@ function mount(root, ctx) {
     keep: (b) => send({ a: 'keep', ids: v.offer.map((t) => t.id).filter((i) => S.pick.includes(i)) }, b),
     who: (b) => { const i = +b.dataset.i; S.who = S.who === i ? null : i; S.tk = null; paint(); if (S.who != null) show(v.final.find((f) => f.seat === i).path.flatMap((id) => M.routes[id].P.map((p) => ({ x: p[0], y: p[1] })))); }
   };
+  for (const t of ['pointerdown', 'click']) root.addEventListener(t, (e) => { if (v && M && e.target.closest(':is(.rb,.left,.mapb)>.dz')) { lift = v.step; paint(); } }, true);
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && root.contains(b) && !b.disabled && (v && M || b.dataset.a === 'retry')) ACT[b.dataset.a](b, e); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clear(); if (document.activeElement === document.body) $('[data-a=menu]').focus({ preventScroll: true }); } });
 
@@ -372,6 +380,6 @@ const rules = () => `<h3>목표</h3><p>기차 카드를 모아 도시 사이에 
 <table><tr><th>칸 수</th>${[1, 2, 3, 4, 5, 6].map((i) => `<td>${i}</td>`).join('')}</tr><tr><th>점수</th>${[1, 2, 3, 4, 5, 6].map((i) => `<td>${PTS[i]}</td>`).join('')}</tr></table>
 <h3>끝나는 때</h3><p>차례를 마친 사람의 기차가 2량 이하면 마지막 바퀴예요. 그 사람까지 모두 한 번씩 더 하고 끝나요. 할 수 있는 일이 없으면 차례를 넘기고, 모두 이어서 넘겨도 끝나요.</p>
 <h3>마지막 점수</h3><ul><li>이은 목적지는 적힌 점수를 더하고, 못 이은 목적지는 그만큼 빼요.</li><li>가장 긴 길을 만든 사람은 10점을 더 받아요. 같으면 모두 받아요. 같은 도시는 여러 번 지나도 되지만 노선은 한 번씩만 세요.</li><li>점수가 같으면 이은 목적지가 많은 사람, 그다음은 가장 긴 길이 더 긴 사람이 앞서요. 그래도 같으면 공동 순위예요.</li></ul>
-<h3>화면 쓰는 법</h3><ul><li>카드나 더미를 누르면 골라지고, ‘가져오기’ 단추나 같은 카드를 한 번 더 누르면 가져와요. 방금 받은 카드는 손패에 +1로 보여요.</li><li>내 차례에 빛나는 노선이 지금 놓을 수 있는 노선이에요. 노선을 누르고 낼 카드를 고른 뒤 놓기를 눌러요. 손패의 색을 먼저 누르면 그 색으로 놓을 수 있는 노선만 남아요.</li><li>지도를 끌거나 두 손가락으로 벌려요. 두 번 누르면 크게 보거나 전체로 돌아와요.</li><li>동그란 테가 있는 도시는 아직 못 이은 내 목적지예요. 목적지 표를 누르면 다시 누를 때까지 두 도시를 잇는 선이 지도에 남아요.</li><li>놓은 기차는 사람 색 띠 위에 있고 지붕의 무늬도 사람마다 달라요. 위쪽의 이름을 누르면 그 사람 기차만 남고, 다시 누르면 돌아와요.</li></ul>`;
+<h3>화면 쓰는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>카드나 더미를 누르면 골라지고, ‘가져오기’ 단추나 같은 카드를 한 번 더 누르면 가져와요. 방금 받은 카드는 손패에 +1로 보여요.</li><li>내 차례에 빛나는 노선이 지금 놓을 수 있는 노선이에요. 노선을 누르고 낼 카드를 고른 뒤 놓기를 눌러요. 손패의 색을 먼저 누르면 그 색으로 놓을 수 있는 노선만 남아요.</li><li>지도를 끌거나 두 손가락으로 벌려요. 두 번 누르면 크게 보거나 전체로 돌아와요.</li><li>동그란 테가 있는 도시는 아직 못 이은 내 목적지예요. 목적지 표를 누르면 다시 누를 때까지 두 도시를 잇는 선이 지도에 남아요.</li><li>놓은 기차는 사람 색 띠 위에 있고 지붕의 무늬도 사람마다 달라요. 위쪽의 이름을 누르면 그 사람 기차만 남고, 다시 누르면 돌아와요.</li></ul>`;
 
 export default { mount, rules, fit: true };

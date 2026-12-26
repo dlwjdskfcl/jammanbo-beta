@@ -174,7 +174,7 @@ function mount(root, ctx) {
 
   function paint() {
     if (!v || dead) return;
-    W.className = `w n${v.n}${mine() ? ' my' : ''}${ctx.reduced ? ' still' : ''}`; drawTable(); drawOthers(); drawMe(); drawAct(); drawLog();
+    W.className = `w n${v.n}${mine() ? ' my' : ''}${ctx.reduced ? ' still' : ''}`; drawTable(); drawOthers(); drawMe(); drawAct(); drawLog(); focus();
   }
 
   /* ── 옮기는 모습: 가져간 타일은 놓은 사람에게, 나머지는 가운데로 ── */
@@ -187,7 +187,18 @@ function mount(root, ctx) {
     if (e.f !== MID) (e.rest || []).forEach((c, i) => go(c, a, at(MI.children[c + 1]), 60 + i * 40));
   }
 
+  const step = () => [v.phase, v.round, v.picks, v.legal && v.legal.r].join();
   function reset() { sel = null; row = -1; spot = -1; note = ''; }
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== step(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    const t = pick(), wall = f && v.legal.k === 'wall';
+    for (const x of [...OS.children, LG]) dz(x, true);
+    for (const x of [...FS.children, ...MI.children]) dz(x, wall || (t && !x.matches('.on') && !x.querySelector('.on')));
+  }
+  for (const t of ['pointerdown', 'click']) W.addEventListener(t, e => { if (!dead && v && e.target.closest('.dz')) { lift = step(); focus(); } }, true);
+
   function send(m) {
     if (busy() || !mine()) return; flying = true; note = ''; paint();
     ctx.send(m).then(() => { if (ctx.haptic) ctx.haptic('tap'); }, () => {}).then(() => { flying = false; if (!dead) paint(); });
@@ -257,6 +268,6 @@ const rules = () => `<h3>목표</h3><p>타일을 가져와 내 벽을 꾸며요.
 <h3>마무리 보너스</h3>${TB(['채운 것', '점수'], [['가로줄 하나', '+2'], ['세로줄 하나', '+7'], ['같은 무늬 5장', '+10']])}<p>동점이면 가로줄을 더 많이 채운 사람이 앞서고, 그것도 같으면 공동 순위예요.</p>
 <h3>준비물</h3><p>무늬 5가지가 20장씩 모두 100장이에요. 접시는 2명 5개, 3명 7개, 4명 9개이고 라운드마다 4장씩 담아요. 주머니가 비면 뚜껑의 타일을 다시 넣고, 그래도 모자라면 있는 만큼만 담아요.</p>
 <h3>빈 벽으로 놀기</h3><p>벽에 무늬 자리가 정해져 있지 않아요. 줄이 차면 그 가로줄의 원하는 칸에 놓아요. 다만 한 세로줄에 같은 무늬는 한 장만 놓을 수 있고, 놓을 칸이 하나도 없으면 그 줄의 타일이 모두 바닥으로 떨어져요.</p>
-<h3>화면 보는 법</h3><ul><li>타일을 고르면 놓을 수 있는 줄이 밝아져요. <b>+4</b>는 줄이 차서 라운드 끝에 받을 점수, <b>↓1</b>은 바닥으로 떨어질 장수예요.</li><li>줄을 고른 뒤 ‘놓기’를 누르거나 같은 줄을 한 번 더 누르면 놓아요.</li><li>다른 사람 판을 누르면 크게 보여요.</li></ul>`;
+<h3>화면 보는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>타일을 고르면 놓을 수 있는 줄이 밝아져요. <b>+4</b>는 줄이 차서 라운드 끝에 받을 점수, <b>↓1</b>은 바닥으로 떨어질 장수예요.</li><li>줄을 고른 뒤 ‘놓기’를 누르거나 같은 줄을 한 번 더 누르면 놓아요.</li><li>다른 사람 판을 누르면 크게 보여요.</li></ul>`;
 
 export default { fit: true, mount, rules };

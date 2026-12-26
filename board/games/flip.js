@@ -72,7 +72,7 @@ function mount(root, ctx) {
   function paint() {
     const end = v.phase === 'round' || v.over, f = document.activeElement, had = f && f !== root && root.contains(f) && ['a', 'p'].filter(k => k in f.dataset).map(k => `[data-${k}="${f.dataset[k]}"]`).join(''), o = v.players.map((_, i) => (v.me < 0 ? i : (v.me + 1 + i) % v.n)).filter(i => i !== v.me);
     w.className = `w${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${mine() ? ' go' : ''}`; w.style.setProperty('--c', o.length <= 4 ? 2 : 3); w.style.setProperty('--r', Math.ceil(o.length / (o.length <= 4 ? 2 : 3)));
-    put(mt, meta()); put(ps, end ? table() : o.map(tile).join('')); put(dk, end ? '' : deck()); put(my, end || v.me < 0 ? '' : mineBox()); put(ac, end ? '' : action());
+    put(mt, meta()); put(ps, end ? table() : o.map(tile).join('')); put(dk, end ? '' : deck()); put(my, end || v.me < 0 ? '' : mineBox()); put(ac, end ? '' : action()); focus();
     if (had && !root.contains(document.activeElement)) { const x = root.querySelector(had + ':not(:disabled)') || ac.querySelector('button:not(:disabled)') || mt.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
   }
   /** 특별한 순간: 화면 위에 잠깐 크게. 누르는 것을 막지 않음 */
@@ -89,6 +89,15 @@ function mount(root, ctx) {
     const k = dk.querySelector('.nowc .k'); if ((d || a) && k) k.animate([{ transform: 'rotateY(90deg) scale(.9)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' });
     root.querySelectorAll('.new').forEach(e => e.animate([{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: 80, fill: 'backwards', easing: 'cubic-bezier(.2,0,0,1)' }));
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== sig(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    for (const x of ps.children) dz(x, !x.matches('.can'));                    // 줄 사람을 고를 때는 고를 수 있는 사람만
+    if (my.firstChild) dz(my.firstChild, v.phase === 'target' && !my.firstChild.matches('.can'));
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (v && e.target.closest('.dz')) { lift = sig(); focus(); } }, true);
 
   function send(m) { if (busy()) return; sent = sig(); paint(); ctx.send(m).catch(() => { sent = null; if (v) paint(); }); }
   function hint() {
@@ -127,6 +136,7 @@ const rules = () => `<h3>목표</h3><p>한 장씩 뽑으면서 점수를 모아�
 <h3>내 차례</h3><ul><li><b>한 장 더</b>: 카드 한 장을 뽑아 앞에 놓아요. 이미 가진 숫자가 또 나오면 <b>꽝</b>, 이번 라운드는 0점이에요.</li><li><b>멈추기</b>: 지금까지 모은 점수를 챙기고 이번 라운드를 쉬어요.</li><li>모두 멈추거나 꽝이 되면 라운드가 끝나요.</li><li>서로 다른 숫자 <b>일곱 장</b>을 모으면 15점을 더 받고 라운드가 그 자리에서 끝나요. 꽝이 아닌 다른 사람도 자기 점수를 받아요.</li></ul>
 <h3>카드 94장</h3><table><tr><th>카드</th><th>장수</th><th>하는 일</th></tr><tr><td>숫자 1~12</td><td>숫자만큼</td><td>숫자가 곧 점수예요. 12는 12장이라 꽝도 잘 나요</td></tr><tr><td>숫자 0</td><td>1</td><td>점수는 없지만 일곱 장에 들어가요</td></tr><tr><td>+2 +4 +6 +8 +10</td><td>1씩</td><td>점수를 더해요. 일곱 장에는 안 들어가요</td></tr><tr><td>×2</td><td>1</td><td>숫자 합만 두 배로 해요. 더하기와 15점은 그대로예요</td></tr><tr><td>멈춤</td><td>3</td><td>한 사람을 골라요. 그 사람은 지금 점수로 멈춰요</td></tr><tr><td>석 장 뽑기</td><td>3</td><td>한 사람을 골라요. 그 사람은 석 장을 이어서 뽑아요</td></tr><tr><td>봐주기</td><td>3</td><td>같은 숫자가 나왔을 때 한 번 넘어가요</td></tr></table>
 <h3>행동 카드</h3><ul><li>뽑은 사람이 아직 뽑는 중인 사람 가운데 골라요. 나를 골라도 돼요. 고를 사람이 한 명뿐이면 바로 그 사람에게 가요.</li><li>봐주기를 쓰면 겹친 숫자와 봐주기를 함께 버려요. 한 사람이 한 장만 가질 수 있어서, 두 장째는 없는 사람에게 줘요. 줄 사람이 없으면 버려요.</li><li>석 장을 뽑다가 나온 멈춤과 석 장 뽑기는 세 장을 다 뽑은 뒤에 나온 순서대로 써요. 중간에 꽝이 되면 거기서 멈추고 그 카드들은 버려요. 봐주기는 바로 쓸 수 있어요.</li><li>첫 카드를 나눌 때 나온 행동 카드도 바로 쓰고, 이어서 나눠요.</li></ul>
-<h3>더미</h3><p>라운드가 끝나도 섞지 않고 남은 더미를 이어서 써요. 다 떨어지면 지난 라운드의 카드만 섞어요. ‘남은 카드’에서 무엇이 몇 장 남았는지 볼 수 있어요.</p>`;
+<h3>더미</h3><p>라운드가 끝나도 섞지 않고 남은 더미를 이어서 써요. 다 떨어지면 지난 라운드의 카드만 섞어요. ‘남은 카드’에서 무엇이 몇 장 남았는지 볼 수 있어요.</p>
+<h3>화면 보는 법</h3><p>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</p>`;
 
 export default { fit: true, mount, rules };

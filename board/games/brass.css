@@ -254,3 +254,11 @@
 @media (hover:hover){:is(.g-brass,.g-brass-s) :is(.cp,.hc,.ac button,.bar2 button,.pl button,.ib):hover:not(:disabled,[aria-disabled]){background:var(--color-surface-alt)}.g-brass .cp[aria-pressed=true]:hover,.g-brass .hc.on:hover{background:var(--color-primary-soft)}}
 @media (prefers-reduced-motion:reduce){.g-brass .fl{display:none}}
 @media (forced-colors:active){.g-brass .map{forced-color-adjust:none}}
+
+/* 지금 할 일과 상관없는 칸은 옅게 (brass.js focus) */
+.g-brass :is(.pl>li,.bar2,.mv,.hand,.mat,.lg){transition:opacity .2s}
+.g-brass .dz:not(.pl){opacity:.45}
+.g-brass :is(.bar2,.hand,.mat,.lg).dz{filter:saturate(.3)}
+.g-brass .pl.dz>li:not(.me){opacity:.45;filter:saturate(.3)}
+.g-brass .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-brass *{transition:none!important}}

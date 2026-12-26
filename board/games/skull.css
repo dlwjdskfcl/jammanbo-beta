@@ -265,3 +265,9 @@
   .g-skull .ts li.new .pc{animation:skull-in var(--motion-base) var(--ease-standard)}
   @keyframes skull-in{from{transform:translateY(16px);opacity:0}}
 }
+
+/* 지금 할 일과 상관없는 곳은 옅게 (skull.js focus) */
+.g-skull :is(.p){transition:opacity .2s}
+.g-skull .dz{opacity:.45;filter:saturate(.3)}
+.g-skull :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-skull :is(.p){transition:none}}

@@ -46,7 +46,7 @@ function ground() {
 
 function mount(root, ctx) {
   const { esc } = ctx, $ = (s) => root.querySelector(s), nm = (i) => esc(ctx.name(i));
-  let J = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, asking = false, stepAt = 0, stepKey = '', prev = null;
+  let J = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, asking = false, stepAt = 0, stepKey = '', lift = null, prev = null;
   const S0 = () => ({ act: null, card: null, t: null, k: null, s: null, l: null, l2: null, ks: [], id: null, m: null, j: 0, drop: [], way: {}, see: null, tip: false }), S = { ...S0(), at: 0 }, chg = { t: {}, l: {} };
   root.innerHTML = `<div class="rb"><ol class="pl" aria-label="이번 라운드 순서"></ol><div class="bar2"></div>
   <div class="mapb"><div class="mv" tabindex="0" role="group" aria-label="지도. 화살표 키로 움직이고 더하기 · 빼기 키로 크기를 바꿔요. 고를 곳은 목록 단추로도 고를 수 있어요."></div><p class="news" role="status" hidden></p><button type="button" class="zb" data-a="zoom" data-k="zoom"></button></div>
@@ -200,11 +200,11 @@ function mount(root, ctx) {
     return `<g class="tl${fin ? ' fin' : ''}" style="--sc:${c}">${lit ? `<rect class="hl" x="${x - 5}" y="${y - 5}" width="${Z + 10}" height="${Z + 10}" rx="10"/>` : ''}<rect class="bg" x="${x + 1.5}" y="${y + 1.5}" width="${Z - 3}" height="${Z - 3}" rx="${RX}"/>${use(t.k, x + (fin ? 12 : 11), y + (fin ? 4 : pip ? 5 : 11), fin ? 25 : 28, 'ti')}<svg class="tm" x="${x + 3.5}" y="${y + 3.5}" width="12" height="12" viewBox="0 0 12 12">${MARK[t.p]}</svg><text class="tn" x="${x + Z - 5}" y="${y + 15}">${t.lv + 1}</text>${pip}${fin ? `<path class="fb" d="M${x + 1.5} ${y + 31}h${Z - 3}v${Z - 32.5 - RX}q0 ${RX} -${RX} ${RX}h-${Z - 3 - 2 * RX}q-${RX} 0 -${RX} -${RX}z"/><text class="tv" x="${x + Z / 2}" y="${y + 45}">${q.pts}${q.lp ? ' · ' + q.lp : ''}</text><path class="tk" d="M${x + 15} ${y + 40}l6 5 13-11"/>` : ''}${on ? `<rect class="se" x="${x - 3}" y="${y - 3}" width="${Z + 6}" height="${Z + 6}" rx="9"/>` : ''}${chg.t[id] !== undefined && !on ? `<rect class="nw" x="${x - 2}" y="${y - 2}" width="${Z + 4}" height="${Z + 4}" rx="9"/>` : ''}</g>`;
   }
   function paintMap() {
-    const lit = isLit(), ln = [], tw = [];
+    const lit = isLit(), ln = [], tw = [], sp = spots(lit), dz = (ok) => (sp && !ok ? ' dz' : ''); vis = sp && sp.p;
     for (const l of J.L) {
       const o = v.links[l.id], now = v.era ? l.rail : l.water, d = path(l); if (!now && v.era) continue;
       const on = S.l === l.id || S.l2 === l.id || S.see === 'l' + l.id;
-      ln.push(`<g class="ln ${v.era ? 'ra' : 'ca'}${now ? '' : ' no'}${o !== undefined ? ' own' : ''}"${o !== undefined ? ` style="--sc:${ctx.color(o)}"` : ''}>${lit.l.has(l.id) ? `<path class="hl" d="${d}"/>` : ''}${on ? `<path class="se" d="${d}"/>` : ''}<path class="e" d="${d}"/><path class="f" d="${d}"/>${o !== undefined ? `<g transform="translate(${l.x} ${l.y})">${v.era ? '<path class="pc" d="M-23-9h30v-7h10v7h6v16h-46z"/><circle class="wh" cx="-13" cy="9" r="5"/><circle class="wh" cx="0" cy="9" r="5"/><circle class="wh" cx="13" cy="9" r="5"/>' : '<path class="pc" d="M-25-3h50l-7 13h-36zM-14-13h24v10h-24z"/>'}<svg class="tm" x="-6" y="-9" width="12" height="12" viewBox="0 0 12 12">${MARK[o]}</svg></g>${chg.l[l.id] !== undefined ? `<circle class="nw" cx="${l.x}" cy="${l.y}" r="29"/>` : ''}` : ''}</g>`);
+      ln.push(`<g class="ln ${v.era ? 'ra' : 'ca'}${now ? '' : ' no'}${o !== undefined ? ' own' : ''}${dz(sp && sp.l(l.id))}"${o !== undefined ? ` style="--sc:${ctx.color(o)}"` : ''}>${lit.l.has(l.id) ? `<path class="hl" d="${d}"/>` : ''}${on ? `<path class="se" d="${d}"/>` : ''}<path class="e" d="${d}"/><path class="f" d="${d}"/>${o !== undefined ? `<g transform="translate(${l.x} ${l.y})">${v.era ? '<path class="pc" d="M-23-9h30v-7h10v7h6v16h-46z"/><circle class="wh" cx="-13" cy="9" r="5"/><circle class="wh" cx="0" cy="9" r="5"/><circle class="wh" cx="13" cy="9" r="5"/>' : '<path class="pc" d="M-25-3h50l-7 13h-36zM-14-13h24v10h-24z"/>'}<svg class="tm" x="-6" y="-9" width="12" height="12" viewBox="0 0 12 12">${MARK[o]}</svg></g>${chg.l[l.id] !== undefined ? `<circle class="nw" cx="${l.x}" cy="${l.y}" r="29"/>` : ''}` : ''}</g>`);
     }
     for (const t of Object.values(J.T)) {
       const on = S.t === t.id || S.see === t.id; let s = '';
@@ -214,19 +214,20 @@ function mount(root, ctx) {
         const id = t.id + '.' + i, T = v.tiles[id], [x, y] = t.cell[i]; if (T) return void (s += tileSvg(id, T, [x, y], lit.tile.has(id)));
         const pk = S.act === 'build' && S.t === t.id && S.s === i && S.k; s += `<rect class="sl${pk ? ' pk' : ''}" x="${x + 1}" y="${y + 1}" width="${Z - 2}" height="${Z - 2}" rx="${RX}"/>` + (pk ? use(pk, x + 9, y + 9, 32, 'si') : q.length > 1 ? `<path class="cut" d="M${x + 6} ${y + Z - 6}L${x + Z - 6} ${y + 6}"/>` + use(q[0], x + 4, y + 4, 21, 'si') + use(q[1], x + 25, y + 25, 21, 'si') : use(q[0], x + 11, y + 11, 28, 'si'));
       });
-      tw.push(`<g class="tw">${s}</g>`);
+      tw.push(`<g class="tw${dz(sp && sp.p.has(t.id))}">${s}</g>`);
     }
     for (const m of Object.values(J.K)) {
       const st = v.stalls[m.id], on = S.m === m.id || S.see === m.id;
-      tw.push(`<g class="mt">${lit.m.has(m.id) || on ? `<rect class="${on ? 'se' : 'hl'}" x="${m.x - m.w / 2 - 7}" y="${m.top - 7}" width="${m.w + 14}" height="${Z + 14}" rx="13"/>` : ''}<rect class="tb" x="${m.x - m.w / 2 - 4}" y="${m.top - 4}" width="${m.w + 8}" height="${Z + 8}" rx="10"/>${m.cell.map(([x, y], i) => { const g = st.g[i]; return `<circle class="ms${g && g !== '-' ? '' : ' none'}" cx="${x + 25}" cy="${y + 25}" r="23.500"/>${g && g !== '-' ? use(g, x + 11, y + 8, 28, 'mi') : ''}${st.jar[i] ? `<g class="jar"><circle cx="${x + 40}" cy="${y + 40}" r="11"/>${use('b', x + 32, y + 32, 16, 'ji')}</g>` : ''}`; }).join('')}</g>`);
+      tw.push(`<g class="mt${dz(sp && sp.p.has(m.id))}">${lit.m.has(m.id) || on ? `<rect class="${on ? 'se' : 'hl'}" x="${m.x - m.w / 2 - 7}" y="${m.top - 7}" width="${m.w + 14}" height="${Z + 14}" rx="13"/>` : ''}<rect class="tb" x="${m.x - m.w / 2 - 4}" y="${m.top - 4}" width="${m.w + 8}" height="${Z + 8}" rx="10"/>${m.cell.map(([x, y], i) => { const g = st.g[i]; return `<circle class="ms${g && g !== '-' ? '' : ' none'}" cx="${x + 25}" cy="${y + 25}" r="23.500"/>${g && g !== '-' ? use(g, x + 11, y + 8, 28, 'mi') : ''}${st.jar[i] ? `<g class="jar"><circle cx="${x + 40}" cy="${y + 40}" r="11"/>${use('b', x + 32, y + 32, 16, 'ji')}</g>` : ''}`; }).join('')}</g>`);
     }
     const cell = (M, have, X, c) => M.price.map((_, i) => `<rect class="${i >= M.price.length - have ? c : 'hole'}" x="${X + (i % 2) * 27}" y="${346 + (i >> 1) * 30}" width="22" height="22" rx="3"/>`).join('') + M.price.filter((_, i) => i % 2 === 0).map((p, i) => `<text class="mp" x="${X - 6}" y="${363 + i * 30}">${p}</text>`).join('');
-    set('.dy', ln.join('') + `<g class="mk2"><rect class="tb" x="834" y="296" width="158" height="${64 + 7 * 30}" rx="12"/>${use('c', 868, 306, 34, 'mi')}${use('i', 940, 306, 34, 'mi')}${cell(J.coal, v.coal.have, 862, 'cb c')}${cell(J.iron, v.iron.have, 936, 'cb i')}</g>` + tw.join(''));
+    set('.dy', ln.join('') + `<g class="mk2${dz(S.act === 'build' || S.act === 'link')}"><rect class="tb" x="834" y="296" width="158" height="${64 + 7 * 30}" rx="12"/>${use('c', 868, 306, 34, 'mi')}${use('i', 940, 306, 34, 'mi')}${cell(J.coal, v.coal.have, 862, 'cb c')}${cell(J.iron, v.iron.have, 936, 'cb i')}</g>` + tw.join(''));
     lab = ''; put();
   }
+  let vis = null;
   function labels(fs) {   // 이름표: 글자가 12px 아래로 작아지지 않게 지도 배율에 맞춰 다시 그림
-    const key = fs.toFixed(2) + V.fit; if (key === lab || !$('.lb')) return; lab = key; const rh = fs * (V.k < .32 ? 1.15 : 1.3), o = [];
-    const tag = (p, n, r, cy, c = '') => { const w = Math.max(c ? 0 : Math.min(p.w, 104), n.length * fs * .9 + fs * .5), x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, p.x)); o.push(`<g class="${c}" fill="${REG[r][0]}"><rect x="${x - w / 2}" y="${cy}" width="${w}" height="${rh}" rx="${fs * .25}"/><text x="${x}" y="${cy + rh / 2 + fs * .35}" fill="${REG[r][1]}">${n}</text></g>`); };
+    const key = fs.toFixed(2) + V.fit + (vis ? [...vis].join() : ''); if (key === lab || !$('.lb')) return; lab = key; const rh = fs * (V.k < .32 ? 1.15 : 1.3), o = [];
+    const tag = (p, n, r, cy, c = '') => { const w = Math.max(c ? 0 : Math.min(p.w, 104), n.length * fs * .9 + fs * .5), x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, p.x)); o.push(`<g class="${c}${vis && !vis.has(p.id) ? ' dz' : ''}" fill="${REG[r][0]}"><rect x="${x - w / 2}" y="${cy}" width="${w}" height="${rh}" rx="${fs * .25}"/><text x="${x}" y="${cy + rh / 2 + fs * .35}" fill="${REG[r][1]}">${n}</text></g>`); };
     const small = V.k < .32; for (const t of Object.values(J.T)) if (!small || t.region !== 'f') tag(small && t.id === 'wolver' ? { ...t, x: 366 } : t, t.region === 'f' ? '농장' : t.name, t.region, t.top - 3 - rh);   // 작게 볼 때는 겹치는 이름표를 피함
     for (const m of Object.values(J.K)) { tag(m, m.name, 'm', m.top - 3 - rh); const [k, n] = m.bonus; if (V.k >= .33 && v.stalls[m.id].g.length) tag(m, { pts: `+${n}점`, dev: '개량', inc: `소득+${n}`, money: `+${n}파운드` }[k], 'm', m.top + Z + 5, 'bo'); }
     const g = $('.lb'); g.style.fontSize = fs + 'px'; g.innerHTML = o.join('');
@@ -313,7 +314,22 @@ function mount(root, ctx) {
   }
   function paint() {
     if (!J || !v || dead) return; tidy(); const l = L(), rb = $('.rb'), c = ['rb', 'era' + v.era, l && 'my', v.over && 'is-over', !v.hand && 'is-watch', busy && 'busy', ctx.hint && 'hintr'].filter(Boolean).join(' '); if (rb.className !== c) rb.className = c;
-    paintPlayers(); paintHand(); set('.dk', dock()); cover(); paintMap(); refocus();
+    paintPlayers(); paintHand(); set('.dk', dock()); cover(); paintMap(); refocus(); const f = focus(); for (const z of ZONES) $('.' + z).classList.toggle('dz', !!f && !f.includes(z));
+  }
+
+  /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 (null = 모두 또렷) */
+  const ZONES = ['pl', 'bar2', 'mv', 'hand', 'mat', 'lg'];
+  function focus() {
+    const l = L(), a = S.act; if (!l || v.over || lift === stepKey || S.see) return null;
+    if (l.step === 'debt') return ['mv']; if (l.step === 'bonus') return ['mat', 'bar2']; if (l.step === 'end' && a !== 'sell') return [];
+    if (!a) return ['mv', 'hand']; if (a === 'build') return ['mv', 'hand', 'mat', 'bar2'];
+    const card = plan() && !v.selling ? ['hand'] : [];
+    return a === 'link' ? ['mv', 'bar2', ...card] : a === 'develop' ? ['mat', 'bar2', ...card] : a === 'sell' ? ['mv', ...card] : ['hand'];
+  }
+  function spots(lit) {   // 지도 안에서 또렷하게 둘 곳: 고를 수 있는 곳과 고른 곳
+    const f = focus(), n = lit.t.size + lit.l.size + lit.tile.size; if (!f || !f.includes('mv') || !n || (!S.act && v.legal.step === 'act')) return null;
+    const p = new Set([...lit.t, ...lit.m, ...[...lit.tile].map(town), S.t, S.m, S.id && town(S.id)]); for (const i of [...lit.l, S.l, S.l2]) if (i != null) for (const x of [J.L[i].a, J.L[i].b, J.L[i].c]) p.add(x);
+    return { p, l: (i) => lit.l.has(i) || i === S.l || i === S.l2 || v.links[i] === room.me };
   }
 
   /* ── 창 ── */
@@ -361,6 +377,7 @@ function mount(root, ctx) {
     hint: () => { if (asking || busy) return; const k = stepKey; asking = true; paint(); ctx.hint().then((m) => { asking = false; if (!dead && v && mine() && stepKey === k) take(m); }, () => { asking = false; }).then(() => { if (!dead) paint(); }); },
     retry: () => boot(), reload: () => location.reload(),
   };
+  for (const t of ['pointerdown', 'click']) root.addEventListener(t, (e) => { if (e.target.closest(':is(.rb,.mapb)>.dz')) { lift = stepKey; paint(); } }, true);
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && root.contains(b) && !b.disabled && (v && J || b.dataset.a === 'retry')) ACT[b.dataset.a](b, e); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && v && J) clear(); });
 
@@ -398,5 +415,6 @@ const rules = () => `<h3>목표</h3><p>운하 시대와 철길 시대, 두 시�
 <h3>석탄 · 철 · 맥주</h3><ul><li><b>석탄</b>은 길로 이어진 가장 가까운 탄광에서 가져와요. 없으면 상인 도시까지 이어졌을 때 시장에서 사요.</li><li><b>철</b>은 이어지지 않아도 돼요. 아무 제철소에서나 쓰고, 다 떨어지면 시장에서 사요.</li><li><b>맥주</b>는 내 양조장이면 어디서든, 남의 양조장은 이어져 있어야 써요. 상인의 맥주를 쓰면 덤이 있어요.</li><li>탄광 · 제철소 · 양조장은 자원이 다 떨어지면 뒤집혀요. 남이 써 줘도 내 소득이 올라요.</li></ul>
 <h3>라운드 끝</h3><p>돈을 적게 쓴 사람이 다음 라운드에 먼저 해요. 소득 단계만큼 돈을 받고, 마이너스면 내요. 모자라면 지은 산업을 반값에 팔아야 해요.</p>
 <h3>시대 끝</h3><p>내 길마다 양쪽 도시의 뒤집힌 타일에 적힌 길 점수를 더하고(상인 도시는 2점), 뒤집힌 타일 점수를 받아요. 운하 시대가 끝나면 운하와 1단계 타일은 치우고, 2단계부터는 남아서 한 번 더 점수가 돼요.</p>
-<h3>같은 점수</h3><p>소득 단계가 높은 사람, 그다음은 돈이 많은 사람이 이겨요. '운하 시대만' 판은 남은 돈 4파운드마다 1점(15점까지), 소득 단계만큼, 뒤집힌 2단계 이상 타일 점수를 한 번 더 받아요.</p>`;
+<h3>같은 점수</h3><p>소득 단계가 높은 사람, 그다음은 돈이 많은 사람이 이겨요. '운하 시대만' 판은 남은 돈 4파운드마다 1점(15점까지), 소득 단계만큼, 뒤집힌 2단계 이상 타일 점수를 한 번 더 받아요.</p>
+<h3>화면 쓰는 법</h3><p>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</p>`;
 export default { mount, rules, fit: true };

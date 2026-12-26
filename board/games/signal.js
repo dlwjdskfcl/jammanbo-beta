@@ -70,7 +70,7 @@ const artOf = (c) => { const k = [].concat(...(c.fx || []), ...(c.circ || []).ma
 
 function mount(root, ctx) {
   const { esc, color } = ctx, $ = (q) => root.querySelector(q), nm = (i) => esc(ctx.name(i)), say = (t) => esc(t).replace(/\{p(\d)\}/g, (_, i) => nm(+i));
-  let v = null, busy = false, dead = false, ctxKey = '', evN = -1, okAt = 0, shut = null, sel = [], first = true;
+  let v = null, busy = false, dead = false, ctxKey = '', evN = -1, lift = '', okAt = 0, shut = null, sel = [], first = true;
   const S = { go: '', pick: null, tab: 'sky', see: null, sure: false, all: false }, acc = [0, 0, 0], pacc = {};
   root.innerHTML = `<div class="sg"><ol class="who" aria-label="참가자"></ol>
   <div class="skyb"><svg class="sky" viewBox="-260 -260 520 520" role="img"><g class="wd"><g class="base"></g><g class="over"></g></g></svg><p class="nx"></p><p class="news" role="status"></p><button type="button" class="zb" data-a="zoom"></button></div>
@@ -348,6 +348,7 @@ function mount(root, ctx) {
     if (busy) return; busy = true; const g = S.go; sg.classList.add('busy');
     ctx.send(m).then(() => { busy = false; if (g.startsWith('card:') || (g && S.go === g && !valid(g)) || (g.startsWith('free:') && !['free:move', 'free:place'].includes(g) && S.go === g)) S.go = ''; S.pick = null; S.sure = false; auto(); }, () => { busy = false; }).then(() => { sg.classList.remove('busy'); if (!dead && v) paint(); });
   }
+  for (const t of ['pointerdown', 'click']) root.addEventListener(t, (e) => { if (v && e.target.closest('.sg>.dz')) { lift = ctxKey; paint(); } }, true);
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !v || !root.contains(b)) return; const d = b.dataset, early = performance.now() - okAt < 300;
     if (d.tab) { S.tab = d.tab; return paint(); }
@@ -389,6 +390,13 @@ function mount(root, ctx) {
     if (snd) ctx.sfx(snd); if (!ctx.reduced) for (const s of Object.keys(gainOf)) { const b = $(`.sc[data-s="${s}"]`); if (b && gainOf[s] > 0) { const f = document.createElement('em'); f.className = 'pf'; f.textContent = '+' + gainOf[s]; b.parentNode.appendChild(f); setTimeout(() => f.remove(), 1000); } }
   }
 
+  /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 (null = 모두 또렷) */
+  const ZONES = ['who', 'skyb', 'p-plan', 'p-tech', 'p-alien', 'p-goal', 'p-mine', 'p-cards'], AT = (k) => (k === 'sky' ? 'skyb' : 'p-' + k);
+  function focus(N) {
+    if (!v.legal || v.over || lift === ctxKey) return null; const f = $('.tabs7').offsetParent ? [AT(S.tab)] : [];   // 폰: 지금 펴 둔 쪽은 늘 또렷
+    if (N) return [...f, ...(N.where ? [AT(N.where)] : []), ...(N.a === 'analyze' ? ['p-mine'] : []), ...(N.a === 'scan' || N.a === 'buy' || N.opts.some((o) => o.card) ? ['p-cards'] : [])];
+    return [...f, ...(S.go.startsWith('card:') ? ['p-cards'] : v.legal.end && !S.go ? [] : ['skyb', 'p-mine', 'p-cards'])];
+  }
   function paint() {
     if (!v || dead) return; if (S.go && !valid(S.go)) { S.go = ''; S.pick = null; auto(); } const N = now(); sg.dataset.tab = S.tab; sg.classList.toggle('mine', !!v.legal); sg.classList.toggle('picking', !!N && !N.where && N.opts.length > 0); sg.classList.toggle('chosen', !!S.pick);
     const jump = N && S.at !== ctxKey + S.go; S.at = ctxKey + S.go;
@@ -396,11 +404,12 @@ function mount(root, ctx) {
     const want = N ? paneOf(N) : ''; root.querySelectorAll('.tabs7 button').forEach((b) => { const k = b.dataset.tab, o = k === S.tab || (k === 'sky' && S.tab === 'pick'); b.setAttribute('aria-current', k === S.tab ? 'true' : 'false'); b.classList.toggle('on', o && k === S.tab); b.classList.toggle('dot', k === want && k !== S.tab); });
     if (jump && N.where !== 'sky') { const c = root.querySelector('.pane .can:not(.no)'); if (c && c.offsetParent) c.scrollIntoView({ block: 'nearest' }); }
     if (size()) put(); else drawSky(N);
+    const f = focus(N); for (const z of ZONES) $('.' + z).classList.toggle('dz', !!f && !f.includes(z)); sg.dataset.fz = f && N && N.opts.length ? N.where : '';
   }
   return {
     update(nv) {
       const old = v; v = nv; const C = v.legal && v.legal.choice, k = v.legal ? (C ? 'c' + C.options[0].m.c + C.kind : v.legal.end ? 'end' : 'main') + v.turn : 'w' + v.turn;
-      if (k !== ctxKey) { const keep = ctxKey && ctxKey[0] !== 'w' && v.legal && !C && /^free:(move|place)$/.test(S.go) && valid(S.go); ctxKey = k; if (!keep) S.go = ''; S.pick = null; S.why = ''; S.sure = false; S.see = v.legal ? null : S.see; okAt = performance.now(); auto(); if (shut && v.legal && old && !old.legal) { try { shut(); } catch (e) {} shut = null; } }
+      if (k !== ctxKey) { const keep = ctxKey && ctxKey[0] !== 'w' && v.legal && !C && /^free:(move|place)$/.test(S.go) && valid(S.go); ctxKey = k; lift = ''; if (!keep) S.go = ''; S.pick = null; S.why = ''; S.sure = false; S.see = v.legal ? null : S.see; okAt = performance.now(); auto(); if (shut && v.legal && old && !old.legal) { try { shut(); } catch (e) {} shut = null; } }
       else if (S.pick) { const N = now(); if (!N || !N.opts.some((o) => o.key === S.pick)) S.pick = null; }
       paint(); events(); first = false;
     },
@@ -417,6 +426,7 @@ const rules = () => `<h3>목표</h3><p>태양계를 탐사하고 별의 신호�
 <h3>컴퓨터</h3><p>데이터를 왼쪽부터 6칸 채우면 분석할 수 있어요. 연산 보드 기술을 넣은 자리는 윗칸 2점과 아랫칸 보상이 생겨요.</p>
 <h3>외계 종족</h3><p>전파 · 생체 · 수식 흔적이 모두 모이면 숨은 종족이 드러나고, 종족마다 다른 규칙과 카드가 생겨요. 한 판에 다섯 종족 중 둘이 나와요.</p>
 <h3>황금 목표판</h3><p>25 · 50 · 70점을 지날 때마다 하나를 골라요. 먼저 고를수록 점수가 커요. 게임이 끝날 때 끝 점수 카드와 함께 계산해요.</p>
+<h3>화면 쓰는 법</h3><p>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</p>
 <p>카드와 종족은 잠만보에서 새로 만들었어요.</p>`;
 
 export default { fit: true, mount, rules };

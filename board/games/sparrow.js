@@ -153,7 +153,7 @@ function mount(root, ctx) {
     const f = document.activeElement, had = f && f !== root && root.contains(f), key = had && (f.dataset.t ? `[data-t="${f.dataset.t}"]` : f.dataset.a ? `[data-a="${f.dataset.a}"]` : '');
     const end = v.phase !== 'play';
     w.className = `w n${v.n}${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${mine() ? ' go' : ''}${claim() ? ' cl' : ''}`;
-    put(tb, table()); put(wt, end ? '' : waiting()); put(hd, end ? '' : hand()); put(ac, end ? '' : action()); put(rs, end ? result() : ''); put(sd, side());
+    put(tb, table()); put(wt, end ? '' : waiting()); put(hd, end ? '' : hand()); put(ac, end ? '' : action()); put(rs, end ? result() : ''); put(sd, side()); focus();
     if (had && !root.contains(document.activeElement)) { const x = (key && root.querySelector(key + ':not(:disabled)')) || ac.querySelector('.pri:not(:disabled)') || hd.querySelector('button') || tb.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
   }
 
@@ -184,6 +184,16 @@ function mount(root, ctx) {
     }, t1 + 120 + k * 260); }));
     if (r.wins.some(x => x.s === v.me)) { ctx.sfx('win'); if (ctx.haptic) ctx.haptic('win'); } else if (r.how === 'ron' && r.from === v.me) { ctx.sfx('bad'); if (ctx.haptic) ctx.haptic('warn'); } else ctx.sfx('chip');
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== sig(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    const c = f && claim() ? v.legal.from : -1;
+    for (const x of tb.querySelectorAll('.s:not(.my)')) { dz(x, c >= 0 && +x.dataset.s !== c); for (const y of x.querySelectorAll('.who,.bk')) dz(y, c < 0); }
+    dz(tb.querySelector('.pl'), true); dz(sd, true);
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (v && e.target.closest('.dz')) { lift = sig(); focus(); } }, true);
 
   /* ── 누르기 ── */
   function send(m) {
@@ -250,6 +260,6 @@ const rules = () => `${sprite('sjr')}<div class="g-sparrow-sheet"><h3>목표</h3
 <h3>차례</h3><ol><li>패를 다섯 개씩 받아요. 선이 하나를 더 펼쳐 이번 판의 <b>도라</b>로 놓아요.</li><li>선부터 오른쪽으로 돌아가며, 하나를 가져오고(자동) 하나를 버려요. 버린 패는 자기 앞에 순서대로 놓여요.</li><li>여섯 개가 두 묶음이 되고 5점 이상이면 날 수 있어요. 누가 나거나 패가 다 떨어지면 판이 끝나고, 언제나 선이 오른쪽 사람으로 넘어가요.</li></ol>
 <h3>나는 방법</h3><ul><li><b>쯔모</b>: 내가 가져온 패로 나요. 나머지 사람이 점수를 똑같이 나눠 내고, 나누어떨어지지 않으면 올려요.</li><li><b>론</b>: 남이 버린 패로 나요. 버린 사람이 점수를 모두 내요.</li><li>내가 이번 판에 버린 적 있는 패와 같은 패로는 론할 수 없어요. 빨간 패도 같은 숫자로 쳐요. 쯔모는 돼요.</li><li>여럿이 함께 론하면 버린 사람의 오른쪽부터 차례로 받아요. 점수가 떨어지면 0점까지만 내고, 뒤 사람은 못 받아요. 0점이어도 계속해요.</li></ul>
 <h3>점수</h3><p>더해서 <b>5점부터</b> 날 수 있어요. 선이 나면 2점을 더 받지만, 이 2점은 5점을 채우는 데 못 써요.</p>${tableHtml('sjr', 2)}
-<h3>화면 보는 법</h3><ul><li>패를 누르면 그 패를 버렸을 때 무엇을 기다리는지, 났을 때 몇 점인지 먼저 보여 줘요. 버리기를 눌러야 버려져요.</li><li><b>대기</b> 표시는 버리면 하나만 더 오면 나는 패예요.</li><li>남이 버린 패로 날 수 있으면 나에게만 론 단추가 떠요. 넘겨도 다른 사람에게는 알리지 않아요.</li></ul></div>`;
+<h3>화면 보는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>패를 누르면 그 패를 버렸을 때 무엇을 기다리는지, 났을 때 몇 점인지 먼저 보여 줘요. 버리기를 눌러야 버려져요.</li><li><b>대기</b> 표시는 버리면 하나만 더 오면 나는 패예요.</li><li>남이 버린 패로 날 수 있으면 나에게만 론 단추가 떠요. 넘겨도 다른 사람에게는 알리지 않아요.</li></ul></div>`;
 
 export default { fit: true, mount, rules };

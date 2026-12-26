@@ -132,7 +132,7 @@ function mount(root, ctx) {
   }
   const castHtml = () => `<h3>이번 판의 역할</h3><p class="ct"><b class="g">선 ${v.cast.good.length}</b> ${v.cast.good.map(r => ROLE[r][0]).join(', ')}<br><b class="e">악 ${v.cast.evil.length}</b> ${v.cast.evil.map(r => ROLE[r][0]).join(', ')}</p>`;
 
-  function draw() { drawTop(); drawTrack(); drawPlayers(); drawAct(); drawRole(); put(hs, `<h3>투표 기록</h3>${histHtml()}`); w.className = 'w ph-' + v.phase + (v.legal ? ' my' : ''); }
+  function draw() { drawTop(); drawTrack(); drawPlayers(); drawAct(); drawRole(); put(hs, `<h3>투표 기록</h3>${histHtml()}`); w.className = 'w ph-' + v.phase + (v.legal ? ' my' : ''); focus(); }
 
   /* ── 효과: 누르기를 막지 않는 층에서만 ── */
   function word(t, c) { if (ctx.reduced || !fx.animate) return; const d = document.createElement('b'); d.className = c; d.textContent = t; fx.append(d); d.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1000, easing: 'cubic-bezier(.2,0,0,1)' }).finished.then(() => d.remove(), () => d.remove()); }
@@ -146,6 +146,17 @@ function mount(root, ctx) {
     }
     heard = Math.max(heard, top);
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== key(v), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    const k = f ? v.legal.k : '', T = k === 'vote' || k === 'quest' ? on(p => p.on) : k === 'claim' ? [v.legal.s] : k === 'ready' ? [] : targets();
+    [...ps.children].forEach((x, i) => dz(x, i !== v.me && T && !T.includes(i)));
+    for (const x of trk.querySelectorAll('.qs>li')) dz(x, !x.matches('.now,.win,.lose'));   // 지난 원정의 결과는 판단거리
+    dz(trk.querySelector('.vt'), k !== 'vote' || v.tr < 4); dz(hs, k === 'ready');
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (v && e.target.closest('.dz')) { lift = key(v); focus(); } }, true);
 
   function send(m) { if (busy) return; busy = true; tip = ''; draw(); ctx.send(m).catch(() => {}).then(() => { busy = false; if (v) draw(); }); }
   function peek(x) { open = x; if (x) looked = true; draw(); }
@@ -202,6 +213,6 @@ const rules = () => `<h3>목표</h3><p>모두 비밀 역할을 받아 <b>선의 
 <h3>역할</h3><ul><li><b>멀린</b> (선) 악의 편을 알아요. 모드레드만 못 봐요.</li><li><b>퍼시벌</b> (선) 멀린을 알아요. 모르가나가 있으면 둘 중 누가 멀린인지 몰라요.</li><li><b>충신</b> (선) 특별한 힘이 없어요.</li><li><b>암살자</b> (악) 마지막에 멀린을 지목해요.</li><li><b>모르가나</b> (악) 퍼시벌에게 멀린처럼 보여요.</li><li><b>모드레드</b> (악) 멀린에게 안 보여요.</li><li><b>오베론</b> (악) 다른 악의 편과 서로 몰라요. 멀린에게는 보여요.</li><li><b>하수인</b> (악) 특별한 힘이 없어요.</li></ul>
 <h3>추천 구성</h3><p>선의 편은 언제나 멀린과 퍼시벌, 나머지는 충신이에요. 악의 편은 5 · 6명 암살자와 모르가나, 7명은 오베론, 8명은 하수인, 9명은 모드레드, 10명은 모드레드와 오베론이 더 들어가요.</p>
 <h3>호수의 여인 (고르기 규칙, 7명부터)</h3><p>첫 대장의 오른쪽 사람이 토큰을 갖고 시작해요. 두 번째, 세 번째, 네 번째 원정이 끝날 때마다 가진 사람이 한 명의 편을 몰래 보고, 본 것을 말해도 숨겨도 거짓말해도 돼요. 토큰은 그 사람에게 가고, 가졌던 사람은 다시 볼 수 없어요.</p>
-<h3>화면</h3><ul><li><b>내 역할</b>은 누르고 있는 동안만 보여요. 톡 누르면 켜 두고, 다시 누르면 가려요.</li><li><b>투표 기록</b>에서 누가 제안하고 찬성하고 원정을 갔는지 한눈에 봐요.</li><li>투표하기 전에 <b>한마디</b>로 의견을 내고, 긴 이야기는 <b>채팅</b>으로 해요.</li></ul>`;
+<h3>화면</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li><b>내 역할</b>은 누르고 있는 동안만 보여요. 톡 누르면 켜 두고, 다시 누르면 가려요.</li><li><b>투표 기록</b>에서 누가 제안하고 찬성하고 원정을 갔는지 한눈에 봐요.</li><li>투표하기 전에 <b>한마디</b>로 의견을 내고, 긴 이야기는 <b>채팅</b>으로 해요.</li></ul>`;
 
 export default { fit: true, mount, rules };

@@ -420,3 +420,13 @@
 .g-signal .hd h2{font-size:17px}
 .g-signal .ds{font-size:15px;line-height:21px}
 }
+
+/* 지금 할 일과 상관없는 칸은 옅게 (signal.js focus) */
+.g-signal :is(.who>li,.skyb,.pane){transition:opacity .2s}
+.g-signal .dz:not(.who){opacity:.45}
+.g-signal :is(.pane).dz{filter:saturate(.3)}
+.g-signal .who.dz .wc:not(.me){opacity:.45;filter:saturate(.3)}
+.g-signal .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+/* 고르는 쪽 안에서도 고를 수 있는 자리만 또렷하게 */
+.g-signal :is([data-fz=plan] .p-plan .sp,[data-fz=tech] .p-tech .tc,[data-fz=goal] .p-goal .gt,[data-fz=alien] .p-alien :is(.cel,.dis,.ovr),[data-fz=mine] .p-mine :is(.cu,.cw,.mi)):not(.can){opacity:.45}
+.g-signal [data-fz=sky] .sky .sc:not(.can){opacity:.4}

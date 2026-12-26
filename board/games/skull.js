@@ -309,10 +309,19 @@ function mount(root, ctx) {
     w.className = `w${seats > 4 ? ' many' : ''}${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${swap ? ' swap' : ''}${mine() && !end ? ' go' : ''}`; w.style.setProperty('--n', seats); w.style.setProperty('--pc', seats < 5 ? seats : Math.ceil(seats / 2));
     put(mt, meta()); put(ps, end ? '' : players());
     put(tb, end ? roundTable() : (v.phase === 'bid' ? bidPanel() : ask ? powerPanel() : trick()) + strength());
-    put(ac, end ? '' : action()); put(hd, end || swap ? '' : hand());
+    put(ac, end ? '' : action()); put(hd, end || swap ? '' : hand()); focus();
     hd.style.setProperty('--all', v.cards); hd.style.setProperty('--j', Math.max(1, v.hand.length - 1));   // 카드 크기는 라운드 장수로 정해서 한 라운드 동안 그대로
     if (had && !root.contains(document.activeElement)) { const x = (key && root.querySelector(key + ':not(:disabled)')) || (f.dataset.a === 'hint' && ac.querySelector('[data-a=go]:not(:disabled)')) || hd.querySelector('button') || mt.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== sig(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    const all = v.phase === 'power' && v.ask.p === 'lead', top = v.phase === 'play' ? v.now.seat : -1;   // 다음 선을 고를 때는 모두의 비딩을 봐야 함
+    [...ps.children].forEach((x, i) => dz(x, !all && i !== v.me && i !== top));
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (v && e.target.closest('.dz')) { lift = sig(); focus(); } }, true);
 
   function send(m) {
     if (busy()) return;
@@ -398,6 +407,6 @@ const rules = () => `<h3>목표</h3><p>라운드마다 몇 트릭을 딸지 미�
 <h3>2명: 유령 손패</h3><ul><li>손패를 세 벌 나누고, 유령이 언제나 두 번째로 맨 위 카드를 뒤집어 내요. 유령은 무늬를 따르지 않고, 티그리스는 탈출로 내요.</li><li>유령이 이기면 유령이 다음 선이에요. 유령은 비딩도 점수도 없어요.</li></ul>
 <h3>확장 카드를 쓸 때 (74장)</h3><ul><li><b>크라켄 1장</b>: 아무도 그 트릭을 못 가져가요. 크라켄이 없었다면 이겼을 사람이 다음 선이에요.</li><li><b>흰고래 1장</b>: 특수 카드가 힘을 잃고, 무늬와 상관없이 가장 큰 숫자가 이겨요. 같으면 먼저 낸 쪽이에요. 숫자가 없으면 트릭이 사라지고 흰고래를 낸 사람이 다음 선이에요.</li><li>둘이 함께 나오면 나중에 나온 쪽만 힘을 써요.</li><li><b>약탈품 2장</b>: 탈출처럼 져요. 그 트릭을 딴 사람과 동맹이 되고, 둘 다 비딩을 맞히면 각각 +20점이에요. 크라켄이나 흰고래가 나온 트릭에서는 동맹이 없어요.</li></ul>
 <h3>해적 능력을 쓸 때</h3><p>해적 카드로 트릭을 이긴 사람이 바로 써요. 카드에 적힌 말이 능력이에요. 티그리스에는 능력이 없어요. 라운드의 마지막 트릭 뒤에는 비딩 고치기만 쓸 수 있어요.</p>${RT(['카드', '능력'], PK.map(k => [POWER[k][0], `<b>${POWER[k][1]}</b>: ${POWER[k][2]}`]))}
-<h3>화면 보는 법</h3><ul><li>노란 ‘선’이 이번 트릭을 시작한 사람이고, 숫자는 그다음에 내는 순서예요.</li><li>금색 테두리와 ‘이기는 중’이 지금 이 트릭을 이기고 있는 카드예요. 까닭은 탁자 위쪽에 나와요.</li><li>이름 아래 금색 ‘1위’는 총점이 가장 높은 사람이에요.</li><li>‘딴 1 / 비딩 2’ 옆의 ‘1 더’는 1트릭을 더 따야 한다는 뜻이에요. ‘맞음’은 비딩과 같고, ‘넘침’과 ‘부족’은 이번 비딩을 못 맞힌다는 뜻이에요.</li><li>카드를 누르면 설명이 나와요. ‘내기’ 단추나 같은 카드를 한 번 더 누르면 내요. 특수 카드의 움직임은 메뉴에서 끌 수 있어요. 어두운 카드를 누르면 못 내는 까닭이 나와요.</li><li>‘추천’은 AI와 하는 판에서만 나와요. 가장 센 AI가 내 자리라면 고를 비딩이나 카드를 골라 주고, 내는 것은 내가 정해요.</li></ul>`;
+<h3>화면 보는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>노란 ‘선’이 이번 트릭을 시작한 사람이고, 숫자는 그다음에 내는 순서예요.</li><li>금색 테두리와 ‘이기는 중’이 지금 이 트릭을 이기고 있는 카드예요. 까닭은 탁자 위쪽에 나와요.</li><li>이름 아래 금색 ‘1위’는 총점이 가장 높은 사람이에요.</li><li>‘딴 1 / 비딩 2’ 옆의 ‘1 더’는 1트릭을 더 따야 한다는 뜻이에요. ‘맞음’은 비딩과 같고, ‘넘침’과 ‘부족’은 이번 비딩을 못 맞힌다는 뜻이에요.</li><li>카드를 누르면 설명이 나와요. ‘내기’ 단추나 같은 카드를 한 번 더 누르면 내요. 특수 카드의 움직임은 메뉴에서 끌 수 있어요. 어두운 카드를 누르면 못 내는 까닭이 나와요.</li><li>‘추천’은 AI와 하는 판에서만 나와요. 가장 센 AI가 내 자리라면 고를 비딩이나 카드를 골라 주고, 내는 것은 내가 정해요.</li></ul>`;
 
 export default { fit: true, mount, rules };

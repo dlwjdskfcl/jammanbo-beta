@@ -89,7 +89,7 @@ function mount(root, ctx) {
     const sc = v.phase === 'show' ? scene() : null, end = v.phase === 'round' || v.over, f = document.activeElement, had = f && f !== root && root.contains(f) && ['a', 'c', 'r'].filter(k => k in f.dataset).map(k => `[data-${k}="${f.dataset[k]}"]`).join('');
     w.className = `w${end ? ' end' : ''}${v.me < 0 ? ' see' : ''}${sc || v.phase === 'take' ? ' show' : ''}${mine() ? ' go' : ''}`; w.style.setProperty('--n', v.n); w.style.setProperty('--pc', v.n > 5 ? Math.ceil(v.n / 2) : v.n);
     const id = sc && sc.at ? [v.round, v.no, sc.done, !!sc.at.full].join() : '', from = id && id !== drawn && live() && !(sc.at.took && !sc.at.full) ? hd.querySelector(`[data-s="${sc.at.s}"] .k`) : null, a = from && from.getBoundingClientRect();
-    put(mt, meta()); put(ps, end ? '' : players(sc)); put(tb, end ? table() : board(sc)); put(ac, end ? '' : action(sc)); put(hd, end ? '' : low(sc));
+    put(mt, meta()); put(ps, end ? '' : players(sc)); put(tb, end ? table() : board(sc)); put(ac, end ? '' : action(sc)); put(hd, end ? '' : low(sc)); focus();
     hd.className = 'hd' + (hd.querySelector('.pl') ? ' pls' : '');
     if (id && id !== drawn) {
       if (sc.at.took && sc.at.full) { ctx.sfx(sc.at.s === v.me ? 'bad' : 'coin'); if (sc.at.s === v.me && ctx.haptic) ctx.haptic('bad'); } else if (!sc.at.took) ctx.sfx('card');
@@ -100,6 +100,14 @@ function mount(root, ctx) {
     if (sc && !sc.end && Number.isFinite(sc.next)) tm = setTimeout(paint, Math.max(30, sc.next));
     if (had && !root.contains(document.activeElement)) { const x = root.querySelector(had + ':not(:disabled)') || hd.querySelector('button') || mt.querySelector('button'); if (x) x.focus({ preventScroll: true }); }
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = '';
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== sig(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    for (const x of ps.children) dz(x, !x.classList.contains('me'));
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (v && e.target.closest('.dz')) { lift = sig(); focus(); } }, true);
 
   function send(m) { if (busy()) return; sent = sig(); paint(); ctx.send(m).catch(() => { sent = null; if (v) paint(); }); }
   function hint() {
@@ -143,6 +151,6 @@ const rules = () => `<h3>목표</h3><p>카드에 달린 <b>방울</b>은 모두 
 <h3>줄을 가져갈 때</h3><ul><li><b>여섯 번째</b>로 놓이면 앞의 다섯 장을 가져오고, 내 카드가 새 줄의 첫 장이 돼요.</li><li>내 카드가 모든 줄의 끝보다 <b>작으면</b> 한 줄을 골라 가져오고, 그 자리에 내 카드를 놓아요.</li><li>가져온 카드는 손에 들지 않고 벌점으로만 세요.</li></ul>
 <h3>방울 수</h3><table><tr><th>카드</th><th>방울</th></tr><tr><td>55</td><td>7개</td></tr><tr><td>11 · 22 · 33 처럼 같은 숫자 두 개</td><td>5개</td></tr><tr><td>10 · 20 · 30 처럼 0으로 끝남</td><td>3개</td></tr><tr><td>5 · 15 · 25 처럼 5로 끝남</td><td>2개</td></tr><tr><td>나머지</td><td>1개</td></tr></table>
 <h3>필요한 카드만 쓰기</h3><p>방 설정에서 고르면 사람 수×10+4장만 써요. 네 명이면 1~44예요. 어떤 카드가 남았는지 셀 수 있어서 더 머리를 쓰게 돼요.</p>
-<h3>화면 보는 법</h3><ul><li>소가 있는 칸이 여섯 번째 자리예요. 여기에 놓이면 줄을 가져가요.</li><li>카드를 고르면 지금 줄 기준으로 갈 자리를 점선으로 보여 줘요. 남이 낸 카드에 따라 바뀔 수 있어요.</li><li>놓는 장면은 ‘한꺼번에 보기’로 줄이고, 모두 ‘계속’을 누르면 바로 넘어가요.</li></ul>`;
+<h3>화면 보는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>소가 있는 칸이 여섯 번째 자리예요. 여기에 놓이면 줄을 가져가요.</li><li>카드를 고르면 지금 줄 기준으로 갈 자리를 점선으로 보여 줘요. 남이 낸 카드에 따라 바뀔 수 있어요.</li><li>놓는 장면은 ‘한꺼번에 보기’로 줄이고, 모두 ‘계속’을 누르면 바로 넘어가요.</li></ul>`;
 
 export default { fit: true, mount, rules };

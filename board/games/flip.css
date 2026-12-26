@@ -128,3 +128,9 @@
   .g-flip .two{max-width:640px;margin-left:auto}
 }
 @container g (min-width:1000px) and (min-height:560.02px){.g-flip .ps{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}}
+
+/* 지금 할 일과 상관없는 곳은 옅게 (flip.js focus) */
+.g-flip :is(.p,.mb){transition:opacity .2s}
+.g-flip .dz{opacity:.45;filter:saturate(.3)}
+.g-flip :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-flip :is(.p,.mb){transition:none}}

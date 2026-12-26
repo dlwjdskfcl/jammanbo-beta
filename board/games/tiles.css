@@ -164,3 +164,9 @@
 .g-tiles-sheet .mini{display:block;width:100%;margin:12px 0;stroke:none}
 .g-tiles-sheet .fp{fill:var(--dn);font-size:44px;font-weight:700;text-anchor:middle}
 .g-tiles-sheet .sm{font-size:var(--text-body)}
+
+/* 지금 할 일과 상관없는 곳은 옅게 (tiles.js focus) */
+.g-tiles :is(.o,.lg,.f,.ctr>*){transition:opacity .2s}
+.g-tiles :is(.dz,.f.dz){opacity:.45;filter:saturate(.3)}
+.g-tiles :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
+@media (prefers-reduced-motion:reduce){.g-tiles :is(.o,.lg,.f,.ctr>*){transition:none}}

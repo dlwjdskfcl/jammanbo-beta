@@ -210,6 +210,7 @@ function mount(root, ctx) {
     const uniq = [...new Set(v.roles)];
     put(rs, `<button type="button" class="rb" data-a="roles" data-f="roles" aria-label="이번 판에 쓰는 역할 ${v.roles.length}장: ${uniq.map(r => NM(r) + (v.roles.filter(x => x === r).length > 1 ? ' ' + v.roles.filter(x => x === r).length + '장' : '')).join(', ')}. 누르면 설명을 봐요">${uniq.map(r => { const c = v.roles.filter(x => x === r).length; return `<span>${pic(r)}${c > 1 ? `<b>${c}</b>` : ''}</span>`; }).join('')}</button>`);
     paintSeats();
+    focus();
     if (put(pn, panel())) { const f = pn.querySelector('.fd'); if (f) f.scrollTop = f.scrollHeight; }
   }
 
@@ -246,6 +247,16 @@ function mount(root, ctx) {
     shut(); const list = v.says.filter(x => x.s === i), about = v.says.filter(x => x.s !== i && (x.p === i || x.q === i)), li = x => `<li><b>${nm(x.s)}</b> ${words(x.x)}</li>`, can = mine() && v.phase === 'talk' && i !== v.me;
     close = ctx.sheet(plain(i) + '님', `<div class="g-wolf-sheet pp"><h3>한 말</h3><ul>${list.map(li).join('') || '<li>아직 한 말이 없어요.</li>'}</ul>${about.length ? `<h3>이 사람에 대한 말</h3><ul>${about.map(li).join('')}</ul>` : ''}${can ? '<div class="cs ty"><button type="button" class="ch" data-q="sus">의심스러워요</button><button type="button" class="ch" data-q="trust">믿어요</button><button type="button" class="ch" data-q="saw">카드를 봤어요</button><button type="button" class="ch" data-q="rob">카드를 바꿨어요</button></div>' : ''}</div>`, el => el.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => say({ t: b.dataset.q, p: i }); }));
   }
+
+  /* 지금 할 일과 상관없는 곳은 옅게. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
+  let lift = ''; const step = () => v.phase + v.log[0].n;
+  function focus() {
+    const f = mine() && v.legal && !v.over && lift !== step(), dz = (el, off) => el.classList.toggle('dz', !!(f && off));
+    const off = f && v.phase !== 'talk', pals = open ? v.know.flatMap(k => ['wolves', 'boss', 'mason'].includes(k.k) ? k.who : []) : [];
+    for (const x of ss.querySelectorAll('.s')) dz(x, off && !x.matches('.me,.can') && !(night() && pals.includes(+x.dataset.i)));
+    dz(rs, off);
+  }
+  for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (!dead && v && (e.target.closest('.dz') || (e.target.closest('.tb') && !e.target.closest('button')))) { lift = step(); focus(); } }, true);
 
   /* ── 누르기 ── */
   function send(m, then) {
@@ -298,5 +309,6 @@ const rules = () => `<h3>목표</h3><p>하룻밤이 지나면 딱 한 번 투표
 <ul><li>행동은 처음 받은 역할로 하고, 이기는 편은 <b>마지막에 내 앞에 있는 카드</b>로 정해져요.</li><li>주정뱅이와 도플갱어는 꼭 골라야 하고, 나머지는 안 해도 돼요.</li><li>도플갱어 카드를 갖게 된 사람은 도플갱어가 따라 한 역할이 돼요. 불면증환자를 따라 했다면 맨 마지막에 내 카드를 다시 봐요.</li></ul>
 <h3>낮</h3><p>제한 시간 동안 자유롭게 이야기해요. 거짓말을 해도 돼요. ‘한마디 하기’로 역할과 본 것을 알리고, 채팅도 쓸 수 있어요. 모두 이야기를 마치면 바로 투표해요.</p>
 <h3>투표</h3><p>모두 동시에 한 명을 골라요. 가장 많은 표를 받은 사람이 쫓겨나요. 동점이면 모두 쫓겨나고, 모두 한 표 이하면 아무도 쫓겨나지 않아요. 사냥꾼이 쫓겨나면 사냥꾼이 고른 사람도 함께 나가요.</p>
-<h3>누가 이기나요</h3><ul><li><b>마을 편</b>: 늑대인간이 한 명이라도 쫓겨나면 이겨요. 참가자 가운데 늑대인간이 없다면 아무도 쫓겨나지 않아야 이겨요.</li><li><b>늑대 편</b>: 늑대인간이 있고, 한 명도 쫓겨나지 않으면 이겨요. 단, 무두장이가 쫓겨나면 이기지 못해요.</li><li><b>하수인</b>: 늑대 편이에요. 늑대인간이 아무도 없으면, 나 말고 다른 사람이 쫓겨나야 이겨요.</li><li><b>무두장이</b>: 내가 쫓겨나면 이겨요. 이때 늑대인간도 함께 쫓겨났다면 마을 편도 이겨요.</li></ul>`;
+<h3>누가 이기나요</h3><ul><li><b>마을 편</b>: 늑대인간이 한 명이라도 쫓겨나면 이겨요. 참가자 가운데 늑대인간이 없다면 아무도 쫓겨나지 않아야 이겨요.</li><li><b>늑대 편</b>: 늑대인간이 있고, 한 명도 쫓겨나지 않으면 이겨요. 단, 무두장이가 쫓겨나면 이기지 못해요.</li><li><b>하수인</b>: 늑대 편이에요. 늑대인간이 아무도 없으면, 나 말고 다른 사람이 쫓겨나야 이겨요.</li><li><b>무두장이</b>: 내가 쫓겨나면 이겨요. 이때 늑대인간도 함께 쫓겨났다면 마을 편도 이겨요.</li></ul>
+<h3>화면 보는 법</h3><p>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요. 이야기하는 동안에는 모두 또렷해요.</p>`;
 export default { fit: true, mount, rules };
