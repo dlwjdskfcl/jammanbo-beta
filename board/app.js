@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.8.0';
+const VER = '1.8.1';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -288,7 +288,7 @@ function paintRooms() {
   const only = S.route.n === 'tichu', L = S.lobby && (only ? [] : S.lobby).concat(S.trooms).sort((a, b) => (b.mine - a.mine) || ((a.st === 'wait' ? 0 : 1) - (b.st === 'wait' ? 0 : 1)) || (b.upd - a.upd)), st = { wait: '기다리는 중', play: '게임 중', end: '끝난 판' };
   const row = (r) => {
     const n = r.seats.filter(Boolean).length, full = n >= r.cap;
-    return '<li><a class="room' + (r.mine ? ' mine' : '') + '" href="' + (r.gid === 'tichu' ? ROOT + 'tichu/' : '') + '#/room/' + r.id + '">' + icon(r.gid, 40) + '<span class="gtx"><b>' + esc(r.name) + '</b><small>' + gname(r.gid) + ' · ' + n + '/' + r.cap + '명' + (r.lock ? ' · 비밀번호' : '') + '</small><small class="who">' + r.seats.filter(Boolean).map((s) => esc(s.n)).join(', ') + '</small></span><span class="st ' + r.st + '">' + (r.st === 'play' && r.brief ? esc(r.brief) : st[r.st]) + '<em>' + (r.mine ? '이어서 하기' : r.st === 'wait' && !full ? '들어가기' : '구경하기') + '</em></span></a></li>';
+    return '<li><a class="room' + (r.mine ? ' mine' : '') + '" href="' + (r.gid === 'tichu' ? ROOT + 'tichu/' : '') + '#/room/' + r.id + '">' + icon(r.gid, 40) + '<span class="gtx"><b>' + esc(r.name) + '</b><small>' + gname(r.gid) + ' · ' + n + '/' + r.cap + '명' + (r.lock ? ' · 비밀번호' : '') + '</small><small class="who">' + r.seats.filter(Boolean).map((s) => esc(s.n)).join(', ') + '</small></span><span class="st">' + (r.st === 'play' && r.brief ? esc(r.brief) : st[r.st]) + '<em>' + (r.mine ? '이어서 하기' : r.st === 'wait' && !full ? '들어가기' : '구경하기') + '</em></span></a></li>';
   };
   const key = JSON.stringify(L && L.map(({ upd, ...x }) => x)); if (el.dataset.k === key) return; el.dataset.k = key || '';
   el.innerHTML = '<h2>열린 방</h2>' + (!L ? skel() : L.length ? '<ul class="rooms">' + L.map(row).join('') + '</ul>' : '<p class="empty">' + (only ? '지금 열린 티츄 방이 없어요. 방을 만들거나 AI와 연습해 보세요.' : '지금 열린 방이 없어요. 아래에서 게임을 골라 방을 만들거나 AI와 연습해 보세요.') + '</p>');
