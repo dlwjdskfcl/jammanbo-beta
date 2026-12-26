@@ -169,7 +169,7 @@ html[data-fit] .nxt{align-items:flex-end;width:120px;padding:8px max(8px,env(saf
 dialog.bsheet{border:0;width:100%;max-width:100%;margin:auto 0 0;padding:0;max-height:calc(100vh - 104px);max-height:calc(var(--app-h,100dvh) - 48px);display:flex;flex-direction:column;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-3)}
 dialog.bsheet::backdrop{background:var(--color-scrim)}
 .shd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--color-border)}
-.shd h2:focus{outline:none}
+.shd h2:focus,#seath:focus{outline:none}
 .sbd{padding:16px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;min-height:0}
 @media (min-width:600px){dialog.bsheet{margin:auto;width:calc(100% - 32px);max-width:560px;border-radius:var(--radius-sheet)}}
 .menu{display:grid}
@@ -187,6 +187,7 @@ dialog.bsheet::backdrop{background:var(--color-scrim)}
 .chat b{margin-right:8px}
 .chat .sc{border-left:4px solid var(--sc);padding-left:6px}
 .chat .sys{color:var(--color-text-muted)}
+.cq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .cform{display:flex;gap:8px;margin-top:12px}
 .cform .inp{flex:1;min-width:0}
 /* 의견 보내기 */

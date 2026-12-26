@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.4.2';
+const VER = '1.5.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -156,7 +156,7 @@ function lobbyOpen() {
     if (j.e) { const e = errOf(j); if (isAuth(e.code)) return authFail(e); lobbyClose(); netBand(true); lbT = setTimeout(lobbyOpen, 5000); if (!S.me) renderLogin(e.message, 'retry'); return; }
     lbFail = 0; netBand(false);
     if (j.me) S.me = j.me; if (j.games) { S.games = j.games; S.tichu = j.tichu; }
-    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games) route(); }
+    if (j.lobby) { S.lobby = j.lobby; if (S.route.n === 'boot') return route(); if (S.route.n === 'home') paintRooms(); if (S.route.n === 'game' && j.games && !$('#make')) route(); }
   }, () => { LB = null; if (S.route.n === 'login' || S.route.n === 'room') return; lbFail++; netBand(true); if (S.route.n === 'boot' && lbFail >= 3) { renderLogin(NET, 'retry'); netBand(false); return; } lbT = setTimeout(lobbyOpen, Math.min(8000, 700 * lbFail)); });
   LB.onopen = () => LB && LB.send({ fn: 'hello', t: S.token });
 }
@@ -193,7 +193,7 @@ async function join(id) {
     if (S.roomId !== id || S.route.n !== 'room' || e.code === 'net') return;
     if (e.code === 'pw') { roomClose(); return askPw(id, e.message, !!S.pw); }
     if (isAuth(e.code)) return authFail(e);
-    if (e.code === 'gone' || e.code === 'kicked') { roomClose(); S.roomId = ''; toast(e.message, true); location.replace('#/'); return; }
+    if (e.code === 'gone' || e.code === 'kicked') { roomClose(); S.room = null; S.roomId = ''; leaveScreen(); closeSheets(); toast(e.message, true); location.replace('#/'); return; }
     roomClose(); netBand(true); rmT = setTimeout(() => join(id), 5000);   // 로그인 확인 서버가 바쁨 등
   }
 }
@@ -338,9 +338,17 @@ function loadMod(id) {
 
 /* ================= 방 ================= */
 let G = null, shown = '', turnKey = '', chatSeen = 0, chatOpen = null, leaving = false;   // G: 그려 둔 게임판 {id, gid, mod}
-function leaveScreen() { delete document.documentElement.dataset.fit; if (G && G.mod) try { G.mod.destroy(); } catch (e) { console.error(e); } G = null; }
+/* 앉아서 하는 동안 폰 화면이 꺼지지 않게 (남의 차례를 기다릴 때). 탭을 가리면 브라우저가 스스로 풀어서, 돌아오면 다시 켬 */
+let lock = null, lockOn = false;
+function awake(on) {
+  lockOn = on; if (!on) { if (lock && lock.release) { const l = lock; lock = null; l.release().catch(() => {}); } return; }
+  if (lock || document.hidden || !navigator.wakeLock) return;
+  lock = {}; navigator.wakeLock.request('screen').then((l) => { if (!lockOn) { lock = null; l.release().catch(() => {}); return; } lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); }, () => { lock = null; });
+}
+const awakeRoom = () => { const r = S.room, s = r && r.me >= 0 ? r.seats[r.me] : null; awake(S.route.n === 'room' && !!s && r.status === 'play' && !s.afk); };
+function leaveScreen() { awake(false); delete document.documentElement.dataset.fit; if (G && G.mod) try { G.mod.destroy(); } catch (e) { console.error(e); } G = null; }
 function openRoom(id) {
-  lobbyClose(); S.route = { n: 'room' }; shown = turnKey = ''; leaving = false;
+  lobbyClose(); S.route = { n: 'room' }; shown = turnKey = ''; leaving = false; chatTick.told = 0;
   const r = S.room && S.room.id === id ? S.room : null;
   S.roomId = id; if (!r) { S.room = null; S.pw = ''; }
   chatSeen = r ? r.chat.reduce((a, c) => Math.max(a, c.i), 0) : -1; head(r ? r.name : '방', '', false);
@@ -350,7 +358,7 @@ function openRoom(id) {
 /** 주소가 바뀌어 방 화면을 떠남: 기다리는 방 · 끝난 방이면 자리에서 일어나고, 게임 중이면 자리를 둠(로비에서 이어서 하기) */
 function exitRoom() {
   if (S.roomId) clearErr();   // 내보내짐 · 닫힘(roomId 를 먼저 비움)의 까닭은 로비에서도 남겨 둠
-  const r = S.room; if (r && RM && !leaving && r.me >= 0 && r.status !== 'play') try { RM.send({ id: ++seq, fn: 'leave', a: {} }); } catch (e) {}
+  const r = S.room; if (r && RM && !leaving && r.me >= 0 && r.status !== 'play') try { RM.send({ id: ++seq, fn: 'leave', a: { from: r.status } }); } catch (e) {}
   const c = RM; RM = null; if (c) setTimeout(c.close, 300);
   clearTimeout(rmT); wait.clear(); leaveScreen(); S.room = null; S.roomId = ''; S.pw = ''; rmFail = 0; netBand(false);
 }
@@ -361,22 +369,24 @@ function applyRoom(r) {
   const was = S.room; S.room = r; netBand(false);
   head(r.name, gname(r.gid) + (r.watch.length ? ' · 구경 ' + r.watch.length + '명' : ''), false);
   if (r.status === 'wait') { leaveScreen(); shown = ''; paintWait(r); } else paintPlay(r);
-  chatTick(r, was); if (chatOpen) chatOpen();
+  awakeRoom(); chatTick(r, was); if (chatOpen) chatOpen();
   if (r.status === 'end' && shown !== r.matchId) { shown = r.matchId; setTimeout(() => { if (S.room && S.room.matchId === r.matchId) showResult(true); }, REDUCED ? 0 : 900); } else if (resultPaint) resultPaint();
 }
 /* ---------- 기다리는 방 ---------- */
 function paintWait(r) {
   const n = r.seats.filter(Boolean).length, m = (S.games && S.games[r.gid]) || null, min = m ? m.min : 2, sig = JSON.stringify([r.seats, r.opt, r.host, r.me, r.name, r.watch]);
-  if (V.dataset.w === r.id + sig) return; V.dataset.w = r.id + sig;
+  if (V.dataset.w === r.id + sig && $('.seats', V)) return; V.dataset.w = r.id + sig;
+  const f = document.activeElement, fk = f && f !== V && V.contains(f) ? (f.id ? '#' + f.id : ['sit', 'bot', 'kick'].filter((k) => f.dataset[k] !== undefined).map((k) => '[data-' + k + '="' + f.dataset[k] + '"]').join('')) : null;
   const o = r.opt, optTx = [...(m ? m.opts.map((x) => x.name + ' ' + ((x.vals.find((y) => String(y[0]) === String(o.g[x.k])) || [])[1] || '')) : []), '차례 ' + secs(o.timer), 'AI ' + LV[o.lv], ...(o.lock ? ['비밀번호 있음'] : []), ...(o.hide ? ['목록에 숨김'] : [])];
-  V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(r.gid, 48) + '<div><h2>' + gname(r.gid) + '</h2><small>' + esc(optTx.join(' · ')) + '</small></div></div><h3>자리 ' + n + '/' + r.seats.length + '</h3><ul class="seats">' +
+  V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(r.gid, 48) + '<div><h2>' + gname(r.gid) + '</h2><small>' + esc(optTx.join(' · ')) + '</small></div></div><h3 id="seath" tabindex="-1">자리 ' + n + '/' + r.seats.length + '</h3><ul class="seats">' +
     r.seats.map((s, i) => '<li class="' + (s ? '' : 'none') + (i === r.me ? ' me' : '') + '">' + (s ? av(s.name, 32) + '<span class="nm">' + esc(s.name) + '<small>' + (s.host ? '방장' : s.bot ? 'AI ' + LV[o.lv] : s.on ? '준비됨' : '연결 끊김') + '</small></span>' + (r.host && i !== r.me ? '<button type="button" class="btn sm" data-kick="' + i + '" aria-label="' + esc(s.name) + (s.bot ? ' 빼기' : ' 내보내기') + '">' + (s.bot ? '빼기' : '내보내기') + '</button>' : '')
       : '<span class="nm">빈자리</span>' + (r.me < 0 ? '<button type="button" class="btn sm" data-sit="' + i + '">앉기</button>' : r.host ? '<button type="button" class="btn sm" data-bot="' + i + '">AI 넣기</button>' : '')) + '</li>').join('') + '</ul>' +
     (r.watch.length ? '<p class="cap">구경: ' + r.watch.map(esc).join(', ') + '</p>' : '') +
     '<div class="acts"><button type="button" class="btn" id="inv">초대 링크 보내기</button>' + (r.host ? '<button type="button" class="btn" id="opt">방 설정</button>' : '') + '</div>' +
     '<div class="acts cta">' + (r.host ? '<button type="button" class="btn pri" id="start"' + (n < min ? ' disabled' : '') + '>게임 시작</button>' : r.me < 0 && n < r.seats.length ? '<button type="button" class="btn pri" data-sit="">자리에 앉기</button>' : '') + '</div>' +
     '<p class="cap">' + (r.host ? (n < min ? '최소 ' + min + '명이 있어야 시작할 수 있어요. 빈자리에 AI를 넣어도 돼요.' : '앉는 순서는 시작할 때 무작위로 섞어요.') : r.me < 0 ? '구경하는 중이에요.' : esc(r.hostName) + '님이 시작하기를 기다리고 있어요.') + '</p></section><section class="card rules" id="rules"><h2>규칙</h2></section></div>';
-  $$('[data-kick]').forEach((b) => { b.onclick = () => { const i = +b.dataset.kick, s = r.seats[i]; if (s.bot) go('kick', { seat: i }); else ask(s.name + '님을 내보낼까요?\n이 방에는 다시 들어올 수 없어요', '내보내기', () => go('kick', { seat: i, n: s.name }), true); }; });
+  if (fk !== null) ((fk && $(fk, V)) || $('#seath')).focus({ preventScroll: true });   // 다시 그려도 누르던 자리를 잃지 않게 (키보드 · 화면 읽어주기)
+  $$('[data-kick]').forEach((b) => { b.onclick = () => { const i = +b.dataset.kick, s = r.seats[i]; if (s.bot) go('kick', { seat: i }); else ask(s.name + '님을 내보낼까요?\n' + (s.on ? '이 방에는 다시 들어올 수 없어요' : '연결이 끊긴 상태예요. 돌아오면 다시 앉을 수 있어요'), '내보내기', () => go('kick', { seat: i, n: s.name }), true); }; });
   $$('[data-bot]').forEach((b) => { b.onclick = () => go('bot', { seat: +b.dataset.bot }); });
   $$('[data-sit]').forEach((b) => { b.onclick = () => go('join', b.dataset.sit === '' ? {} : { seat: +b.dataset.sit }); });
   $('#inv').onclick = invite;
@@ -417,6 +427,7 @@ function paintStatus(r) {
   else if (mine) t = '내 차례예요';
   else if (pend.length === 1) t = seatName(pend[0]) + '님 차례예요';
   else if (pend.length) t = pend.length + '명이 고르고 있어요';
+  else if (g.waiting) t = g.waiting + '명이 남았어요';   // 누구인지는 숨기는 단계 (늑대마을의 밤)
   if (r.canBack && r.status === 'play') b = '<button type="button" class="btn pri sm" data-a="join">내 자리로</button>';
   else if (r.me < 0 && r.status === 'play') t = '구경 중 · ' + t;
   el.className = 'status' + (mine && !(st && st.afk) ? ' my' : ''); const tx = $('#stx'); if (tx.textContent !== t) tx.textContent = t;
@@ -447,9 +458,9 @@ function showResult(first) {
   const team = (INFO[r.gid] || {}).team;   // 편 게임: 등수 대신 승패
   sheet(my ? (team ? (my.rank === 1 ? '이겼어요' : '졌어요') : my.rank === 1 ? '1등이에요' : my.rank + '등으로 끝났어요') : '게임 결과', '<ol class="res">' + rows.map((x) => { const s = r.seats[x.seat]; return '<li class="' + (x.seat === r.me ? 'me' : '') + '"><span class="rk">' + (team ? (x.rank === 1 ? '승' : '패') : x.rank) + '</span>' + av(s.name, 32) + '<span class="nm">' + esc(s.name) + bot(s) + '<small>' + x.parts.map((p) => esc(p[0]) + ' ' + p[1]).join(' · ') + '</small></span>' + (team ? '' : '<b>' + num(x.score) + '점</b>') + '</li>'; }).join('') + '</ol><p class="cap" id="rsv"></p><div class="acts cta"><button type="button" class="btn" id="rhome">로비로</button>' + (r.me >= 0 ? '<button type="button" class="btn pri" id="rmore">한 판 더</button>' : '') + '</div>', (el, close) => {
     const hs = r.seats.filter((s) => s && !s.bot).length;
-    resultPaint = () => { const n = S.room; if (!n || n.matchId !== r.matchId || n.status !== 'end') return close(); $('#rsv', el).textContent = n.saved === 'retry' ? '기록을 저장하지 못해 다시 시도하고 있어요. 자동으로 이어서 저장해요.' : n.saved === 'ok' ? (hs < 2 ? '내 기록에 저장했어요. 사람이 둘 이상인 판만 순위에 올라가요.' : '기록을 저장했어요. 통합 순위에 바로 올라가요.') : '기록을 저장하고 있어요…'; };
+    resultPaint = () => { const n = S.room; if (!n || n.matchId !== r.matchId || n.status === 'play') return close(); const b = $('#rmore', el); if (b && n.status === 'wait') b.textContent = '대기방 보기'; $('#rsv', el).textContent = n.saved === 'retry' ? '기록을 저장하지 못해 다시 시도하고 있어요. 자동으로 이어서 저장해요.' : n.saved === 'ok' ? (hs < 2 ? '내 기록에 저장했어요. 사람이 둘 이상인 판만 순위에 올라가요.' : '기록을 저장했어요. 통합 순위에 바로 올라가요.') : '기록을 저장하고 있어요…'; };
     resultPaint(); $('#rhome', el).onclick = () => { close(); location.hash = '#/'; };
-    const m = $('#rmore', el); if (m) m.onclick = () => { m.disabled = true; call('again').then(close, () => { m.disabled = false; }); };
+    const m = $('#rmore', el); if (m) m.onclick = () => { if (S.room && S.room.status === 'wait') return close(); m.disabled = true; call('again').then(close, () => { m.disabled = false; }); };
   }, () => { resultPaint = null; });
 }
 const showRules = () => loadMod(S.room.gid).then((M) => sheet(gname(S.room.gid) + ' 규칙', '<div class="rules">' + M.rules() + '</div>'), () => toast('규칙을 불러오지 못했어요', true));
@@ -458,12 +469,14 @@ function chatTick(r, was) {
   const last = r.chat.reduce((a, c) => Math.max(a, c.i), 0); if (chatSeen < 0 || (was && was.id !== r.id)) chatSeen = last;
   if (chatOpen) { chatSeen = last; } else { const fresh = r.chat.filter((c) => c.i > chatSeen && c.n && c.n !== (S.me && S.me.name)); if (fresh.length && fresh[fresh.length - 1].i > (chatTick.told || 0)) { const c = fresh[fresh.length - 1]; chatTick.told = c.i; toast(c.n + ': ' + c.m); } $('#btnChat .dot').hidden = !fresh.length; }
 }
+const QUICK = ['안녕하세요', '좋아요', '아깝다', '잠깐만요', '고마워요', '한 판 더 해요'];
 function openChat() {
   if (chatOpen) return; chatTick.told = 0; $('#btnChat .dot').hidden = true;
   const line = (c) => (c.n ? '<li><b' + (c.s >= 0 ? ' style="--sc:' + seatColor(c.s) + '" class="sc"' : '') + '>' + esc(c.n) + '</b>' + esc(c.m) + '</li>' : '<li class="sys">' + esc(c.m) + '</li>');
-  sheet('채팅', '<ul class="chat" id="clist" aria-live="polite"></ul><form class="cform" id="cf"><input class="inp" id="ci" maxlength="100" aria-label="채팅 내용" placeholder="메시지" autocomplete="off" enterkeyhint="send"><button class="btn pri">보내기</button></form>', (el) => {
+  sheet('채팅', '<ul class="chat" id="clist" aria-live="polite"></ul><div class="cq" role="group" aria-label="바로 보내기">' + QUICK.map((t) => '<button type="button" class="btn sm">' + t + '</button>').join('') + '</div><form class="cform" id="cf"><input class="inp" id="ci" maxlength="100" aria-label="채팅 내용" placeholder="메시지" autocomplete="off" enterkeyhint="send"><button class="btn pri">보내기</button></form>', (el) => {
     chatOpen = () => { const u = $('#clist', el), end = u.scrollHeight - u.scrollTop - u.clientHeight < 40; u.innerHTML = S.room.chat.map(line).join('') || '<li class="sys">아직 대화가 없어요</li>'; if (end || !u.dataset.on) u.scrollTop = u.scrollHeight; u.dataset.on = 1; };
     chatOpen(); chatTick(S.room); const i = $('#ci', el); if (matchMedia('(pointer:fine)').matches) i.focus();
+    $$('.cq button', el).forEach((b) => { b.onclick = () => { b.disabled = true; call('chat', { m: b.textContent }).catch(() => {}).then(() => { b.disabled = false; }); }; });
     $('#cf', el).onsubmit = (e) => { e.preventDefault(); const m = i.value.trim(); if (!m) return; i.value = ''; call('chat', { m }).catch(() => { if (!i.value) i.value = m; }); };
   }, () => { chatOpen = null; });
 }
@@ -505,7 +518,10 @@ async function renderMine() {
   let r; try { r = await api('mine'); } catch (e) { const el = $('#mine'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = renderMine; } return; }
   const el = $('#mine'); if (!el || S.route.n !== 'me') return;
   const day = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  el.innerHTML = r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => { const tm = (INFO[g.gid] || {}).team; return '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : tm ? (g.rank === 1 ? '승리' : '패배') : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : tm ? (s.rank === 1 ? '승' : '패') : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left || tm ? '' : num(g.score) + '점') + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>';
+  const sums = [...new Set((r.sum || []).map((x) => x.gid))].map((gid) => ({ gid, a: r.sum.find((x) => x.gid === gid && x.real), b: r.sum.find((x) => x.gid === gid && !x.real) })).sort((x, y) => ((y.a || {}).n || 0) - ((x.a || {}).n || 0) || ((y.b || {}).n || 0) - ((x.b || {}).n || 0));
+  const cell = (x) => (x ? x.n + '판 ' + x.w + '승' : '-');
+  el.innerHTML = (sums.length ? '<h2>게임별</h2><div class="tblw"><table class="tbl"><thead><tr><th>게임</th><th class="n">회원과</th><th class="n">AI 연습</th><th class="n">최고 점수</th></tr></thead><tbody>' + sums.map((x) => { const v = [x.a, x.b].filter((y) => y && y.best != null); return '<tr><td><b>' + gname(x.gid) + '</b></td><td class="n">' + cell(x.a) + '</td><td class="n">' + cell(x.b) + '</td><td class="n">' + (v.length ? num((v[0].low ? Math.min : Math.max)(...v.map((y) => y.best))) : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+    (r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => { const tm = (INFO[g.gid] || {}).team; return '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : tm ? (g.rank === 1 ? '승리' : '패배') : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : tm ? (s.rank === 1 ? '승' : '패') : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left || tm ? '' : num(g.score) + '점') + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>');
   el.insertAdjacentHTML('beforeend', '<p class="cap">티츄 기록은 <a href="' + ROOT + 'tichu/#/me">티츄의 내 전적</a>에서 볼 수 있어요.</p>');
 }
 
@@ -526,7 +542,7 @@ addEventListener('hashchange', () => {
 });
 /* 초대 링크로 바로 들어온 방: 뒤로가기가 사이트 밖으로 나가지 않게 앞에 놀기 화면을 끼워 둠 (브라우저는 한 번 누른 뒤에 넣은 것만 인정) */
 if (/^#\/room\//.test(location.hash)) addEventListener('click', () => { const h = location.hash; if (/^#\/room\//.test(h)) { history.replaceState(null, '', '#/'); history.pushState(null, '', h); } }, { capture: true, once: true });
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (RM) RM.check(); if (LB) LB.check(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; awakeRoom(); if (RM) RM.check(); if (LB) LB.check(); });
 addEventListener('online', () => { if (RM) RM.check(); if (LB) LB.check(); });
 function boot() {
   if (location.search) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}

@@ -170,7 +170,7 @@ function mount(root, ctx) {
         aria += ` ${lb}`;
       } else {
         cd = c && !night() ? pic(c, 'cl') : pic('back');
-        lb = night() || v.phase === 'vote' ? (p.done ? '골랐어요' : '고르는 중') : c ? NM(c) + '래요' : p.done ? '이야기 끝' : '듣는 중';
+        lb = night() && i !== v.me ? '밤' : night() || v.phase === 'vote' ? (p.done ? '골랐어요' : '고르는 중') : c ? NM(c) + '래요' : p.done ? '이야기 끝' : '듣는 중';
         if (p.done) badge = `<em class="ok">${ico(IC.ok)}</em>`;
         if (v.phase === 'vote' && c) lb = NM(c) + '래요';
         aria += ` ${lb}${p.done ? ' 완료' : ''}`;

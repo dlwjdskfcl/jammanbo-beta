@@ -6,7 +6,7 @@ const heads = c => c === 55 ? 7 : c % 11 === 0 ? 5 : c % 10 === 0 ? 3 : c % 5 ==
 const BELL = '<svg class="b" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 5h9l3 10.5h-15z" fill="currentColor"/><circle cx="10" cy="17.4" r="2.2" fill="currentColor"/></svg>';
 const COW = '<svg class="cow" viewBox="0 0 64 56" aria-hidden="true"><path d="M14 16C6 14 5 6 9 3c1 6 5 7 11 8zM50 16c8-2 9-10 5-13-1 6-5 7-11 8z" fill="#E9D9B4" stroke="#4A3325" stroke-width="2"/><path d="M15 18C8 16 3 19 2 24c5 3 10 2 14-1zM49 18c7-2 12 1 13 6-5 3-10 2-14-1z" fill="#C98A5B" stroke="#4A3325" stroke-width="2"/><path d="M32 9c12 0 18 7 17 18l-3 16c-2 7-8 10-14 10s-12-3-14-10l-3-16C14 16 20 9 32 9z" fill="#D9A06F" stroke="#4A3325" stroke-width="2"/><path d="M27 10c-1 8 1 13 5 17 4-4 6-9 5-17z" fill="#FBF3E2"/><ellipse cx="32" cy="42" rx="14" ry="9.5" fill="#F6CDB8" stroke="#4A3325" stroke-width="2"/><circle cx="26.500" cy="41" r="2" fill="#4A3325"/><circle cx="37.500" cy="41" r="2" fill="#4A3325"/><path d="M27 46.500q5 3 10 0" fill="none" stroke="#4A3325" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="26" r="2.600" fill="#2B1B12"/><circle cx="41" cy="26" r="2.600" fill="#2B1B12"/></svg>';
 const bells = n => `<i class="bl" data-n="${n}">${BELL.repeat(n)}</i>`;
-const face = c => `<span class="k t${heads(c)}"><b>${c}</b>${bells(heads(c))}</span>`;
+const face = c => `<span class="k t${heads(c)}${c > 99 ? ' w3' : ''}"><b>${c}</b>${bells(heads(c))}</span>`;
 const say = c => `${c}, 방울 ${heads(c)}개`;
 
 function mount(root, ctx) {
