@@ -58,7 +58,7 @@ const STEP_MS = 2300;
 
 function mount(root, ctx) {
   const esc = ctx.esc, nm = i => `<bdi>${esc(ctx.name(i))}</bdi>`, plain = i => ctx.name(i), words = t => esc(t).replace(/\{p(\d+)\}/g, (_, i) => nm(+i));
-  let v = null, room = null, open = false, sel = [], memo = false, busy = false, calm = 0, stage = 0, auto = false, tm = 0, close = null, key = '', heard = 0, dead = false;
+  let v = null, room = null, open = false, sel = [], memo = false, busy = false, calm = 0, stage = 0, auto = false, tm = 0, close = null, key = '', heard = 0, dead = false, asking = false, tip = '';
   root.innerHTML = SPRITE + '<div class="w"><div class="rs"></div><section class="tb" aria-label="탁자"><i class="dk" aria-hidden="true"></i><div class="ss"></div><svg class="ar" aria-hidden="true"></svg></section><section class="pn" aria-label="할 일"></section></div>';
   const w = root.lastElementChild, [rs, tb, pn] = w.children, ss = tb.querySelector('.ss'), ar = tb.querySelector('.ar'), last = new Map();
   /** 달라졌을 때만 다시 그리고, 초점은 같은 것(data-f)으로 돌려 놓음 */
@@ -77,7 +77,7 @@ function mount(root, ctx) {
   const need = () => { const l = v.legal; return l.kind === 'trouble' || (l.kind === 'seer' && sel.length && sel[0] >= v.n) ? 2 : 1; };
   const canPick = i => { if (v.phase === 'vote') return mine() && v.legal.players.includes(i); const l = L0(); return !!l && (l.players.includes(i) || l.mids.includes(i)); };
   function pick(i) {
-    if (!canPick(i)) return;
+    if (!canPick(i)) return; tip = '';
     if (sel.includes(i)) sel = sel.filter(x => x !== i);
     else if (v.phase === 'vote') sel = [i];
     else { const two = v.legal.kind === 'trouble' || (v.legal.kind === 'seer' && i >= v.n), same = sel.filter(x => (x >= v.n) === (i >= v.n)); sel = two ? [...same.slice(-1), i] : [i]; }
@@ -184,7 +184,7 @@ function mount(root, ctx) {
   }
   const foot = (...b) => `<div class="ft">${b.join('')}</div>`, wait = x => `<p class="wt">${x}</p>`;
   const feed = () => `<ul class="fd" tabindex="0" aria-label="나온 말">${v.says.length ? v.says.map(x => `<li style="--c:${ctx.color(x.s)}"${x.s === v.me ? ' class="me"' : ''}><b>${nm(x.s)}</b> ${words(x.x)}</li>`).join('') : '<li class="no">아직 아무도 말하지 않았어요. 먼저 이야기를 꺼내 볼까요?</li>'}</ul>`;
-  const memoBtn = () => `<button type="button" class="mm" data-a="memo" data-f="memo" aria-pressed="${memo}">${pic(memo ? v.my.deal : 'back')}<span>${memo ? '가리기' : '내 기록'}</span></button>`;
+  const memoBtn = () => `<button type="button" class="mm" data-a="memo" data-f="memo" aria-pressed="${memo}">${pic(memo ? v.my.deal : 'back')}<span>${memo ? '가리기' : '내 기록'}</span></button>${ctx.hint && mine() && !tip ? `<button type="button" class="btn ht" data-a="hint" data-f="hint"${asking ? ' disabled' : ''}>추천</button>` : ''}`;   // 밤에는 아무 근거가 없어서 안 줌
   function panel() {
     if (ended()) {
       const st = stages(), s = st[stage], R = v.reveal, end = s.k === 'end', me = v.me >= 0;
@@ -201,8 +201,8 @@ function mount(root, ctx) {
       return `<div class="nt"><button type="button" class="pk" data-a="open" data-f="pk" aria-pressed="${open}" aria-label="${open ? `내 카드 ${NM(v.my.deal)}, 누르면 가려요` : '내 카드 보기'}">${pic(open ? v.my.deal : 'back')}<span>${open ? NM(v.my.deal) : '눌러서 보기'}</span></button><div class="tx"><h2>${t}</h2>${open && look ? knowList() : `<p>${x}</p>`}</div></div>` + foot(main);
     }
     const body = memo ? knowList() : feed();
-    if (v.phase === 'talk') return `<div class="tk">${memoBtn()}${body}</div>` + (my ? foot(`<button type="button" class="btn pri" data-a="say" data-f="say"${v.legal.left ? '' : ' disabled'}>한마디 하기</button>`, ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : '', '<button type="button" class="btn" data-a="ready" data-f="ready">이야기 마치기</button>') : foot(wait('이야기를 마쳤어요. 다른 분들을 기다려요.'), ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : ''));
-    return `<div class="tk">${memoBtn()}${body}</div>` + foot(my ? `<button type="button" class="btn pri" data-a="go" data-f="go"${sel.length ? '' : ' disabled'}><span>${goLabel()}</span></button>` : wait(`${v.picked ? nm(v.picked[0]) + '님에게 투표했어요. ' : ''}모두 고르면 한꺼번에 공개해요.`));
+    if (v.phase === 'talk') return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + (my ? foot(`<button type="button" class="btn pri" data-a="say" data-f="say"${v.legal.left ? '' : ' disabled'}>한마디 하기</button>`, ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : '', `<button type="button" class="btn${tip === 'ready' ? ' tipd' : ''}" data-a="ready" data-f="ready">이야기 마치기</button>`) : foot(wait('이야기를 마쳤어요. 다른 분들을 기다려요.'), ctx.chat ? `<button type="button" class="btn" data-a="chat" data-f="chat">채팅</button>` : ''));
+    return `<div class="tk"><div class="sd">${memoBtn()}</div>${body}</div>` + foot(my ? `<button type="button" class="btn pri" data-a="go" data-f="go"${sel.length ? '' : ' disabled'}><span>${tip ? '추천: ' : ''}${goLabel()}</span></button>` : wait(`${v.picked ? nm(v.picked[0]) + '님에게 투표했어요. ' : ''}모두 고르면 한꺼번에 공개해요.`));
   }
   function paint() {
     if (!v || dead) return;
@@ -231,14 +231,14 @@ function mount(root, ctx) {
         box.innerHTML = !d.t ? `<div class="cs ty">${Object.entries(SAY).filter(([k]) => k !== 'swap' || others.length > 1).map(([k, x]) => b('t', k, x[0], false)).join('')}</div>` + (d.f ? `<h3>내가 밤에 한 일</h3><div class="cs ty">${[{ t: 'role', r: V.my.deal }, ...facts].map((x, i) => b('fact', i, text(x), false)).join('')}</div>` : '<button type="button" class="btn" data-k="f">내 기록에서 골라 말하기</button>') + '<p class="cap">거짓말을 해도 돼요. 모두에게 보이고, 한 말은 지울 수 없어요.</p>'
           : `<button type="button" class="btn sm" data-k="back">다른 말 고르기</button><h3>${SAY[d.t][0]}</h3>`
           + (/p/.test(need) ? `<div class="cs">${others.map(i => b(need === 'pq' ? 'pq' : 'p', i, `<i style="background:${ctx.color(i)}"></i>${nm(i)}`, d.p === i || d.q === i)).join('')}</div>` : '') + (/c/.test(need) ? `<div class="cs">${[0, 1, 2].map(i => b('c', i, `가운데 ${i + 1}번`, d.c === i)).join('')}</div>` : '')
-          + (/r/.test(need) ? `<div class="cs">${V.legal.roles.map(r => b('r', r, pic(r) + NM(r), d.r === r, 'ro')).join('')}</div>` : '') + `<div class="pv"><p>${full ? text(d) : '아직 다 고르지 않았어요.'}</p><button type="button" class="btn pri" data-k="send"${full ? '' : ' disabled'}>이렇게 말하기</button></div>`;
+          + (/r/.test(need) ? `<div class="cs">${V.legal.roles.map(r => b('r', r, pic(r) + NM(r), d.r === r, 'ro')).join('')}</div>` : '') + `<div class="pv"><p>${d.tip ? '<b class="tip">추천</b> ' : ''}${full ? text(d) : '아직 다 고르지 않았어요.'}</p><button type="button" class="btn pri" data-k="send"${full ? '' : ' disabled'}>이렇게 말하기</button></div>`;
       };
       draw();
       box.addEventListener('click', e => {
         const t = e.target.closest('[data-k]'); if (!t || t.disabled || busy) return; const k = t.dataset.k, x = t.dataset.v, sel1 = `[data-k="${k}"]` + (x != null ? `[data-v="${x}"]` : '');
-        if (k === 'f') d.f = 1; else if (k === 'fact') d = [{ t: 'role', r: V.my.deal }, ...facts][+x]; else if (k === 'back') d = {}; else if (k === 't') d = { t: x, ...(o.p != null && /p/.test(SAY[x][1]) ? { p: o.p } : {}) }; else if (k === 'r') d.r = x; else if (k === 'c' || k === 'p') d[k] = +x;
+        if (k !== 'send') delete d.tip; if (k === 'f') d.f = 1; else if (k === 'fact') d = [{ t: 'role', r: V.my.deal }, ...facts][+x]; else if (k === 'back') d = {}; else if (k === 't') d = { t: x, ...(o.p != null && /p/.test(SAY[x][1]) ? { p: o.p } : {}) }; else if (k === 'r') d.r = x; else if (k === 'c' || k === 'p') d[k] = +x;
         else if (k === 'pq') { const i = +x, l = [d.p, d.q].filter(y => y != null), n2 = l.includes(i) ? l.filter(y => y !== i) : [...l.slice(-1), i]; d.p = n2[0]; d.q = n2[1]; if (d.p == null) delete d.p; if (d.q == null) delete d.q; }
-        else if (k === 'send') { const { f, ...m } = d; return send({ k: 'say', ...m }, () => { shut(); ctx.sfx('chip'); }); }
+        else if (k === 'send') { const { f, tip, ...m } = d; return send({ k: 'say', ...m }, () => { shut(); ctx.sfx('chip'); }); }
         draw(); const g = box.querySelector(sel1) || box.querySelector('button'); if (g) g.focus({ preventScroll: true });
       });
     });
@@ -258,6 +258,11 @@ function mount(root, ctx) {
   }
   for (const t of ['pointerdown', 'click']) w.addEventListener(t, e => { if (!dead && v && (e.target.closest('.dz') || (e.target.closest('.tb') && !e.target.closest('button')))) { lift = step(); focus(); } }, true);
 
+  /** 추천: 엔진의 가장 센 AI 가 할 말 · 투표를 골라만 둠. 보내는 것은 내가 누를 때 */
+  function hint() {
+    if (asking || busy || !ctx.hint) return; const k = v.phase + v.says.length; asking = true; paint();
+    ctx.hint().then(m => { if (dead || !mine() || v.phase + v.says.length !== k) return; if (m.k === 'vote') { sel = [m.t]; tip = 'vote'; } else if (m.k === 'say') { const { k: _, ...o } = m; say({ ...o, tip: 1 }); } else { tip = 'ready'; ctx.toast('추천: 할 말을 다 했으니 이야기를 마쳐요.'); } }, () => ctx.toast('추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.', true)).then(() => { asking = false; if (!dead) paint(); });
+  }
   /* ── 누르기 ── */
   function send(m, then) {
     if (busy) return; busy = true; w.classList.add('busy');
@@ -269,6 +274,7 @@ function mount(root, ctx) {
     if (s && !s.disabled) return canPick(+s.dataset.i) ? pick(+s.dataset.i) : v.phase === 'talk' && person(+s.dataset.i);
     if (!b || b.disabled) return; const a = b.dataset.a;
     if (a === 'roles') return showRoles();
+    if (a === 'hint') return hint();
     if (a === 'chat') return ctx.chat && ctx.chat();
     if (a === 'memo') { memo = !memo; return paint(); }
     if (a === 'prev' || a === 'next') { play(false); return go(stage + (a === 'next' ? 1 : -1)); }
@@ -289,7 +295,7 @@ function mount(root, ctx) {
       const first = !v, was = v; v = nv; room = nr;
       const k = v.phase + v.log[0].n;
       if (v.phase !== (was && was.phase) || k !== key) {
-        const fresh = !first && was.phase !== v.phase; key = k; sel = []; calm = performance.now() + 450; memo = false;
+        const fresh = !first && was.phase !== v.phase; key = k; tip = ''; sel = []; calm = performance.now() + 450; memo = false;
         if (first || !night()) open = false;
         if (fresh) { shut(); if (v.phase === 'talk') ctx.sfx('turn'); }
         if (v.phase === 'reveal') { stage = 0; play(true); } else if (v.phase === 'over' && (first || was.phase !== 'reveal')) { stage = stages().length - 1; play(false); } else if (v.phase !== 'over') play(false);

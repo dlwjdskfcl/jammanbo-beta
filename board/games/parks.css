@@ -381,3 +381,9 @@ html[data-fit] .g-parks{overflow:hidden auto}
   .g-parks .gc .gi{width:20px;height:20px}
   .g-parks .se{grid-template:"a w"/1fr auto}.g-parks .se .ef{display:none}.g-parks .ab .sfx{display:block}
 }
+
+/* 추천 */
+.g-parks .ab .tip{padding:0 4px;border-radius:var(--radius-mark);background:var(--color-primary-soft);color:var(--color-primary-text)}
+.g-parks .ab .btn.ht{flex:none;min-width:56px;padding:4px 8px}
+.g-parks .ab .btn.tipd:not(.pri){box-shadow:inset 0 0 0 3px var(--color-primary)}
+@container pk (max-width:599px){.g-parks .ab:has(.ht):has(.pt) .lg{display:none}}

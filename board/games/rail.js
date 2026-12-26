@@ -81,9 +81,9 @@ const PK = 'jmb_rail_pin', SK = 'jmb_rail_sym', store = (v) => { try { if (v ===
 
 function mount(root, ctx) {
   const { esc } = ctx, $ = (s) => root.querySelector(s), nm = (i) => esc(ctx.name(i));
-  let J = null, M = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, linked = null, wasOff = false, lift = null;
+  let J = null, M = null, v = null, room = null, dead = false, busy = false, evN = -1, close = null, tm = 0, linked = null, wasOff = false, lift = null, asking = false;
   // 화면에서만 쓰는 고른 것: 노선 · 낼 카드 · 후보 노선 · 손패 색 · 목적지 표 · 표 창 열림 · 받을 표 · 끝난 뒤 살펴볼 사람
-  const S = { sel: null, way: 0, cand: null, col: null, dr: null, tk: null, tix: false, pick: [], who: null, see: null, t: 0 };   // dr: 가져오려고 고른 자리(−1 더미), drc: 그때 그 자리의 카드
+  const S = { sel: null, way: 0, cand: null, col: null, dr: null, tk: null, tix: false, pick: [], who: null, see: null, t: 0, tip: null };   // tip: 추천이 골라 준 일(draw · claim · tickets · keep) · dr: 가져오려고 고른 자리(−1 더미), drc: 그때 그 자리의 카드
   root.innerHTML = `<div class="rb"><div class="left"><ul class="pl" aria-label="사람들"></ul><p class="lb" role="status" hidden></p><div class="tix" role="group" aria-label="내 목적지" hidden></div><div class="tkb" hidden></div></div>
   <div class="mapb"><div class="mv" tabindex="0" role="group" aria-label="노선 지도. 화살표 키로 움직이고 더하기 · 빼기 키로 크기를 바꿔요. 노선은 노선 목록 단추에서도 고를 수 있어요."></div><section class="pnl" aria-label="고른 것" hidden></section><div class="pins" hidden></div><div class="mb"><button type="button" data-a="zoom" data-k="zoom"></button><button type="button" data-a="menu" data-k="menu" aria-label="노선 목록과 기록">${gl('menu')}</button></div></div>
   <div class="inf"></div><ul class="hand" aria-label="내 카드"></ul><div class="sup" role="group" aria-label="가져올 카드"></div><section class="off" aria-label="목적지 고르기" hidden></section><section class="fin" aria-label="마지막 점수" hidden></section></div>`;
@@ -178,7 +178,7 @@ function mount(root, ctx) {
 
   const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
   function tap(sx, sy, R) {   // 손끝에서 가장 가까운 노선. 놓을 수 있는 노선을 조금 먼저 치고, 비슷하게 가까운 것이 여럿이면 물어봄
-    if (!v) return; const x = (sx - V.x) / V.k, y = (sy - V.y) / V.k, ok = lit();
+    if (!v) return; S.tip = null; const x = (sx - V.x) / V.k, y = (sy - V.y) / V.k, ok = lit();
     const all = M.routes.map((r) => { let d = 1e9; for (let i = 1; i < r.P.length; i++) d = Math.min(d, segD(x, y, r.P[i - 1], r.P[i])); return { r, d: d * V.k - (ok.has(r.id) ? R * .4 : 0) }; }).filter((o) => o.d < (ok.has(o.r.id) ? R * .8 : R * .6)).sort((a, b) => a.d - b.d);
     if (!all.length) return clear();
     let near = all.filter((o) => o.d < all[0].d + Math.min(6, R * .25)).map((o) => o.r); const can = near.filter((r) => ok.has(r.id)); if (can.length) near = can;
@@ -186,10 +186,10 @@ function mount(root, ctx) {
     if (near.length === 1) pick(near[0].id); else { S.cand = near.slice(0, 4).map((r) => r.id); S.sel = null; S.tix = false; S.tk = null; paint(); }
   }
   function pick(id, focus) {
-    const r = M.routes[id], w = waysOf(id); Object.assign(S, { sel: id, cand: null, tk: null, tix: false, was: v.owner[id], t: performance.now(), way: 0 }); if (S.col != null && !w.length) S.col = null;
+    const r = M.routes[id], w = waysOf(id); Object.assign(S, { tip: null, sel: id, cand: null, tk: null, tix: false, was: v.owner[id], t: performance.now(), way: 0 }); if (S.col != null && !w.length) S.col = null;
     paint(); show(r.P.map((p) => ({ x: p[0], y: p[1] }))); if (focus) { const h = $('.pnl h3'); if (h) h.focus({ preventScroll: true }); }
   }
-  function clear() { if (S.sel == null && !S.cand && S.tk == null && S.col == null && S.dr == null && !S.tix && S.who == null && S.see == null) return; Object.assign(S, { sel: null, cand: null, tk: null, col: null, dr: null, tix: false, who: null, see: null }); paint(); }
+  function clear() { S.tip = null; if (S.sel == null && !S.cand && S.tk == null && S.col == null && S.dr == null && !S.tix && S.who == null && S.see == null) return; Object.assign(S, { sel: null, cand: null, tk: null, col: null, dr: null, tix: false, who: null, see: null }); paint(); }
 
   /* ── 그리기 ── */
   const mine = () => room.me >= 0 && room.status === 'play' && v.pend.includes(room.me) && !!v.legal, legal = () => (mine() ? v.legal : null);
@@ -234,13 +234,14 @@ function mount(root, ctx) {
   const tcard = (t, i, cl = '', num = '') => `<button type="button" class="tc${t.done ? ' done' : ''}${cl}" data-k="t${t.id}" ${i}>${num}<span>${M.C[t.a].name}<br>${M.C[t.b].name}</span><b>${t.pts}<span class="sr">점, ${t.done ? '이었어요' : '아직 못 이었어요'}</span></b>${gl(t.done ? 'check' : 'ring')}</button>`;
   const mini = (t) => { const a = M.C[t.a], b = M.C[t.b]; return `<svg class="mini" viewBox="-20 -20 ${M.w + 40} ${M.h + 40}" aria-hidden="true"><use class="land" href="#rl-land"/><path d="M${a.x} ${a.y}L${b.x} ${b.y}"/><circle cx="${a.x}" cy="${a.y}" r="${M.h / 18}"/><circle cx="${b.x}" cy="${b.y}" r="${M.h / 18}"/></svg>`; };
   const tkBtn = (t) => tcard(t, `data-a="tkt" data-i="${t.id}" aria-pressed="${v.over ? S.tk === t.id : pins.has(t.id)}"`), mineT = () => (v.tickets || []).slice().sort((a, b) => a.done - b.done);
+  const tipB = () => (S.tip ? '<b class="tip">추천</b> ' : ''), hintB = () => (ctx.hint && !S.tip ? `<button type="button" class="btn ht" data-a="hint" data-k="hint"${asking ? ' disabled' : ''}>추천</button>` : '');
   function paintSel() {
     if (v.over && S.who != null) { const f = v.final.find((x) => x.seat === S.who); return set('.pnl', head(`${nm(S.who)} <small>가장 긴 길 ${f.len}칸${f.bonus ? ' +' + f.bonus + '점' : ''}</small>`) + `<div class="tg">${f.tickets.map(tkBtn).join('')}</div>`); }
     if (S.cand) return set('.pnl', head('어느 노선인가요?') + `<div class="ways" data-sc>${S.cand.map((i) => { const r = M.routes[i], o = v.owner[i], same = S.cand.every((k) => M.routes[k].name === r.name); return `<button type="button" class="opt" data-a="route" data-r="${i}" data-k="r${i}">${o >= 0 ? `<i style="--sc:${ctx.color(o)}">${piece(o)}</i>` : chip(r.color)}${same ? kind(r) : r.name} ${r.len}칸</button>`; }).join('')}</div>`);
     if (S.sel != null) {
       const r = M.routes[S.sel], w = waysOf(r.id); if (S.way >= w.length) S.way = 0;
       const say = (x) => [x.n && `${NAME[x.color]} ${x.n}장`, x.wild && `기관차 ${x.wild}장`].filter(Boolean).join(', ');
-      return set('.pnl', head(`${r.name} <small>${w.length ? '' : kind(r) + ' '}${r.len}칸 · ${PTS[r.len]}점</small>`) + (w.length ? `<div class="pay"><div class="ways" role="group" aria-label="낼 카드 고르기" data-sc>${w.map((x, i) => `<button type="button" class="opt" data-a="way" data-i="${i}" data-k="w${i}" aria-pressed="${i === S.way}" aria-label="${say(x)}">${x.n ? chip(x.color, x.n) : ''}${x.wild ? chip(W, x.wild) : ''}</button>`).join('')}</div><button type="button" class="btn pri" data-a="claim" data-k="claim" aria-label="${say(w[S.way])} 내고 놓기">놓기</button></div>` : `<p>${reason(r)}</p>`));
+      return set('.pnl', head(`${tipB()}${r.name} <small>${w.length ? '' : kind(r) + ' '}${r.len}칸 · ${PTS[r.len]}점</small>`) + (w.length ? `<div class="pay"><div class="ways" role="group" aria-label="낼 카드 고르기" data-sc>${w.map((x, i) => `<button type="button" class="opt" data-a="way" data-i="${i}" data-k="w${i}" aria-pressed="${i === S.way}" aria-label="${say(x)}">${x.n ? chip(x.color, x.n) : ''}${x.wild ? chip(W, x.wild) : ''}</button>`).join('')}</div><button type="button" class="btn pri" data-a="claim" data-k="claim" aria-label="${say(w[S.way])} 내고 놓기">놓기</button></div>` : `<p>${reason(r)}</p>`));
     }
     set('.pnl', S.tix && v.tickets && v.tickets.length ? `<div class="tg">${mineT().map(tkBtn).join('')}</div><p class="pt">누른 목적지는 다시 누를 때까지 지도에 남아요.</p>` : '');
   }
@@ -260,13 +261,13 @@ function mount(root, ctx) {
     const flip = new Set(v.ev.filter((e) => e.k === 'flip').map((e) => e.slot)), on = !!L && !offer;
     set('.sup', v.over || offer ? '' : `<button type="button" class="mc deck" data-a="slot" data-i="-1" data-k="deck" aria-pressed="${S.dr === -1}"${on && L.deck ? '' : ' disabled'} aria-label="기차 카드 더미에서 뽑기, ${v.deck}장 남음">${car(W)}<span>${v.deck ? '더미 ' + v.deck : v.disc ? '섞기' : '없음'}</span></button>`
       + v.open.map((c, i) => { const w = on && L.why.slots[i]; return c < 0 ? '<span class="mc none">빈 자리</span>' : `<button type="button" class="mc k${c}${flip.has(i) ? ' new' : ''}" data-a="slot" data-i="${i}" data-k="s${i}" aria-pressed="${S.dr === i}"${!on ? ' disabled' : w ? ' aria-disabled="true"' : ''}>${sym(c)}${car(c)}<span>${NAME[c]}</span></button>`; }).join('')
-      + `<button type="button" class="mc deck tick" data-a="more" data-k="more"${on && L.tickets ? '' : ' disabled'} aria-label="목적지 더 받기, ${v.tdeck}장 남음">${gl('flag')}<span>목적지</span><span>${v.tdeck}</span></button>`);
+      + `<button type="button" class="mc deck tick${S.tip === 'tickets' ? ' tipd' : ''}" data-a="more" data-k="more"${on && L.tickets ? '' : ' disabled'} aria-label="목적지 더 받기, ${v.tdeck}장 남음">${gl('flag')}<span>목적지</span><span>${v.tdeck}</span></button>`);
   }
   /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 (null = 모두 또렷) */
   const ZONES = ['pl', 'tix', 'mv', 'pins', 'sup', 'hand'];
   function focus() {
     const L = legal(); if (!L || L.pass || v.over || lift === v.step || S.see != null || S.tix || S.tk != null) return null;
-    if (L.keep) return ['mv', 'pins', 'tix']; if (S.sel != null || S.cand || S.col != null) return ['mv', 'pins', 'hand'];
+    if (L.keep) return ['mv', 'pins', 'tix']; if (S.tip === 'tickets') return ['sup']; if (S.sel != null || S.cand || S.col != null) return ['mv', 'pins', 'hand'];
     return S.dr != null || v.step === 'draw2' ? ['sup', 'hand'] : ['sup', 'mv', 'pins', 'hand', 'tix'];
   }
   function paint() {
@@ -288,11 +289,11 @@ function mount(root, ctx) {
     set('.tix', T.map(tkBtn).join('')); set('.tkb', T.length ? `<button type="button" class="btn sm" data-a="tix" data-k="tix" aria-expanded="${S.tix}">${gl('flag')}<span class="sr">내 </span>목적지 ${done}/${T.length}<span class="sr">개 이었어요</span></button>` : '');
     const lastMine = me >= 0 && v.log.filter((l) => l.s === me).pop(), got = lastMine && /뽑았|가져갔/.test(lastMine.t) ? v.got : [];
     set('.hand', v.hand && !over ? v.hand.map((n, k) => { if (!n) return ''; const g = got.filter((c) => c === k).length; return `<li><button type="button" class="hc k${k}${n > 1 ? ' many' : ''}${g ? ' got' : ''}" data-a="hand" data-i="${k}" data-k="h${k}" aria-pressed="${S.col === k}"${L && L.routes && v.step === 'choose' ? '' : ' disabled'}>${sym(k)}${car(k)}<b>${n}</b><span class="hn">${NAME[k]}</span>${g ? `<em>+${g}<span class="sr">장 방금 받음</span></em>` : ''}</button></li>`; }).join('') : '');
-    const p = !L || over ? '' : L.pass ? '할 수 있는 일이 없어요.' : offer ? '' : S.dr != null ? (v.step === 'draw2' || S.drc === W ? '가져오면 차례 끝' : '2장 중 첫 번째') : v.step === 'draw2' ? '한 장 더 골라요' : S.col != null ? `${NAME[S.col]}${S.col === W ? '로' : '으로'} 놓을 노선을 눌러요.` : '카드 · 노선 · 목적지 중 하나';
-    set('.inf', over ? '' : `<p>${p ? `<b class="do">${p}</b>` : ''}${S.dr == null ? `<span>${news()}</span>` : ''}</p>${S.dr != null ? '<button type="button" class="btn pri" data-a="take" data-k="take">' + (S.dr < 0 ? '더미에서 뽑기' : NAME[S.drc] + ' 가져오기') + '</button>' : ''}${L && L.pass ? '<button type="button" class="btn pri" data-a="pass" data-k="pass">넘기기</button>' : ''}`);
+    const p = !L || over ? '' : S.tip === 'tickets' ? '목적지를 더 받아요' : L.pass ? '할 수 있는 일이 없어요.' : offer ? '' : S.dr != null ? (v.step === 'draw2' || S.drc === W ? '가져오면 차례 끝' : '2장 중 첫 번째') : v.step === 'draw2' ? '한 장 더 골라요' : S.col != null ? `${NAME[S.col]}${S.col === W ? '로' : '으로'} 놓을 노선을 눌러요.` : '카드 · 노선 · 목적지 중 하나';
+    set('.inf', over ? '' : `<p>${p ? `<b class="do">${S.dr != null || S.tip === 'tickets' ? tipB() : ''}${p}</b>` : ''}${S.dr == null ? `<span>${news()}</span>` : ''}</p>${S.dr != null ? '<button type="button" class="btn pri" data-a="take" data-k="take">' + (S.dr < 0 ? '더미에서 뽑기' : NAME[S.drc] + ' 가져오기') + '</button>' : ''}${L && L.pass ? '<button type="button" class="btn pri" data-a="pass" data-k="pass">넘기기</button>' : ''}${L && !L.pass && !offer && S.dr == null && S.sel == null && !S.cand && S.col == null ? hintB() : ''}`);
     if (offer) {
       const need = L.keep.min - S.pick.length;
-      set('.off', `<h3>목적지를 ${L.keep.min}장 이상 골라요</h3><div class="ol">${v.offer.map((t, i) => tcard(t, `data-a="offer" data-i="${t.id}" aria-pressed="${S.pick.includes(t.id)}"`, ' oc', mini(t) + `<i class="on">${i + 1}</i>`)).join('')}</div><button type="button" class="btn pri" data-a="keep" data-k="keep"${need > 0 ? ' disabled' : ''}>${need > 0 ? `${need}장 더 골라요` : `${S.pick.length}장 가져가기`}</button>`);
+      set('.off', `<h3>${tipB()}목적지를 ${L.keep.min}장 이상 골라요</h3><div class="ol">${v.offer.map((t, i) => tcard(t, `data-a="offer" data-i="${t.id}" aria-pressed="${S.pick.includes(t.id)}"`, ' oc', mini(t) + `<i class="on">${i + 1}</i>`)).join('')}</div><div class="kb">${hintB()}<button type="button" class="btn pri" data-a="keep" data-k="keep"${need > 0 ? ' disabled' : ''}>${need > 0 ? `${need}장 더 골라요` : `${S.pick.length}장 가져가기`}</button></div>`);
     } else set('.off', '');
     if ((offer || over) !== wasOff) { wasOff = offer || over; requestAnimationFrame(() => { if (!dead) wasOff ? whole() : home(); }); }   // 목적지를 고르는 동안과 끝난 뒤에는 지도 전체
     set('.fin', over ? `<ol>${v.final.slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat).map((f) => `<li class="${f.seat === me ? 'me' : ''}" style="--sc:${ctx.color(f.seat)}"><button type="button" data-a="who" data-i="${f.seat}" data-k="f${f.seat}" aria-pressed="${S.who === f.seat}"><span class="rk">${f.rank}<span class="sr">등</span></span>${piece(f.seat)}<span class="fn"><b>${nm(f.seat)}</b><small>노선 ${v.players[f.seat].routePts} · 목적지 +${f.plus}${f.minus ? ' −' + f.minus : ''}${f.bonus ? ' · 긴 길 +' + f.bonus : ''}</small></span><strong>${f.score}<span class="sr">점</span></strong></button></li>`).join('')}</ol>` : '');
@@ -328,9 +329,18 @@ function mount(root, ctx) {
   function send(m, el) {   // 보내는 동안과 답이 온 직후 0.25초는 다시 눌러도 무시 (두 번 눌러 두 장을 가져가지 않게)
     if (busy) return; if (!mine()) return ctx.toast('내 차례가 지나갔어요.'); busy = true; root.classList.add('busy'); if (el) el.classList.add('sent');
     const done = () => { if (el) el.classList.remove('sent'); clearTimeout(tm); tm = setTimeout(() => { busy = false; root.classList.remove('busy'); }, 250); };
-    Promise.resolve(ctx.send(m)).then(() => { if (m.a !== 'pass') Object.assign(S, { sel: null, cand: null, col: null, dr: null }); if (!dead) paint(); done(); }, done);
+    Promise.resolve(ctx.send(m)).then(() => { if (m.a !== 'pass') Object.assign(S, { sel: null, cand: null, col: null, dr: null, tip: null }); if (!dead) paint(); done(); }, done);
+  }
+  /** 추천: 엔진의 가장 센 AI 가 고른 수를 화면에 골라만 둠. 보내는 것은 내가 누를 때 */
+  function hint() {
+    if (asking || busy || !ctx.hint) return; const k = evN + v.step; asking = true; paint();
+    ctx.hint().then((m) => { if (dead || !mine() || evN + v.step !== k) return; clear();
+      if (m.a === 'claim') { pick(m.r); S.way = Math.max(0, waysOf(m.r).findIndex((w) => w.color === m.color && w.n === m.n && w.wild === m.wild)); }
+      else if (m.a === 'draw') Object.assign(S, { dr: m.slot, drc: m.slot < 0 ? -1 : v.open[m.slot], t: performance.now() });
+      else if (m.a === 'keep') S.pick = m.ids.slice(); S.tip = m.a; }, () => ctx.toast('추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.', true)).then(() => { asking = false; if (!dead) paint(); });
   }
   const ACT = {
+    hint,
     zoom: () => { if (V.fit) { const c = [...(hot.size ? hot : pin)].map((i) => M.C[i]), m = (k, d) => (c.length ? c.reduce((s, p) => s + p[k], 0) / c.length : d); near(m('x', M.w / 2), m('y', M.h / 2)); } else whole(); },
     menu: () => openMenu('list'), see: (b) => { const i = +b.dataset.i, on = S.see === i ? null : i; clear(); S.see = on; paint(); if (on != null) { const p = M.routes.filter((r) => v.owner[r.id] === i).flatMap((r) => r.P.map((q) => ({ x: q[0], y: q[1] }))); if (p.length) show(p); else ctx.toast(`${ctx.name(i)}님은 아직 놓은 기차가 없어요.`); } }, close: clear, retry: () => boot(), reload: () => location.reload(),
     route: (b) => pick(+b.dataset.r, true), way: (b) => { S.way = +b.dataset.i; paint(); },
@@ -348,7 +358,7 @@ function mount(root, ctx) {
     who: (b) => { const i = +b.dataset.i; S.who = S.who === i ? null : i; S.tk = null; paint(); if (S.who != null) show(v.final.find((f) => f.seat === i).path.flatMap((id) => M.routes[id].P.map((p) => ({ x: p[0], y: p[1] })))); }
   };
   for (const t of ['pointerdown', 'click']) root.addEventListener(t, (e) => { if (v && M && e.target.closest(':is(.rb,.left,.mapb)>.dz')) { lift = v.step; paint(); } }, true);
-  root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && root.contains(b) && !b.disabled && (v && M || b.dataset.a === 'retry')) ACT[b.dataset.a](b, e); });
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && root.contains(b) && !b.disabled && (v && M || b.dataset.a === 'retry')) { if (['slot', 'hand', 'offer'].includes(b.dataset.a) && b.getAttribute('aria-pressed') !== 'true' || b.dataset.a === 'offer') S.tip = null; ACT[b.dataset.a](b, e); } });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clear(); if (document.activeElement === document.body) $('[data-a=menu]').focus({ preventScroll: true }); } });
 
   const say = (t, a, b) => { mv.innerHTML = `<div class="ld"><p>${t}</p>${a ? `<button type="button" class="btn" data-a="${a}">${b}</button>` : ''}</div>`; };
@@ -363,7 +373,7 @@ function mount(root, ctx) {
     update(nv, nr) {
       const slot = {}; root.querySelectorAll('.sup [data-a=slot]').forEach((b) => { slot[b.dataset.i] = b.getBoundingClientRect(); });
       v = nv; room = nr; ready(); if (!M) return;
-      const top = v.ev.length ? v.ev[v.ev.length - 1].n : 0, fresh = evN >= 0 ? v.ev.filter((e) => e.n > evN) : []; evN = Math.max(evN, top); paint();
+      const top = v.ev.length ? v.ev[v.ev.length - 1].n : 0, fresh = evN >= 0 ? v.ev.filter((e) => e.n > evN) : []; if (top > evN) S.tip = null; evN = Math.max(evN, top); paint();
       for (const e of fresh) { if (e.k === 'claim') ctx.sfx('chip'); else if (e.k === 'draw' || e.k === 'tickets') ctx.sfx('card'); if (!ctx.reduced && e.k === 'draw') fly(e, slot[e.slot]); if (!ctx.reduced && e.k === 'claim') rise(e); }
       const now = new Set((v.tickets || []).filter((t) => t.done).map((t) => t.id)); if (linked && !v.over) for (const t of v.tickets || []) if (t.done && !linked.has(t.id)) ctx.toast(`목적지를 이었어요. ${M.C[t.a].name}–${M.C[t.b].name} ${t.pts}점`);
       linked = now;
@@ -380,6 +390,6 @@ const rules = () => `<h3>목표</h3><p>기차 카드를 모아 도시 사이에 
 <table><tr><th>칸 수</th>${[1, 2, 3, 4, 5, 6].map((i) => `<td>${i}</td>`).join('')}</tr><tr><th>점수</th>${[1, 2, 3, 4, 5, 6].map((i) => `<td>${PTS[i]}</td>`).join('')}</tr></table>
 <h3>끝나는 때</h3><p>차례를 마친 사람의 기차가 2량 이하면 마지막 바퀴예요. 그 사람까지 모두 한 번씩 더 하고 끝나요. 할 수 있는 일이 없으면 차례를 넘기고, 모두 이어서 넘겨도 끝나요.</p>
 <h3>마지막 점수</h3><ul><li>이은 목적지는 적힌 점수를 더하고, 못 이은 목적지는 그만큼 빼요.</li><li>가장 긴 길을 만든 사람은 10점을 더 받아요. 같으면 모두 받아요. 같은 도시는 여러 번 지나도 되지만 노선은 한 번씩만 세요.</li><li>점수가 같으면 이은 목적지가 많은 사람, 그다음은 가장 긴 길이 더 긴 사람이 앞서요. 그래도 같으면 공동 순위예요.</li></ul>
-<h3>화면 쓰는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>카드나 더미를 누르면 골라지고, ‘가져오기’ 단추나 같은 카드를 한 번 더 누르면 가져와요. 방금 받은 카드는 손패에 +1로 보여요.</li><li>내 차례에 빛나는 노선이 지금 놓을 수 있는 노선이에요. 노선을 누르고 낼 카드를 고른 뒤 놓기를 눌러요. 손패의 색을 먼저 누르면 그 색으로 놓을 수 있는 노선만 남아요.</li><li>지도를 끌거나 두 손가락으로 벌려요. 두 번 누르면 크게 보거나 전체로 돌아와요.</li><li>동그란 테가 있는 도시는 아직 못 이은 내 목적지예요. 목적지 표를 누르면 다시 누를 때까지 두 도시를 잇는 선이 지도에 남아요.</li><li>놓은 기차는 사람 색 띠 위에 있고 지붕의 무늬도 사람마다 달라요. 위쪽의 이름을 누르면 그 사람 기차만 남고, 다시 누르면 돌아와요.</li></ul>`;
+<h3>화면 쓰는 법</h3><ul><li>내 차례에는 지금 볼 곳만 또렷하고 나머지는 옅어요. 옅은 곳을 누르면 그 할 일이 끝날 때까지 모두 또렷해져요.</li><li>‘추천’을 누르면 가장 센 AI가 고를 수를 골라 둬요. 그대로 해도 되고 바꿔도 돼요.</li><li>카드나 더미를 누르면 골라지고, ‘가져오기’ 단추나 같은 카드를 한 번 더 누르면 가져와요. 방금 받은 카드는 손패에 +1로 보여요.</li><li>내 차례에 빛나는 노선이 지금 놓을 수 있는 노선이에요. 노선을 누르고 낼 카드를 고른 뒤 놓기를 눌러요. 손패의 색을 먼저 누르면 그 색으로 놓을 수 있는 노선만 남아요.</li><li>지도를 끌거나 두 손가락으로 벌려요. 두 번 누르면 크게 보거나 전체로 돌아와요.</li><li>동그란 테가 있는 도시는 아직 못 이은 내 목적지예요. 목적지 표를 누르면 다시 누를 때까지 두 도시를 잇는 선이 지도에 남아요.</li><li>놓은 기차는 사람 색 띠 위에 있고 지붕의 무늬도 사람마다 달라요. 위쪽의 이름을 누르면 그 사람 기차만 남고, 다시 누르면 돌아와요.</li></ul>`;
 
 export default { mount, rules, fit: true };

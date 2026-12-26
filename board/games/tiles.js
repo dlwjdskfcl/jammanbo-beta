@@ -158,7 +158,7 @@ function mount(root, ctx) {
     } else if (l) {
       const o = l.cols.find(x => x.c === spot);
       h = `<p><b>${note ? ctx.esc(note) : `${l.r + 1}번째 줄 ${NM[l.c]} 타일, 벽 어디에 놓을까요?`}</b><span>${o ? `${spot + 1}번째 칸 · +${o.pts}점` : '적힌 수가 얻는 점수예요'}</span></p>`;
-      b = `<button type="button" class="btn pri" data-a="go" data-id="go"${!o || flying ? ' disabled' : ''}>놓기</button>`;
+      b = !o && ctx.hint ? `<button type="button" class="btn ht" data-a="hint" data-id="hint"${asking || flying ? ' disabled' : ''}>추천</button>` : `<button type="button" class="btn pri" data-a="go" data-id="go"${!o || flying ? ' disabled' : ''}>놓기</button>`;
     } else if (v.show) {
       const s = base(), w = v.show[s], g = sum(w.steps.map(x => x.pts)), d = sh.i >= 6;
       h = `<p><b>${d ? `${v.round}라운드: ${w.from}점 → ${w.to}점` : sh.i === 5 ? '바닥줄 감점을 빼요' : '가득 찬 줄의 타일을 벽으로 옮겨요'}</b><span>${d ? `벽 +${g}${w.pen ? ` · 바닥 -${w.pen}` : ' · 감점 없음'}${w.fail.length ? ' · 놓을 칸이 없던 줄은 바닥으로' : ''}` : '판을 누르면 바로 끝까지 보여요'}</span></p>`;
@@ -209,8 +209,8 @@ function mount(root, ctx) {
     const t = pick(); if (t && row >= 0 && !plan(t, row).why) send({ k: 'take', f: t.f, c: t.c, r: row });
   }
   function hint() {
-    if (!ctx.hint || asking || busy()) return; const k = v.round + '.' + v.picks; asking = true; paint();
-    ctx.hint().then(m => { if (v && mine() && m.k === 'take' && k === v.round + '.' + v.picks) { sel = { f: m.f, c: m.c }; row = m.r; rowAt = performance.now(); note = ''; } }, () => {}).then(() => { asking = false; paint(); });
+    if (!ctx.hint || asking || busy()) return; const key = () => v.round + '.' + v.picks + '.' + (L() ? L().k + (L().r ?? '') : ''), k = key(); asking = true; paint();
+    ctx.hint().then(m => { if (!v || !mine() || k !== key()) return; if (m.k === 'wall') { spot = m.c; rowAt = performance.now(); note = ''; } else if (m.k === 'take') { sel = { f: m.f, c: m.c }; row = m.r; rowAt = performance.now(); note = ''; } }, () => {}).then(() => { asking = false; paint(); });
   }
   function bigBoard(s) {
     const q = shown(s), p = penalty(q.floor.length);

@@ -124,8 +124,8 @@ const back = (type, pal, l, n) => scene(type, pal, 11) + '<span class="rb">' + l
 
 function mount(root, ctx) {
   const { esc, name, color } = ctx, off = new AbortController(), on = (el, ev, f) => el.addEventListener(ev, f, { signal: off.signal });
-  const none = () => ({ h: null, sel: null, got: [], take: null, pay: null });   // 보내기 전에 화면에서만 고른 것: 하이커 · 카드/장소 · 낼 토큰 · 받을 토큰 · 바꾼 값
-  let v = null, key = '', lit = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false;
+  const none = () => ({ h: null, sel: null, got: [], take: null, pay: null, tip: null });   // 보내기 전에 화면에서만 고른 것: 하이커 · 카드/장소 · 낼 토큰 · 받을 토큰 · 바꾼 값
+  let v = null, key = '', lit = '', seen = -1, last = null, busy = false, tm = 0, shut = null, kb = false, U = none(), B = [], tap = null, again = false, asking = false;
   const zone = (c, a = '') => '<div class="' + c + '" ' + a + '></div>', grp = (l) => 'role="group" aria-label="' + l + '"';
   root.innerHTML = '<div class="pk">' + zone('pls', grp('사람들')) + zone('tray', 'role="img"') + zone('cd') + zone('sz') + '<div class="nt">' + NOTE + '</div>' + zone('pks', grp('공원')) + zone('grs', grp('장비')) + zone('tr', grp('트레일')) + '<div class="mine" ' + grp('내 토큰과 카드') + '>' + zone('tks') + zone('grp') + zone('rs') + zone('pick') + '</div>' + zone('ab', grp('할 일') + ' tabindex="-1"') + '</div>';
   const $ = (q) => root.querySelector(q), pk = $('.pk');
@@ -277,8 +277,9 @@ function mount(root, ctx) {
     return [x ? say1(x) : '', []];
   }
   function bar() {
-    const [t, b] = todo(); B = b;
-    return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button><p>' + t + '</p>' + (b.length ? '<span class="bs">' + b.map((x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>').join('') + '</span>' : '');
+    const [t, b] = todo(), l = L(), m = U.tip, same = (x) => m && x.m && x.m.t === m.t && ['h', 'k', 'to'].every((f) => x.m[f] === undefined || String(x.m[f]) === String(m[f])); B = b;
+    const ht = ctx.hint && my() && Object.keys(l).length && !l.goals && !m && !U.sel && !U.got.length && U.h == null ? '<button type="button" class="btn ht" data-a="hint" data-f="hint"' + (asking ? ' disabled' : '') + '>추천</button>' : '';   // 개인 목표는 AI 도 아무거나 골라서 뺌
+    return '<button type="button" class="lg" data-a="log" data-f="log" aria-label="지난 일">' + ic('log') + '</button>' + ht + '<p>' + (m ? '<b class="tip">추천</b> ' : '') + t + '</p>' + (b.length ? '<span class="bs">' + b.map((x, i) => '<button type="button" class="btn ' + (x.p ? 'pri ' : '') + (x.c || '') + (same(x) ? ' tipd' : '') + '" data-a="do" data-i="' + i + '" data-f="do' + (x.p ? 'p' : i) + '"' + (x.no ? ' disabled' : '') + (x.al ? ' aria-label="' + x.al + '"' : '') + '>' + x.l + '</button>').join('') + '</span>' : '');
   }
   /** 지금 볼 칸: 내가 정할 게 있을 때만 그 칸을 또렷하게 두고 나머지는 옅게. 옅은 칸을 누르면 그 할 일이 끝날 때까지 모두 또렷 */
   const ZONES = ['tray', 'cd', 'sz', 'nt', 'pls', 'pks', 'grs', 'tr', 'tks', 'grp', 'rs', 'pick'];
@@ -330,6 +331,17 @@ function mount(root, ctx) {
     });
   }
 
+  /** 추천: 엔진의 가장 센 AI 가 고른 수를 화면에 골라만 둠. 보내는 것은 내가 누를 때 */
+  function hint() {
+    if (asking || !ctx.hint) return; const k = key; asking = true; draw(); const many = (b) => K.flatMap((x) => Array(b[x] || 0).fill(x));
+    ctx.hint().then((m) => {
+      if (off.signal.aborted || !my() || key !== k) return; U = none(); U.tip = m; const sel = (t, id) => { U.sel = { t, id }; };
+      if (m.t === 'hike') { U.h = m.h; sel('site', m.to); } else if (m.t === 'copy') sel('site', m.pos); else if (m.t === 'fill') sel('can', m.id); else if (m.t === 'canteen') sel('cdeck', 0);
+      else if (m.t === 'photo') { U.got = many(m.pay); } else if (m.t === 'discard') U.got = many(m.drop); else if (m.t === 'give') U.got = [m.k]; else if (m.t === 'swap') { U.got = [m.give]; U.take = m.take; }
+      else if (['visit', 'gear', 'reserve'].includes(m.t)) { sel(m.t === 'gear' ? 'gear' : 'park', m.id); const o = [...(L().visit || []), ...(L().gear || [])].find((x) => x.id === m.id); if (o && m.pay && say(m.pay) !== say(o.pay)) U.pay = m.pay; }
+    }, () => ctx.toast('추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.', true)).then(() => { asking = false; if (!off.signal.aborted) draw(); });
+  }
+
   /* ---------- 누르기 ---------- */
   function send(m) {
     if (busy) return; busy = true; pk.classList.add('busy'); const free = () => { busy = false; pk.classList.remove('busy'); };
@@ -357,7 +369,7 @@ function mount(root, ctx) {
     // 같은 자리를 빨리 두 번 누르면: 고른 것을 풀지 않고, 그새 바뀐 다른 단추도 누르지 않아요
     const o = tap; again = !kb && !!o && e.timeStamp - o.t < 350 && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 16; if (again && (a === 'do' || o.f !== b.dataset.f)) return;
     tap = { f: b.dataset.f, t: e.timeStamp, x: e.clientX, y: e.clientY };
-    if (b.closest('.dz')) { lit = key; draw(); }
+    if (b.closest('.dz')) { lit = key; draw(); } if (a === 'hint') return hint(); if (['site', 'tok', 'can', 'goal', 'cdeck', 'park', 'gear', 'do'].includes(a)) U.tip = null;
     if (a === 'do') { const x = B[i]; if (!x) return; if (x.m) return send(x.m); x.f(); draw(); if (kb && !$('.ab').contains(document.activeElement)) $('.ab').focus(); return; }
     if (a === 'site') return tapSite(+id); if (a === 'tok') return tapTok(id); if (a === 'pay') return paySheet();
     if (a === 'can' || a === 'goal') return pick(a, id); if (a === 'cdeck') return pick(a, 0);

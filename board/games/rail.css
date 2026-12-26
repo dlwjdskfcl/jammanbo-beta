@@ -349,3 +349,10 @@
 .g-rail .pl.dz>li:not(.me){opacity:.45;filter:saturate(.3)}
 .g-rail .dz :disabled{pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-rail *{transition:none!important}}
+
+/* 추천 */
+.g-rail .tip{padding:0 4px;border-radius:var(--radius-mark);background:var(--color-primary-soft);color:var(--color-primary-text)}
+.g-rail .inf .ht{padding:0 12px}
+.g-rail .off{grid-template-columns:minmax(0,1fr)}.g-rail .kb{display:flex;gap:6px}.g-rail .kb .pri{flex:1;min-width:0}.g-rail .kb .ht{flex:none;padding:0 12px}
+.g-rail .tipd{box-shadow:0 0 0 3px var(--color-primary)}
+@container rail (min-width:600px) and (min-aspect-ratio:11/10) and (max-height:479.98px){.g-rail .off .kb{gap:4px}.g-rail .off .kb .ht{min-width:44px;padding:0 6px}.g-rail .off .kb .pri{padding:0 2px;line-height:1.2;white-space:normal;word-break:keep-all}.g-rail .inf .ht{padding:0 8px}}

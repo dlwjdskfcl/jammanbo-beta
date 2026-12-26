@@ -135,3 +135,8 @@
 .g-wolf .dz{opacity:.45;filter:saturate(.3)}
 .g-wolf :is(.dz:disabled,.dz :disabled){pointer-events:none}   /* 잠긴 단추를 눌러도 그 칸을 누른 것으로 */
 @media (prefers-reduced-motion:reduce){.g-wolf :is(.s,.rs){transition:none}}
+
+/* 추천 */
+.g-wolf .sd{display:grid;align-content:start;gap:6px;width:60px}.g-wolf .sd:has(.ht) .mm{min-height:52px}.g-wolf .sd:has(.ht) .mm .pc{width:36px;height:36px}.g-wolf .sd .ht{min-height:44px;padding:0 4px}
+.g-wolf-sheet .tip{padding:0 4px;border-radius:var(--radius-mark);background:var(--color-primary-soft);color:var(--color-primary-text)}
+.g-wolf .btn.tipd{box-shadow:0 0 0 3px var(--color-primary)}
