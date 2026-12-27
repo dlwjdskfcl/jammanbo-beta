@@ -60,23 +60,41 @@
   var origRender = window.render, origOpen = window.openModal, origClose = window.closeModal;
   var popping = false, first = true, modalEntry = false, skipPop = 0;
 
+  /* 보던 자리: 스크롤 값 + 화면 맨 위에 걸린 카드의 순서와 위치. 화면 밖 카드는 높이를 어림해 두므로(content-visibility) 다시 그리면 스크롤 값만으로는 다른 카드가 보임 */
+  function cards() { return document.querySelectorAll('#view .mcard, #view .list > .row'); }
+  function spot() {
+    var L = cards(), i = 0, b;
+    for (; i < L.length; i++) { b = L[i].getBoundingClientRect(); if (b.height && b.bottom > 0) return { y: window.scrollY, i: i, t: b.top }; }
+    return { y: window.scrollY };
+  }
+  function goSpot(s) {
+    window.scrollTo(0, s.y || 0);
+    if (!s.y || s.i == null) return;
+    var el = cards()[s.i], n = 0;
+    (function fit() {   // 카드가 보이면서 진짜 높이로 바뀌는 몇 프레임 동안만 맞춤
+      if (!el || !el.isConnected) return;
+      var d = el.getBoundingClientRect().top - s.t; if (Math.abs(d) >= 1) window.scrollBy(0, d);
+      if (n++ < 6) requestAnimationFrame(fit);
+    })();
+  }
+
   /* 탭이 바뀌면 주소를 바꿔 기록 (render 가 불릴 때마다 확인 — 데이터 새로고침처럼 탭이 그대로면 아무것도 안 함) */
-  function sync(y) {
+  function sync(at) {
     var want = urlOf(VIEW) + query(VIEW);
     remember(want);
     if (location.pathname + location.search === want && !first) return;
     if (first) history.replaceState(snap(0), '', want + location.hash);   // 처음 열 때: 주소만 정리 (기록 안 쌓음)
     else if (modalEntry) { modalEntry = false; history.replaceState(snap(0), '', want); }   // 창이 열린 채 다른 화면으로 → 창 자리를 새 화면으로 바꿈
     else {
-      var st = history.state || {}; st.y = y; try { history.replaceState(st, ''); } catch (e) {}   // 떠나는 화면의 스크롤 자리를 적어 두고
+      var st = history.state || {}; st.y = at.y; st.i = at.i; st.t = at.t; try { history.replaceState(st, ''); } catch (e) {}   // 떠나는 화면의 스크롤 자리를 적어 두고
       history.pushState(snap(0), '', want);
     }
     first = false;
   }
 
   window.render = function () {
-    var y = window.scrollY, r = origRender.apply(this, arguments);
-    if (!popping && window.D && !isOpen()) sync(y);
+    var at = popping ? null : spot(), r = origRender.apply(this, arguments);
+    if (at && window.D && !isOpen()) sync(at);
     return r;
   };
 
@@ -106,7 +124,7 @@
   }
 
   window.addEventListener('popstate', function (e) {
-    if (skipPop > 0) { skipPop--; if (window.D && !isOpen()) sync(window.scrollY); return; }   // 팝업을 버튼으로 닫으면서 우리가 되돌린 것 (옆 칸을 연 채 거르기를 바꿨으면 그 주소를 이제 적음)
+    if (skipPop > 0) { skipPop--; if (window.D && !isOpen()) sync(spot()); return; }   // 팝업을 버튼으로 닫으면서 우리가 되돌린 것 (옆 칸을 연 채 거르기를 바꿨으면 그 주소를 이제 적음)
     if (modalEntry || isOpen()) {                            // 팝업이 열려 있으면 팝업만 닫기
       modalEntry = false;
       if (isOpen()) { origClose(); if (location.pathname + location.search === urlOf(VIEW) + query(VIEW)) return; }
@@ -119,7 +137,7 @@
       VIEW = v; readQuery(v); KEEP.forEach(function (k) { if (k in q) UI[k] = q[k]; });
       window.render();
     } finally { popping = false; }
-    window.scrollTo(0, st.y || 0);   // 보던 자리로 (N3)
+    goSpot(st);   // 보던 자리로 (N3)
     if (VIEW !== v) history.replaceState(snap(0), '', urlOf(VIEW));   // 예: 운영진 아닌데 /left → 홈
     remember(urlOf(VIEW) + query(VIEW));
   });
