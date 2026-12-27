@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.9.1';
+const VER = '1.9.2';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -82,11 +82,23 @@ function tone(f, t, d, type, vol, f2) {
   g.gain.setValueAtTime(.0001, T); g.gain.exponentialRampToValueAtTime(vol, T + .012); g.gain.exponentialRampToValueAtTime(.0001, T + d);
   o.connect(g); g.connect(actx.destination); o.start(T); o.stop(T + d + .05);
 }
+/** 녹음 소리: sfx.json = {이름: [[크기, base64 mp3], …]} — Kenney(kenney.nl) Casino Audio 1.1 · RPG Audio, CC0. 못 받으면 아래 합성음이 남 */
+const REC = {};
+(async () => {
+  try {
+    const d = await (await fetch('sfx.json?v=' + VER, { priority: 'low' })).json(), c = new OfflineAudioContext(1, 1, 44100);
+    for (const k in d) REC[k] = await Promise.all(d[k].map(async ([v, b]) => [v, await c.decodeAudioData(Uint8Array.from(atob(b), (x) => x.charCodeAt(0)).buffer)]));
+  } catch (e) {}
+})();
 function sfx(n) {
   if (S.mute || document.hidden || !(navigator.userActivation ? navigator.userActivation.hasBeenActive : true)) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume();
-    if (n === 'card') tone(360, 0, .08, 'triangle', .05, 260);
+    if (REC[n]) {
+      const r = REC[n].shift(), s = actx.createBufferSource(), g = actx.createGain(); REC[n].push(r);   // 여러 개면 번갈아
+      g.gain.value = r[0]; s.buffer = r[1]; s.connect(g); g.connect(actx.destination); s.start();
+    }
+    else if (n === 'card') tone(360, 0, .08, 'triangle', .05, 260);
     else if (n === 'chip') { tone(900, 0, .05, 'triangle', .04); tone(1200, .05, .07, 'triangle', .03); }
     else if (n === 'turn') { tone(660, 0, .14, 'sine', .06); tone(880, .12, .2, 'sine', .06); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .28, 'triangle', .05));
