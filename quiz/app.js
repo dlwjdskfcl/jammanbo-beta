@@ -7,7 +7,7 @@
   'use strict';
   var DATA = window.JMB_QUIZ_DATA;
   if (!DATA) return;
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var $ = function (id) { return document.getElementById(id); };
   var PTS = [100, 70, 40, 20], SCALE = [1, 2.2, 4.4], LABEL = ['1단계 · 아주 좁게', '2단계 · 조금 넓게', '3단계 · 넓게', '마지막 · 사진 전체'];
@@ -164,10 +164,12 @@
     var gu = $('giveup'); if (gu) gu.onclick = giveUp;
     var nx = $('next'); if (nx) nx.onclick = next;
   }
-  function paint() {   // 그림 (불러오는 동안은 이전 그림 유지)
+  function paint() {   // 지금 사진을 그리고, 다음 문제 사진 한 장만 미리 받음 (열자마자 9장 3MB 를 다 받던 것)
+    clearTimeout(paint.t);
     var cv = $('cv'); if (!cv || !S.G) return;
     var it = cur(), st = S.G.done ? 3 : S.G.stage;
-    loadImg(it.img).then(function (im) { var c = $('cv'); if (c && cur() === it) draw(c, im, it.roi, st); }, function () { toast('그림을 못 불러왔어요'); });
+    loadImg(it.img).then(function (im) { var c = $('cv'); if (c && cur() === it) draw(c, im, it.roi, st); var n = S.G && S.G.qs[S.G.i + 1]; if (n) loadImg(n.img).catch(function () {}); },
+      function () { if (S.view !== 'play' || cur() !== it) return; toast('그림을 못 불러왔어요. 다시 불러올게요'); clearTimeout(paint.t); paint.t = setTimeout(paint, 3000); });
   }
   function render(keepFocus) {
     VIEW.innerHTML = VIEWS[S.view]();
@@ -179,7 +181,6 @@
     window.scrollTo(0, 0);
   }
   $('back').onclick = function () { function out() { S.view = 'home'; render(); } if (S.view !== 'home' && S.G) JMB_ASK('게임을 그만할까요?', '그만하기', out, 1); else if (S.view !== 'home') out(); else if (history.length > 1) history.back(); else location.href = '../'; };
-  DATA.items.forEach(function (it) { var im = new Image(); im.src = it.img; });   // 미리 받아 두기
   render();
   window.JMB_QUIZ = { ver: VER, find: find, draw: draw, S: function () { return S; } };   // 시험용
 })();

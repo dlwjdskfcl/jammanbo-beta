@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.32.0';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.32.1';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -516,6 +516,7 @@
       '<button class="btn primary block" type="submit" id="lbtn">로그인</button></form></details>' +
       '</div>' +
       '<a class="small" href="' + ROOT + '">← 잠만보로 돌아가기</a>' +
+      '<div class="verline">화면 v' + APP_VER + '</div>' +
       '</div>';
     var kg = $('#kGo'); if (kg) kg.onclick = function () { loginKakao(kg); };
     var ks2 = $('#kStart'); if (ks2) ks2.onclick = startKakao;
