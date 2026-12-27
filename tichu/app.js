@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var APP_VER = '1.32.1';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
+  var APP_VER = '1.32.2';   // 화면 버전 — 계정 창(이름 버튼)에 표시. 서버 버전은 응답의 sv
   var MIN_SV = '1.17.8';    // 이 화면이 쓰는 서버 기능의 최소 버전(g.ptsLive = 서버 1.17.8+). 이보다 낮은 서버일 때만 '새로 배포 필요' 경고 — 화면(1.x)과 서버(1.x)는 번호 체계가 달라 서로 같게 맞추지 않음
   var CFG = window.TICHU_CONFIG || {};
   var ENV_SFX = CFG.env && CFG.env !== 'prod' ? '_' + CFG.env : '';
@@ -61,7 +61,7 @@
     api('chars').then(function (r) { S.chars = (r && r.idx) || {}; S.charsBusy = false; try { render(); } catch (e) {} }, function () { S.chars = {}; S.charsBusy = false; });
   }
 
-  /* ----- 소리 (WebAudio로 즉석 합성, 파일 없음) ----- */
+  /* ----- 소리 (WebAudio로 즉석 합성. 카드 놓는 소리만 녹음) ----- */
   var actx = null;
   function ac() {
     if (!S.sound) return null;
@@ -153,6 +153,20 @@
     [o, trem].forEach(function (x) { x.start(t); x.stop(t + 1.3); });
     noise(c, t + 0.05, 1.1, 0.12, 900);
   }
+  // 카드 놓는 소리: 온라인 보드게임과 같은 녹음(CC0)을 번갈아. 못 받으면 false → 예전 합성음. sfx.json 을 바꾸면 여기 ?v= 도 올림
+  var REC = [];
+  try {
+    fetch('../board/sfx.json?v=1.9.2', { priority: 'low' }).then(function (r) { return r.json(); }).then(function (d) {
+      var oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      d.card.forEach(function (x) { var q = oc.decodeAudioData(Uint8Array.from(atob(x[1]), function (ch) { return ch.charCodeAt(0); }).buffer, function (b) { REC.push([x[0], b]); }, function () {}); if (q) q.catch(function () {}); });
+    }).catch(function () {});
+  } catch (e) {}
+  function card(c, t) {
+    if (!REC.length) return false;
+    var r = REC.shift(), s = c.createBufferSource(), g = c.createGain(); REC.push(r);
+    g.gain.value = r[0]; s.buffer = r[1]; s.connect(g); g.connect(c.destination); s.start(t);
+    return true;
+  }
   function seq(c, t, notes, step, dur, type, vol) { notes.forEach(function (f, i) { tone(c, f, t + i * step, dur, type, vol); }); }
   var N = { G4: 392, C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.7, E6: 1318.5, G6: 1568 };
   // 효과 모음(../fx.js): 진동 · 꽃가루 · 이미지 저장 — 없으면 조용히 건너뜀
@@ -162,16 +176,16 @@
     var t = c.currentTime + (delay || 0);
     switch (name) {
       case 'tap': tone(c, 1300, t, 0.03, 'square', 0.012); break;
-      case 'play': noise(c, t, 0.06, 0.05, 2600); tone(c, 360, t, 0.08, 'triangle', 0.05, 260); break;            // 카드 내려놓는 소리
+      case 'play': if (card(c, t)) break; noise(c, t, 0.06, 0.05, 2600); tone(c, 360, t, 0.08, 'triangle', 0.05, 260); break;            // 카드 내려놓는 소리
       case 'pass': tone(c, 230, t, 0.12, 'sine', 0.025, 180); break;
-      case 'pair': noise(c, t, 0.05, 0.05, 2600); tone(c, 380, t, 0.08, 'triangle', 0.05, 280); noise(c, t + 0.07, 0.05, 0.05, 2600); tone(c, N.E5, t + 0.07, 0.14, 'triangle', 0.045); break;
-      case 'triple': [0, 0.06, 0.12].forEach(function (d, i) { noise(c, t + d, 0.04, 0.05, 2600); tone(c, [N.C5, N.E5, N.G5][i], t + d, 0.16, 'triangle', 0.045); }); break;
-      case 'full': noise(c, t, 0.05, 0.05, 2600); seq(c, t, [N.C5, N.E5, N.G5], 0.05, 0.2, 'triangle', 0.045); [N.G5, N.C6].forEach(function (f) { tone(c, f, t + 0.2, 0.35, 'sine', 0.04); }); tone(c, 130.8, t + 0.2, 0.35, 'triangle', 0.05); break;
-      case 'straight': noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, 587.3, N.E5, 698.5, N.G5, N.A5, N.B5].slice(0, 5), 0.045, 0.16, 'triangle', 0.045); break;
-      case 'pairs': noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, N.C5, N.E5, N.E5, N.G5, N.G5], 0.05, 0.12, 'square', 0.025); break;
+      case 'pair': card(c, t) || noise(c, t, 0.05, 0.05, 2600); tone(c, 380, t, 0.08, 'triangle', 0.05, 280); card(c, t + 0.07) || noise(c, t + 0.07, 0.05, 0.05, 2600); tone(c, N.E5, t + 0.07, 0.14, 'triangle', 0.045); break;
+      case 'triple': [0, 0.06, 0.12].forEach(function (d, i) { card(c, t + d) || noise(c, t + d, 0.04, 0.05, 2600); tone(c, [N.C5, N.E5, N.G5][i], t + d, 0.16, 'triangle', 0.045); }); break;
+      case 'full': card(c, t) || noise(c, t, 0.05, 0.05, 2600); seq(c, t, [N.C5, N.E5, N.G5], 0.05, 0.2, 'triangle', 0.045); [N.G5, N.C6].forEach(function (f) { tone(c, f, t + 0.2, 0.35, 'sine', 0.04); }); tone(c, 130.8, t + 0.2, 0.35, 'triangle', 0.05); break;
+      case 'straight': card(c, t) || noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, 587.3, N.E5, 698.5, N.G5, N.A5, N.B5].slice(0, 5), 0.045, 0.16, 'triangle', 0.045); break;
+      case 'pairs': card(c, t) || noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, N.C5, N.E5, N.E5, N.G5, N.G5], 0.05, 0.12, 'square', 0.025); break;
       case 'sf': noise(c, t, 1.0, 0.3, 500); tone(c, 80, t, 0.9, 'sawtooth', 0.12, 30); seq(c, t + 0.15, [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6], 0.05, 0.25, 'square', 0.035); break;
-      case 'combo': noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, N.E5, N.G5, N.C6], 0.055, 0.18, 'triangle', 0.05); break;   // 트리플·스트레이트·연속 페어
-      case 'bigcombo': noise(c, t, 0.05, 0.05, 2600); seq(c, t, [N.C5, N.E5, N.G5, N.B5, N.D6, N.E6, N.G6], 0.045, 0.2, 'triangle', 0.05); break;   // 긴 스트레이트·풀하우스
+      case 'combo': card(c, t) || noise(c, t, 0.05, 0.04, 2600); seq(c, t, [N.C5, N.E5, N.G5, N.C6], 0.055, 0.18, 'triangle', 0.05); break;   // 트리플·스트레이트·연속 페어
+      case 'bigcombo': card(c, t) || noise(c, t, 0.05, 0.05, 2600); seq(c, t, [N.C5, N.E5, N.G5, N.B5, N.D6, N.E6, N.G6], 0.045, 0.2, 'triangle', 0.05); break;   // 긴 스트레이트·풀하우스
       case 'dragon': roar(c, t); break;                                                                       // 크아앙
       case 'phoenix': cry(c, t); seq(c, t + 0.5, [2637, 3136, 3951], 0.07, 0.25, 'sine', 0.015); break;         // 끼요오~ + 반짝
       case 'dog': [0, 0.2, 0.42].forEach(function (d, i) { bark(c, t + d, [1, 1.08, 0.94][i]); }); break;   // 왈왈왈
