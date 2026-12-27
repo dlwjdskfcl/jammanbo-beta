@@ -8,7 +8,7 @@
   var C = window.TimerClock;
   if (!C) return;
   var $ = function (id) { return document.getElementById(id); };
-  var VER = '1.0.5';
+  var VER = '1.0.6';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || null;
   var now = function () { return Date.now(); };
@@ -678,7 +678,7 @@
     var i = +b.getAttribute('data-i');
     if (b.getAttribute('data-o')) {
       if (!C.setOut(G, i, !G.ps[i].out, now())) { toast('남은 사람이 한 명이면 뺄 수 없어요'); return; }
-      if (G.cur >= 0 && !menuWasRunning) C.pause(G, now());
+      C.pause(G, now());   // 지금 차례가 빠지면 다음 사람 시간이 흐르기 시작하므로 멈춤 — 이어 가는 것은 closeMenu(true)
     } else {
       C.adjust(G, i, +b.getAttribute('data-d'), now());
     }

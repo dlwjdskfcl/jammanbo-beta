@@ -233,6 +233,14 @@ function fail(e) {
     '<button onclick="location.replace(window.JMB_ROOT + \'?reset\')">초기화하고 다시 열기</button>';
 }
 
+/* 게임에서 시작한 카카오 로그인이 실패함: 바로 돌아가면 까닭을 알 수 없어서 여기서 보여 줌 */
+function loginFail(back) {
+  try { localStorage.removeItem(AUTH_MSG); } catch (e) {}
+  var b = document.getElementById('boot');
+  b.innerHTML = '<div class="msg" role="alert">로그인하지 못했어요<br><small>' + escHtml(window.JMB_LOGIN_FAIL) + '</small></div><button>돌아가기</button>';
+  b.querySelector('button').onclick = function () { location.replace(back); };
+}
+
 /* 화면 코드 받기: ?api=page&v=<기기 버전> → {v, r:{html,title}} 또는 {same:true} */
 function fetchShell(ver, direct) {
   var parse = function (j) {
@@ -258,7 +266,8 @@ function handleKakaoRedirect() {
   if (!code && !err) return Promise.resolve();
   history.replaceState(null, '', location.pathname + location.hash); // 주소에서 code 제거 (새로고침 시 재사용 방지)
   window.JMB_FROM_KAKAO = true;   // [티츄] 로그인을 시작한 페이지로 돌아가기 위한 표시 (start 참고)
-  function msg(t) { try { localStorage.setItem(AUTH_MSG, t); } catch (e) {} }
+  function msg(t) { window.JMB_LOGIN_FAIL = t; try { localStorage.setItem(AUTH_MSG, t); } catch (e) {} }
+  try { localStorage.removeItem(AUTH_MSG); } catch (e) {}   // 지난번 로그인에서 남은 문구가 이번 결과처럼 보이지 않게
   try { var back = sessionStorage.getItem('jmb_route'); if (back && back.indexOf(window.JMB_ROOT) === 0) history.replaceState(null, '', back); } catch (e) {}   // 로그인 전에 보던 탭으로
   if (err) { msg('카카오 로그인이 취소됐어요'); return Promise.resolve(); }
   // 꼬맨틀로 돌아갈 예정이면 로그인 확인을 기다리는 동안 단어 목록(약 410KB)을 미리 받아 둠 — 도착하자마자 바로 쓰도록 (꼬맨틀 app.js 의 VOCAB_URL 과 같은 주소)
@@ -287,7 +296,10 @@ function start() {
       var back2 = sessionStorage.getItem('jmb_after_login');
       sessionStorage.removeItem('jmb_after_login');
       // 미니게임 폴더(tichu/ · map/ · aging/ · semantle/ · arcade/ …) 어디서든 — 이 사이트 안의 '폴더/' 주소만 허용
-      if (back2 && back2.indexOf(window.JMB_ROOT) === 0 && /^[a-z0-9_-]+\/(index\.html)?(#[\w\/.#-]*)?$/i.test(back2.slice(window.JMB_ROOT.length)) && /^[\w\/.#-]+$/.test(back2)) { location.replace(back2); return; }
+      if (back2 && back2.indexOf(window.JMB_ROOT) === 0 && /^[a-z0-9_-]+\/(index\.html)?(#[\w\/.#-]*)?$/i.test(back2.slice(window.JMB_ROOT.length)) && /^[\w\/.#-]+$/.test(back2)) {
+        if (window.JMB_LOGIN_FAIL) return loginFail(back2); // 로그인에 실패했으면 까닭을 보여 준 뒤에
+        location.replace(back2); return;
+      }
     } catch (e) {}
   }
   if (!API) return fail(new Error('설정 파일(config.js)을 읽지 못했어요'));

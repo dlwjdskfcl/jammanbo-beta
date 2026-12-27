@@ -4,7 +4,7 @@
  * 오늘 문제는 카카오 로그인한 회원이면 서버(Kodle.js)에 기록돼 점수가 꼬맨틀 주간 · 시즌 · 누적 점수에 더해짐 (정답은 서버가 확인). 연습 판 · 로그인 안 한 판은 이 기기에만 저장. */
 (function () {
   'use strict';
-  var VER = '1.21.4', TRIES = 6, LEN = 6, START = Date.UTC(2026, 10, 12), LOGMAX = 400;
+  var VER = '1.21.5', TRIES = 6, LEN = 6, START = Date.UTC(2026, 10, 12), LOGMAX = 400;
   if (window.JMB_GVER && document.documentElement.getAttribute('data-game') === 'kodle') JMB_GVER(VER);   // 꼬맨틀 안에서는 꼬맨틀 버전을 보여 줌
   var CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
   var KEY = 'jmb_kodle_v1' + SFX, KLOG = 'jmb_kodle_log' + SFX, KST = 'jmb_kodle_st' + SFX, KHELP = 'jmb_kodle_help', KAUTH = 'jmb_kakao_v2' + SFX;
@@ -142,6 +142,10 @@
   }
   /** 서버에 있는 오늘 판과 이 기기의 판을 맞춤: 다른 기기에서 끝냈거나 더 진행했으면 그쪽을 따름, 이 기기에서 끝났는데 서버에 없으면 보냄 */
   function reconcile(r) {
+    if (r.day && r.day !== GM.play.day) {
+      if (GM.play.done && !SV.res && !SV.sending && !dayOver()) SV.res = { failed: true, msg: '기기 날짜가 서버와 달라요' };
+      return;
+    }   // (1.21.5) 자정을 넘긴 화면(어제 문제)이나 기기 날짜가 다를 때는 오늘 판과 맞추지 않음 — 서로 다른 날의 추측이 섞임
     var m = GM.play, my = r.my || {}, g = my.g ? my.g.split('|').filter(Boolean) : [];
     if (my.state === '완료') {
       if (!m.done || m.guesses.length !== g.length) { m.guesses = g; m.done = true; m.win = my.result === '정답'; persist(m); }
@@ -155,8 +159,17 @@
     else if (my.state === '진행중' && !m.done && g.length > m.guesses.length) { m.guesses = g; persist(m); }
     render();
   }
+  /** (1.21.5) 화면을 연 채 자정이 지났는가 — 어제 문제로 서버에 오늘 판을 시작하면 오늘 기회가 사라짐 */
+  var DAY_MSG = '날짜가 바뀌어서 어제 판은 기록할 수 없어요.';
+  function dayOver() { return !!GM.play && GM.play.day !== dayOf(); }
+  function newDay() {
+    clearTimeout(subT); clearTimeout(retryT); subN = retryN = 0; subWaited = subTf = false;
+    SV.nonce = ''; SV.starting = null; SV.startErr = ''; SV.res = null; CUR.play = '';
+    GM.play = newGame(false); render(); srvToday().then(function () { render(); });
+  }
   function ensureStarted() {
     if (SV.nonce) return Promise.resolve(SV.nonce);
+    if (dayOver()) { var de = new Error(DAY_MSG); de.server = true; return Promise.reject(de); }   // server: 다시 보내도 소용없는 거절 (transient 참고)
     // (1.21.0) 12초에 끊음(서버가 답 없이 멈추는 일이 있음 — 다시 불러도 같은 판을 이어 줌). startAt = 서버 기준 시작 시각(이어 하는 판은 서버 값)
     if (!SV.starting) SV.starting = api('kodleStart', [token()], 12000).then(function (r) { SV.nonce = r.nonce; SV.startAt = r.resumed ? kstMs(r.start) : Date.now(); return r.nonce; }, function (e) { SV.starting = null; throw e; });
     return SV.starting;
@@ -166,6 +179,7 @@
   function startFail(e) {
     var msg = (e && e.message) || '연결 실패';
     SV.startErr = msg;
+    if (/날짜가 바뀌/.test(msg)) { SV.startErr = ''; render(); return; }   // 안내는 bannerHTML 이 날짜를 보고 띄움
     if (/먼저 끝내|꼬맨틀 → 꼬들/.test(msg)) { render(); return; }   // 순서 잠금은 재시도 대상이 아님
     if (retryN === 0) toast('서버 연결이 불안정해요. 이 판 기록을 자동으로 다시 시도해요…', true);
     render();
@@ -195,7 +209,7 @@
       if (need <= 0) return n;
       subWaited = true;
       return new Promise(function (res) { setTimeout(function () { res(n); }, need); });
-    }).then(function (n) { return api('kodleSubmit', [token(), n, { win: m.win, g: m.guesses }]); }).then(function (r) {
+    }).then(function (n) { return api('kodleSubmit', [token(), n, { win: m.win, g: m.guesses, day: m.day }]); }).then(function (r) {
       SV.sending = false; subN = 0; SV.res = { win: r.win, guesses: r.guesses, points: r.points, streak: r.streak, parts: r.parts, final: true }; SV.err = ''; SV.startErr = '';
       srvToday().then(function () { render(); }); render();
     }, function (e) {
@@ -262,7 +276,7 @@
     if (SV.err === 'list') return '<p class="hint">⚠️ 점수 연동 점검 중이라 이번 판은 이 기기에만 기록돼요.</p>';
     var r = SV.res;
     if (r && r.retrying) return '<p class="hint">⏳ 서버 연결이 불안정해요 — 기록을 자동으로 다시 보내는 중이에요 (' + esc(r.msg) + '). 이 화면을 열어 두세요. <button type="button" class="btn sm" id="kdRetry">지금 다시</button></p>';
-    if (r && r.failed) return '<p class="hint">⚠️ 이 판이 서버에 저장되지 않았어요 (' + esc(r.msg) + '). 이 기기의 \'내 기록\'에는 남아 있어요. ' + (/너무 빨리|정답이 달라|기록할 판을 찾을 수 없/.test(r.msg) ? '' : '<button type="button" class="btn sm" id="kdRetry">다시 시도</button>') + '</p>';
+    if (r && r.failed) return '<p class="hint">⚠️ 이 판이 서버에 저장되지 않았어요 (' + esc(r.msg) + '). 이 기기의 \'내 기록\'에는 남아 있어요. ' + (/날짜가 바뀌/.test(r.msg) || dayOver() ? '<button type="button" class="btn sm pri" id="kdNewDay">새 문제 열기</button>' : /너무 빨리|정답이 달라|기록할 판을 찾을 수 없/.test(r.msg) ? '' : '<button type="button" class="btn sm" id="kdRetry">다시 시도</button>') + '</p>';
     if (r && r.final) {
       if (!r.win) return '<p class="hint">0점 — 내일 다시 도전! (기록은 서버에 저장됐어요)</p>';
       var p = r.parts || {};
@@ -275,6 +289,7 @@
   function bannerHTML() {
     if (!token()) return '<div class="note">🔑 로그인하면 꼬들 점수가 <b>꼬맨틀 순위</b>에 합산돼요. <button type="button" class="btn sm pri kakao" id="kdBnLogin">카카오 로그인</button></div>';
     if (SV.clockOff && GM.play && !GM.play.done) return '<div class="note warn">⚠️ 이 기기의 날짜가 서버와 달라요 (서버 ' + esc(String(SV.today && SV.today.day || '').slice(5)) + '). 기기 날짜 · 시간을 \'자동\'으로 맞춘 뒤 다시 열어 주세요 — 지금은 다른 날 단어라 기록이 안 될 수 있어요.</div>';   // (1.19.2)
+    if (dayOver() && !GM.play.done) return '<div class="note warn">⚠️ 날짜가 바뀌었어요. 이 판은 어제 문제라 기록되지 않아요. <button type="button" class="btn sm pri" id="kdNewDay">새 문제 열기</button></div>';
     if (SV.startErr && GM.play && !GM.play.done && !/먼저 끝내/.test(SV.startErr)) return '<div class="note warn">⚠️ 서버 연결이 불안정해요. 자동으로 다시 시도 중이에요 — 계속 안 되면 이 판은 이 기기에만 기록될 수 있어요.</div>';
     if (SV.err && SV.err !== 'list' && !SV.today && !SV.startErr && GM.play && !GM.play.done) return '<div class="note warn">⚠️ 서버 확인이 아직 안 됐어요 — 풀 수는 있고, 연결되면 이 판이 기록돼요. <button type="button" class="btn sm" id="kdSrvRetry">다시 확인</button></div>';   // (1.19.0)
     if (SV.err === 'list') return '<div class="note warn">⚠️ 점수 연동을 점검 중이에요. 풀 수는 있지만 이번 판은 기록되지 않아요.</div>';
@@ -382,6 +397,7 @@
     var br = $('kdBrag'); if (br) br.onclick = function () { shareResult(bragText(GM[view])); };
     var p = $('kdNext'); if (p) p.onclick = function () { GM.prac = newGame(true); CUR.prac = ''; render(); };
     var rt = $('kdRetry'); if (rt) rt.onclick = function () { SV.res = null; subN = 0; srvSubmit(GM[view]); };
+    var nd = $('kdNewDay'); if (nd) nd.onclick = newDay;
     var g = $('kdGoPrac'); if (g) g.onclick = function () { go('prac'); };
     var sr = $('kdSrvRetry'); if (sr) sr.onclick = function () { SV.tryN = 0; srvToday().then(function () { render(); }); };
     ['kdBnLogin', 'kdResLogin'].forEach(function (id) { var b = $(id); if (b) b.onclick = function (e) { e.preventDefault(); startLogin(); }; });

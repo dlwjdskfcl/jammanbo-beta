@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.6';
+  var VER = '1.0.7';
   if (window.JMB_GVER) JMB_GVER(VER);
   var FX = window.JMB_FX || { avatar: function () { return ''; }, haptic: function () {}, confetti: function () {} };
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -23,7 +23,8 @@
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function uniq(a) { var s = {}, o = []; a.forEach(function (x) { if (x && !s[x]) { s[x] = 1; o.push(x); } }); return o; }
   function av(n, px) { return '<span class="av">' + FX.avatar(n, px || 28) + '</span>'; }
-  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
+  /** '1,250' 은 천 단위 쉼표, '2,5' 는 소수점 */
+  function num(v) { var t = String(v == null ? '' : v).trim(), n = parseFloat(/^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
   function fmt(n) { return String(Math.round(n * 100) / 100); }
   var toastT = 0;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.className = 'toast on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, 2200); }
@@ -174,10 +175,12 @@
     return '🎲 ' + (SB.game || '보드게임') + ' 결과\n' + res.map(function (x) { return (x.r <= 3 ? medal[x.r - 1] : x.r + '위') + ' ' + x.n + ' ' + fmt(x.s) + '점'; }).join('\n');
   }
   function finishSheet() {
+    readDraft(); var left = SB.players.some(function (n, c) { return /\d/.test(UI.draft[c] || ''); });   // 적어 두고 '라운드 저장' 을 안 누른 점수
     var tot = totals(), rk = ranks(tot), res = SB.players.map(function (n, i) { return { n: n, s: tot[i], r: rk[i] }; }).sort(function (a, b) { return a.r - b.r; });
     var medal = ['🥇', '🥈', '🥉'], win = res.filter(function (x) { return x.r === 1; });
     sheet('<h2>🏁 ' + esc(SB.game || '보드게임') + ' 결과</h2>' +
       '<p style="margin:0 0 8px">🎉 <b>' + win.map(function (x) { return esc(x.n); }).join(' · ') + '</b> 님 승리! (' + SB.rows.length + '라운드)</p>' +
+      (left ? '<p class="hint" role="status">⚠️ 이번 라운드에 적어 둔 점수는 빠져 있어요 <button type="button" class="btn sm" style="margin:6px 0" data-act="addDraft">이 점수도 넣기</button></p>' : '') +
       '<div class="hist">' + res.map(function (x) { return '<div class="h">' + av(x.n, 24) + '<b>' + (x.r <= 3 ? medal[x.r - 1] : x.r + '위') + ' ' + esc(x.n) + '</b><small style="font-size:15px;color:var(--ink);font-weight:800">' + fmt(x.s) + '점</small></div>'; }).join('') + '</div>' +
       '<div class="btns"><button type="button" class="btn" data-act="copyRes">결과 복사</button><button type="button" class="btn pri" data-act="saveEnd">저장하고 끝내기</button></div>' +
       '<div class="btns"><button type="button" class="btn" data-act="close">계속 하기</button></div>');
@@ -317,6 +320,7 @@
     if (a === 'editSave') { var e4 = $('editIn'); SB.rows[r][c] = num(e4 ? e4.value : 0); saveSB(); closeSheet(); render(); return; }
     if (a === 'delRound') { SB.rows.splice(r, 1); saveSB(); closeSheet(); render(); toast('그 라운드를 지웠어요'); return; }
     if (a === 'finish') return finishSheet();
+    if (a === 'addDraft') { commit(); return finishSheet(); }
     if (a === 'copyRes') { var tot = totals(), rk = ranks(tot); return copyText(resultText(SB.players.map(function (nm, i) { return { n: nm, s: tot[i], r: rk[i] }; }).sort(function (x, y) { return x.r - y.r; })), '결과를 복사했어요 — 단톡방에 붙여넣어 주세요'); }
     if (a === 'saveEnd') return saveEnd();
     if (a === 'sbReset') { JMB_ASK('처음부터 다시 할까요?\n적어 둔 점수가 모두 지워져요.', '점수 지우기', function () { SB = null; saveSB(); UI.draft = []; render(); }, 1); return; }

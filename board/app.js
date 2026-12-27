@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.9.0';
+const VER = '1.9.1';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -484,17 +484,18 @@ const showRules = () => loadMod(S.room.gid).then((M) => sheet(gname(S.room.gid) 
 /* ---------- 채팅 · 메뉴 ---------- */
 function chatTick(r, was) {
   const last = r.chat.reduce((a, c) => Math.max(a, c.i), 0); if (chatSeen < 0 || (was && was.id !== r.id)) chatSeen = last;
-  if (chatOpen) { chatSeen = last; } else { const fresh = r.chat.filter((c) => c.i > chatSeen && c.n && c.n !== (S.me && S.me.name)); if (fresh.length && fresh[fresh.length - 1].i > (chatTick.told || 0)) { const c = fresh[fresh.length - 1]; chatTick.told = c.i; toast(c.n + ': ' + c.m); } $('#btnChat .dot').hidden = !fresh.length; }
+  if (chatOpen) { chatSeen = last; } else { const fresh = r.chat.filter((c) => c.i > chatSeen && c.n && c.n !== (S.me && S.me.name)); if (fresh.length && fresh[fresh.length - 1].i > (chatTick.told || 0)) { const c = fresh[fresh.length - 1]; chatTick.told = c.i; if (toastEl.hidden || !toastEl.classList.contains('err')) toast(c.n + ': ' + c.m); } $('#btnChat .dot').hidden = !fresh.length; }
 }
+let chatDraft = null;   // 쓰던 글: 판이 끝나 결과 창이 뜨거나 창을 닫아도 같은 방에서 다시 열면 이어 씀
 const QUICK = ['안녕하세요', '좋아요', '아깝다', '잠깐만요', '고마워요', '한 판 더 해요'];
 function openChat() {
   if (chatOpen) return; chatTick.told = 0; $('#btnChat .dot').hidden = true;
   const line = (c) => (c.n ? '<li><b' + (c.s >= 0 ? ' style="--sc:' + seatColor(c.s) + '" class="sc"' : '') + '>' + esc(c.n) + '</b>' + esc(c.m) + '</li>' : '<li class="sys">' + esc(c.m) + '</li>');
   sheet('채팅', '<ul class="chat" id="clist" aria-live="polite"></ul><div class="cq" role="group" aria-label="바로 보내기">' + QUICK.map((t) => '<button type="button" class="btn sm">' + t + '</button>').join('') + '</div><form class="cform" id="cf"><input class="inp" id="ci" maxlength="100" aria-label="채팅 내용" placeholder="메시지" autocomplete="off" enterkeyhint="send"><button class="btn pri">보내기</button></form>', (el) => {
     chatOpen = () => { const u = $('#clist', el), end = u.scrollHeight - u.scrollTop - u.clientHeight < 40; u.innerHTML = S.room.chat.map(line).join('') || '<li class="sys">아직 대화가 없어요</li>'; if (end || !u.dataset.on) u.scrollTop = u.scrollHeight; u.dataset.on = 1; };
-    chatOpen(); chatTick(S.room); const i = $('#ci', el); if (matchMedia('(pointer:fine)').matches) i.focus();
+    chatOpen(); chatTick(S.room); const i = $('#ci', el), id = S.roomId, keep = () => { chatDraft = i.value ? { id, t: i.value } : null; }; if (chatDraft && chatDraft.id === id) i.value = chatDraft.t; i.oninput = keep; if (matchMedia('(pointer:fine)').matches) i.focus();
     $$('.cq button', el).forEach((b) => { b.onclick = () => { b.disabled = true; call('chat', { m: b.textContent }).catch(() => {}).then(() => { b.disabled = false; }); }; });
-    $('#cf', el).onsubmit = (e) => { e.preventDefault(); const m = i.value.trim(); if (!m) return; i.value = ''; call('chat', { m }).catch(() => { if (!i.value) i.value = m; }); };
+    $('#cf', el).onsubmit = (e) => { e.preventDefault(); const m = i.value.trim(); if (!m) return; i.value = ''; keep(); call('chat', { m }).catch(() => { if (!i.value && !chatDraft) { i.value = m; keep(); } }); };
   }, () => { chatOpen = null; });
 }
 /* ---------- 내 차례 알림 (웹 푸시: 다른 앱을 보거나 화면을 닫아도 서버가 보냄) ---------- */
@@ -558,11 +559,16 @@ function openMenu() {
 /* ================= 순위 ================= */
 const selBox = (id, label, list, cur) => '<label class="sel">' + label + '<select class="inp" id="' + id + '">' + list.map(([v, n]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>';
 const seasonName = (s) => (s.length === 4 ? s + '년 전체' : s.slice(0, 4) + '년 ' + ['1~3월', '4~6월', '7~9월', '10~12월'][+s.slice(6) - 1]);   // '2027' 한 해 통합 · '2027-Q1' 분기 시즌
-async function renderRank(season, gid) {
-  gid = gid || S.rkG || 'all'; S.rkG = gid; head('통합 순위', S.me ? S.me.name : '', true);
+let rankN = 0, rankBusy = false;   // 요청 번호: 기간을 잇달아 바꾸면 마지막 요청의 답만 그림
+async function renderRank(season) {
+  const n = ++rankN; rankBusy = true; head('통합 순위', S.me ? S.me.name : '', true);
   if (!$('#rk')) V.innerHTML = tabs('rank') + '<div class="wrap" id="rk">' + skel() + '</div>';
-  let r; try { r = await api('rank', { season: season || S.rkS || '' }); } catch (e) { const el = $('#rk'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = () => { el.innerHTML = skel(); renderRank(season, gid); }; } return; }
-  const el = $('#rk'); if (!el || S.route.n !== 'rank') return; S.rkS = r.season;
+  let r; try { r = await api('rank', { season: season || S.rkS || '' }); } catch (e) { if (n !== rankN) return; rankBusy = false; const el = $('#rk'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = () => { el.innerHTML = skel(); renderRank(season); }; } return; }
+  if (n !== rankN) return; rankBusy = false; if (S.route.n === 'rank') { S.rkS = r.season; paintRank(r); }
+}
+/** 받은 순위를 고른 게임으로 그림 — 게임만 바꿀 때는 다시 요청하지 않음 */
+function paintRank(r) {
+  const el = $('#rk'), gid = S.rkG || 'all'; if (!el) return;
   const list = gid === 'all' ? r.all : r.by[gid] || [], me = S.me && S.me.name, score = gid !== 'all' && gid !== 'tichu', mine = list.find((x) => x.name === me);
   el.innerHTML = '<div class="sels">' + selBox('rg', '게임', [['all', '통합'], ['tichu', '티츄'], ...opened().map((k) => [k, gname(k)])], gid) + selBox('rs', '기간', r.seasons.map((s) => [s, seasonName(s)]), r.season) + '</div>' +
     (r.tichuOk ? '' : '<p class="note warn">티츄 기록을 읽지 못해 빼고 계산했어요. 잠시 뒤 다시 열어 주세요.</p>') +
@@ -570,7 +576,7 @@ async function renderRank(season, gid) {
     (list.length ? '<div class="tblw"><table class="tbl"><thead><tr><th class="n">순위</th><th>닉네임</th><th class="n">점수</th><th class="n">판</th><th class="n">승</th>' + (score ? '<th class="n">최고 기록</th>' : '') + '</tr></thead><tbody>' + list.map((x) => '<tr' + (x.name === me ? ' class="me"' : '') + '><td class="n">' + x.r + '</td><td><span class="who">' + av(x.name, 28) + '<span>' + esc(x.name) + (gid === 'all' ? '<small>' + Object.entries(x.g).filter((e) => e[1]).sort((a, b) => b[1] - a[1]).map((e) => esc(gname(e[0])) + ' ' + num(e[1])).join(' · ') + '</small>' : '') + '</span></span></td><td class="n"><b>' + num(x.pts) + '</b></td><td class="n">' + x.n + '</td><td class="n">' + x.w + '</td>' + (score ? '<td class="n">' + (x.best == null ? '없음' : num(x.best)) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<p class="empty">이 기간에는 아직 기록이 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>') +
     '<details class="more"><summary>점수는 이렇게 계산해요</summary><p>한 판을 끝내면 참가 10점, 나보다 순위가 낮은 사람 1명마다 10점, 비긴 사람 1명마다 5점을 더하고 게임 길이에 맞춘 배수를 곱해요. 도중에 나가면 0점이고, AI는 이겨도 점수에 넣지 않아요.</p><table class="tbl sm"><thead><tr><th>게임</th><th class="n">배수</th><th class="n">4명 중 1등</th></tr></thead><tbody>' +
     [['tichu', S.tichu, Math.round(S.tichu * 30)], ...opened().map((k) => [k, S.games[k].weight, Math.round(S.games[k].weight * 40)])].map((x) => '<tr><td>' + gname(x[0]) + '</td><td class="n">' + x[1] + '배</td><td class="n">' + x[2] + '점</td></tr>').join('') + '</tbody></table><p>티츄는 두 팀이 겨루므로 이기면 상대 2명을 이긴 것으로 봐요. 티츄 기록은 카드 기록이 남기 시작한 2026년 11월 13일부터, 사람 4명이 시작해 승부가 난 판만 들어가요. 티츄 레이팅과는 따로예요.</p></details>';
-  $('#rg').onchange = (e) => renderRank(r.season, e.target.value); $('#rs').onchange = (e) => renderRank(e.target.value, gid);
+  $('#rg').onchange = (e) => { S.rkG = e.target.value; if (!rankBusy) paintRank(r); }; $('#rs').onchange = (e) => renderRank(e.target.value);   // 기간을 받는 중이면 그 답이 고른 게임으로 그려짐
 }
 
 /* ================= 내 기록 ================= */

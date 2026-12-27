@@ -1,4 +1,4 @@
-/* 잠만보 보드게임 타이머 — 시계 계산 v1.0.0 (화면 없음 · node 로도 시험 가능)
+/* 잠만보 보드게임 타이머 — 시계 계산 v1.0.1 (화면 없음 · node 로도 시험 가능)
  *
  *  체스 클락 (mode 'chess')   각자 가진 시간 main 에서 자기 차례 동안만 줄어듦
  *    inc  'none'      추가 없음 (서든 데스)
@@ -91,8 +91,8 @@
     if (G.hist.length > 40) G.hist.shift();
   }
 
-  // 지금 차례의 턴을 끝내고 시간·기록 정리
-  function endTurn(G, now) {
+  // 지금 차례의 턴을 끝내고 시간·기록 정리 (last: 게임을 끝낼 때 — 피셔 · 브론스타인 추가 시간 없이 화면에 보이던 값 그대로)
+  function endTurn(G, now, last) {
     var p = G.ps[G.cur], c = G.cfg, e = C.elapsed(G, now);
     if (c.mode === 'chess') {
       if (c.inc === 'byoyomi') {
@@ -101,7 +101,8 @@
       } else if (c.inc === 'delay') p.bank -= Math.max(0, e - c.incSec * 1000);
       else {
         p.bank -= e;
-        if (c.inc === 'fischer') p.bank += c.incSec * 1000;
+        if (last) { /* 추가 시간 없음 */ }
+        else if (c.inc === 'fischer') p.bank += c.incSec * 1000;
         else if (c.inc === 'bronstein') p.bank += Math.min(e, c.incSec * 1000);
       }
     } else if (c.limit && e > c.limit) {
@@ -189,10 +190,7 @@
 
   C.end = function (G, now) {
     if (G.ended) return;
-    if (G.cur >= 0) {
-      var e = C.elapsed(G, now), p = G.ps[G.cur];
-      if (e > 0) { p.used += e; p.turns++; if (e > p.longest) p.longest = e; }
-    }
+    if (G.cur >= 0 && C.elapsed(G, now) > 0) endTurn(G, now, true);
     G.run = false; G.acc = 0; G.ended = true; G.tEnd = now;
   };
 

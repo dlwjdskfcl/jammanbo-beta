@@ -80,6 +80,14 @@
     return r;
   };
 
+  /* 검색 · '더 보기' 는 render 를 거치지 않고 결과만 다시 그림 → 지금 기록의 검색어도 맞춰 둠 (다른 탭에 갔다 뒤로 오면 그대로 보이게). 창 기록은 건드리지 않음 */
+  var origResults = window.refreshResults;
+  if (typeof origResults === 'function') window.refreshResults = function () {
+    var r = origResults.apply(this, arguments), st = history.state;
+    if (!popping && st && st.jmb && !st.modal && st.v === VIEW) { st.q = snap().q; try { history.replaceState(st, ''); } catch (e) {} }
+    return r;
+  };
+
   /* 팝업(모달): 열면 기록 하나 추가 → 휴대폰 뒤로가기로 팝업만 닫힘 */
   if (typeof origOpen === 'function' && typeof origClose === 'function') {
     window.openModal = function () {
