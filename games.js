@@ -36,7 +36,7 @@ window.JMB_GAME_LIST = function (ROOT) {
   function gi(id) { return P[id] ? '<svg class="jmb-gi" style="color:var(--gi)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[id] + '</svg>' : ''; }
   var L = [
     // 온라인 보드게임: 늘 맨 위. 티츄 · 마이티는 within 이라, 이것이 보이는 사람에게는 따로 안 나옴 (JMB_GAME_NEST)
-    { id: 'board', top: true, cat: 'card', beta: true, isNew: '2027-01-31', href: ROOT + 'board/?reset', emoji: '♟️', name: '온라인 보드게임', desc: '티츄 · 마이티 · 스컬킹을 회원끼리 실시간으로', bg: 'linear-gradient(135deg,#e6fcf5,#c3fae8)', bgDark: 'linear-gradient(135deg,#0f2f27,#134235)' },
+    { id: 'board', top: true, cat: 'card', isNew: '2027-01-31', href: ROOT + 'board/?reset', emoji: '♟️', name: '온라인 보드게임', desc: '티츄 · 마이티 · 스컬킹을 회원끼리 실시간으로', bg: 'linear-gradient(135deg,#e6fcf5,#c3fae8)', bgDark: 'linear-gradient(135deg,#0f2f27,#134235)' },
     // 오락실: 모든 미니게임 · 내 기록 · 모임 랭킹을 한 화면에 (hub: 게임이 아니라 모아 보는 곳)
     { id: 'arcade', hub: true, beta: true, href: ROOT + 'arcade/?reset', emoji: '🕹️', name: '오락실', desc: '미니게임 전체 · 내 기록 · 이번 주 모임 랭킹', bg: 'linear-gradient(135deg,#edf1ff,#dbe4ff)', bgDark: 'linear-gradient(135deg,#1f2747,#27325c)' },
     { id: 'tichu', within: 'board', cat: 'card', href: ROOT + 'tichu/?reset', emoji: '🃏', name: '티츄', desc: '2 대 2 카드게임 · AI 연습', bg: 'linear-gradient(135deg,#fff4e6,#ffe8cc)', bgDark: 'linear-gradient(135deg,#3a2a12,#4a3315)' },
