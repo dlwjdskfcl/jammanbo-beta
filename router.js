@@ -71,6 +71,7 @@
     window.scrollTo(0, s.y || 0);
     if (!s.y || s.i == null) return;
     var el = cards()[s.i], n = 0;
+    ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { el = null; }, { passive: true, once: true, capture: true }); });   // 손을 대면 그만 맞춤 — 스크롤을 되돌리지 않게
     (function fit() {   // 카드가 보이면서 진짜 높이로 바뀌는 몇 프레임 동안만 맞춤
       if (!el || !el.isConnected) return;
       var d = el.getBoundingClientRect().top - s.t; if (Math.abs(d) >= 1) window.scrollBy(0, d);
