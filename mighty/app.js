@@ -2,7 +2,7 @@
  * 기기 저장: jmb_mighty_save(진행 중인 게임) · jmb_mighty_set(설정) · jmb_mighty_stats(전적) */
 (function () {
   'use strict';
-  var VER = '1.1.7';
+  var VER = '1.1.8';
   if (window.JMB_GVER) JMB_GVER(VER, '#app');
   var E = window.MightyEngine, AI = window.MightyAI, FX = window.JMB_FX, ARC = window.JMB_ARCADE;
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -31,7 +31,7 @@
   var UI = { view: 'home', sel: [], pend: null, bn: 13, bs: 0, kg: null, fr: null, hintCard: -1, anim: '', turnKey: '' };
   var T = 0, toastT = 0, selfPop = 0, modalHist = false;
 
-  /* ---------- 소리 (Web Audio 합성) · 진동 ---------- */
+  /* ---------- 소리 (Web Audio 합성. 카드 · 조커 · 점수 · 칩은 녹음) · 진동 ---------- */
   var AC = null;
   function tone(f, d, type, vol, when) {
     if (!SET.sound) return;
@@ -44,9 +44,30 @@
       o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
     } catch (e) {}
   }
+  // 온라인 보드게임과 같은 녹음(CC0): 카드 · 조커(카드 + 칼) · 점수(동전) · 공약과 점수 없는 트릭(칩). 못 받으면 false → 예전 합성음(칩은 무음). sfx.json 을 바꾸면 여기 ?v= 도 올림
+  var REC = {};
+  try {
+    fetch('../board/sfx.json?v=1.9.2', { priority: 'low' }).then(function (r) { return r.json(); }).then(function (d) {
+      var oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      ['card', 'sword', 'coin', 'chip'].forEach(function (k) {
+        d[k].forEach(function (x) { var q = oc.decodeAudioData(Uint8Array.from(atob(x[1]), function (ch) { return ch.charCodeAt(0); }).buffer, function (b) { (REC[k] = REC[k] || []).push([x[0], b]); }, function () {}); if (q) q.catch(function () {}); });
+      });
+    }).catch(function () {});
+  } catch (e) {}
+  function rec(k) {
+    if (!SET.sound || !REC[k]) return false;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      var r = REC[k].shift(), s = AC.createBufferSource(), g = AC.createGain(); REC[k].push(r);   // 여러 개면 번갈아
+      g.gain.value = r[0]; s.buffer = r[1]; s.connect(g); g.connect(AC.destination); s.start();
+      return true;
+    } catch (e) { return false; }
+  }
   var SND = {
-    card: function () { tone(420, 0.07, 'triangle', 0.07); },
+    card: function (joker) { if (!rec('card')) tone(420, 0.07, 'triangle', 0.07); if (joker) rec('sword'); },
     turn: function () { tone(880, 0.09, 'sine', 0.06); },
+    pts: function () { if (!rec('coin')) SND.take(); },
     take: function () { tone(520, 0.08, 'triangle', 0.06); tone(700, 0.1, 'triangle', 0.06, 0.07); },
     win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.08, i * 0.11); }); },
     lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.2, 'sine', 0.07, i * 0.14); }); },
@@ -161,12 +182,13 @@
     UI.sel = []; UI.pend = null; UI.hintCard = -1;
     if (G.alog) G.alog.push(actCode(seat, a));   // 판 기록(mlog)용 — 끝난 판을 서버가 같은 엔진으로 다시 돌려 확인
     var who = seat === ME ? '나' : NAMES[seat] + ' 님';
+    if (a.t === 'bid') rec('chip');
     if (ph === 'play') {
-      SND.card();
+      SND.card(a.card === JOKER);
       if (a.jokerCall) { toast('🃏 ' + who + ': 조커콜!'); SND.alert(); haptic('warn'); }
       else if (a.card === JOKER && lead) toast('★ ' + who + ': 조커! ' + suitTxt(a.callSuit) + ' 나와!');
       if (st.friendSeat >= 0 && fs < 0) { toast('🤝 ' + (st.friendSeat === ME ? '내가' : NAMES[st.friendSeat] + ' 님이') + ' 프렌드!', 3000); haptic('turn'); SND.take(); }
-      if (st.history.length > hl) { G.hold = st.history[st.history.length - 1]; if (G.hold.pts) SND.take(); }
+      if (st.history.length > hl) { G.hold = st.history[st.history.length - 1]; if (G.hold.pts) SND.pts(); else rec('chip'); }
     } else if (ph === 'bid' && st.phase === 'kitty') {
       toast('👑 ' + (st.declarer === ME ? '내가' : NAMES[st.declarer] + ' 님이') + ' 주공 — 공약 ' + bidTxt(st.bid, st.giruda), 3000);
       UI.kg = st.giruda;
