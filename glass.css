@@ -149,7 +149,7 @@ dialog.jask::backdrop{background:rgba(0,0,0,.5)}
  * 본체 ↔ 게임을 오갈 때 흰 화면 대신 앞 화면에서 바로 이어짐 (지원하지 않는 브라우저는 예전 그대로) */
 @media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--motion-fast)}
-/* 본체가 오피스 모드(PC 기본)면 게임도 같은 색으로 — data-office 는 adaptive.js 가 붙임: w 워드(짬뽕) · x 엑셀만. 본체처럼 어두운 설정이어도 밝게 */
+/* 본체가 오피스 모드(PC 에서 켠 사람만)면 게임도 같은 색으로 — data-office 는 adaptive.js 가 붙임: w 워드(짬뽕) · x 엑셀만. 본체처럼 어두운 설정이어도 밝게 */
 html[data-office]{
   --color-background:#F0F0F0; --color-surface:#FFFFFF; --color-surface-alt:#F3F3F3; --color-border:#D4D4D4; --color-border-strong:#7F7F7F; --color-text:#222222; --color-text-muted:#555555;
   --color-primary:#2B579A; --color-primary-hover:#1F4478; --color-primary-pressed:#193862; --color-on-primary:#FFFFFF; --color-primary-text:#2B579A; --color-primary-soft:#DCE6F4;

@@ -1,4 +1,5 @@
-/* 잠만보 화면 추가 기능 v6 — 화면 코드(Apps Script Index.html)는 고치지 않고 덧붙입니다.
+/* 잠만보 화면 추가 기능 v7 — 화면 코드(Apps Script Index.html)는 고치지 않고 덧붙입니다.
+ *  (v7) 온라인 보드게임을 메뉴 · 홈 맨 위에, 티츄 · 마이티는 그 안으로 (games.js top · within)
  *  (v6) 미니게임 메뉴 · 홈 카드를 시트 '미니게임목록' 으로 설정(순서 · 숨김 · 이름 …)
  *  (v5) 게임 목록을 games.js 로 옮김 · 홈 카드는 최근에 한 게임 5개 + 오락실 · NEW 표시
  *  1) 홈의 '폰 홈 화면에 추가' 안내 카드 숨김
@@ -36,13 +37,13 @@ function run(ROOT) {
     return m && m.length ? m : null;
   }
   function listAll() {
-    var m = menuCfg(); if (!m) return GAMES;
+    var m = menuCfg() || [];
     var by = {}; m.forEach(function (r) { by[r[0]] = r; });
     return GAMES.map(function (g, i) {
       var r = by[g.id], x = {}, k; for (k in g) x[k] = g[k];
-      x._i = i; x._o = 1e6 + i;
+      x._i = i; x._o = x.top ? -1e6 : 1e6 + i;
       if (!r) return x;
-      if (typeof r[1] === 'number') x._o = r[1];
+      if (typeof r[1] === 'number' && !x.top) x._o = r[1];
       if (r[2] === 0) x._off = true;
       if (r[3] === 'all') { x.dev = false; x.admin = false; } else if (r[3] === 'admin') { x.dev = false; x.admin = true; } else if (r[3] === 'dev') { x.dev = true; x.admin = false; }
       if (r[4] === 0) x.home = false; else if (r[4] === 1) x.home = true;
@@ -50,7 +51,7 @@ function run(ROOT) {
       return x;
     }).sort(function (a, b) { return (a._o - b._o) || (a._i - b._i); });
   }
-  function shown() { var a = isAdm(), d = isDev(); return listAll().filter(function (g) { return !g._off && (!g.admin || a) && (!g.dev || d) && (!g.beta || !IS_PROD); }); }
+  function shown() { var a = isAdm(), d = isDev(), L = listAll().filter(function (g) { return !g._off && (!g.admin || a) && (!g.dev || d) && (!g.beta || !IS_PROD); }); return window.JMB_GAME_NEST ? window.JMB_GAME_NEST(L) : L; }
 
   // 글꼴: 늦게 와도 화면은 먼저 뜸 (시스템 글꼴로 보이다가 바뀜)
   if (!document.getElementById('jmbFont')) {
@@ -197,7 +198,7 @@ function run(ROOT) {
     var b = document.createElement('button');
     // id·class 는 예전 티츄 버튼 것을 그대로 씀 (theme.css 의 모양·좁은 화면 규칙 재사용)
     b.id = 'jmbTichuBtn'; b.className = 'btn sm jmb-tichu-btn jmb-mini-btn'; b.type = 'button';
-    b.title = '미니게임 (티츄 · 순서 룰렛 · 탱쫄 판별기)'; b.setAttribute('aria-label', '미니게임');
+    b.title = '미니게임 (온라인 보드게임 · 꼬맨틀 · 순서 룰렛)'; b.setAttribute('aria-label', '미니게임');
     b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'jmbMiniMenu');
     b.innerHTML = svg('play') + '<span class="lbl">미니게임</span>';
     b.onclick = function (e) { e.stopPropagation(); openMenu(b); };
@@ -214,10 +215,10 @@ function run(ROOT) {
     if (old) { if (old.getAttribute('data-adm') === adm) return; old.parentNode.removeChild(old); }   // 운영진 모드가 바뀌면 다시 그림
     var box = document.createElement('section');
     box.id = 'jmbMiniCards'; box.setAttribute('data-adm', adm);
-    // 꼬맨틀은 매일 새 문제라 '오늘의 …' 한 줄로, 나머지는 앱 아이콘처럼 이름만
+    // 온라인 보드게임은 맨 위 한 줄, 꼬맨틀은 매일 새 문제라 '오늘의 …' 한 줄로, 나머지는 앱 아이콘처럼 이름만
     var list = shown().filter(function (g) { return g.home !== false; });
-    var day = list.filter(function (g) { return g.id === 'semantle'; })[0], hub = list.filter(function (g) { return g.hub; })[0];
-    var apps = list.filter(function (g) { return !g.hub && g !== day; });
+    var top = list.filter(function (g) { return g.top; })[0], day = list.filter(function (g) { return g.id === 'semantle'; })[0], hub = list.filter(function (g) { return g.hub; })[0];
+    var apps = list.filter(function (g) { return !g.hub && g !== day && g !== top; });
     if (hub) {   // 오락실이 보이는 곳에서는 7개 + 오락실: 최근에 한 게임 먼저, 그다음 목록 순서 (게임이 늘어도 홈이 길어지지 않게)
       var log = playLog();
       apps = apps.filter(function (g) { return !g.ext; }).map(function (g, i) { return { g: g, i: i, t: (log[g.id] && log[g.id].last) || 0 }; })
@@ -225,8 +226,8 @@ function run(ROOT) {
     }
     var n = apps.length, dark = isDark();
     var ic = function (g) { return '<span class="ic" style="background:' + (dark ? g.bgDark : g.bg) + '">' + (g.icon || esc_(g.emoji)) + '</span>'; };
-    box.innerHTML = '<h2>미니게임</h2><div class="card gbox">' +
-      (day ? '<a class="gday" ' + attrs(day) + '>' + ic(day) + '<span class="tx"><b>오늘의 ' + esc_(day.name) + '</b><small>' + esc_(day.desc) + '</small></span><span class="go" aria-hidden="true">›</span></a>' : '') +
+    var line = function (g, name) { return g ? '<a class="gday" ' + attrs(g) + '>' + ic(g) + '<span class="tx"><b>' + name + '</b><small>' + esc_(g.desc) + '</small></span><span class="go" aria-hidden="true">›</span></a>' : ''; };
+    box.innerHTML = '<h2>미니게임</h2><div class="card gbox">' + line(top, top && nm(top)) + line(day, day && '오늘의 ' + esc_(day.name)) +
       (n ? '<div class="gapps" style="--cols:' + (n <= 5 ? n : n === 6 ? 3 : 4) + '">' + apps.map(function (g) {
         var isNew = !g.soon && g.isNew && g.isNew >= TODAY_, who = g.soon || (g.dev ? '개발자' : g.admin ? '운영진' : '');
         return '<a class="gapp" ' + attrs(g) + ' title="' + esc_(g.desc) + '">' + ic(g) + 

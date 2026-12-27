@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.8.1';
+const VER = '1.8.2';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -239,10 +239,11 @@ function route() {
 /* ---------- 놀기 ---------- */
 const howMany = (m) => (m.min === m.max ? m.min + '명(빈자리는 AI)' : m.min + '~' + m.max + '명');
 function renderHome() {
-  const show = opened().concat('tichu'), kinds = KIND.map(([t, tn]) => [tn, show.filter((k) => INFO[k].t === t)]).filter((x) => x[1].length);
+  const solo = S.games && !S.games.mighty ? ['mighty'] : [];   // 서버가 마이티 방을 아직 안 열었으면(운영) AI 연습 화면으로
+  const show = opened().concat(solo, 'tichu'), kinds = KIND.map(([t, tn]) => [tn, show.filter((k) => INFO[k].t === t)]).filter((x) => x[1].length);
   head('온라인 보드게임', S.me ? S.me.name : '', true);
   V.innerHTML = tabs('') + '<div class="wrap"><section id="rooms" aria-live="polite"></section><section><h2>게임 고르기</h2>' + kinds.map(([tn, ks]) => { return ks.length ? (kinds.length > 1 ? '<h3 class="gk">' + tn + '</h3>' : '') + '<div class="games">' +
-    ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="#/g/' + k + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명(빈자리는 AI) · 40분' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? howMany(m) + ' · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
+    ks.map((k) => { const g = INFO[k], m = S.games && S.games[k]; return '<a class="game" href="' + (solo.includes(k) ? ROOT + k + '/?reset' : '#/g/' + k) + '">' + icon(k) + '<span class="gtx"><b>' + g.name + '</b><small>' + (k === 'tichu' ? '4명(빈자리는 AI) · 40분' : solo.includes(k) ? '나와 AI 4명 · 연습' : (g.like ? '<b class="lk">' + g.like + '</b> ' : '') + (m ? howMany(m) + ' · ' + m.minutes + '분' : '')) + '</small><span>' + g.desc + '</span></span></a>'; }).join('') + '</div>' : ''; }).join('') +
     '</section><section><h2>의견 보내기</h2><div class="fbs">' + Object.keys(FB).map((k) => '<button type="button" data-fb="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + FB[k].ic + '</svg>' + FB[k].name + '</button>').join('') + '</div></section></div>';
   $$('[data-fb]', V).forEach((b) => { b.onclick = () => openFeedback(b.dataset.fb); });
   paintRooms();
@@ -326,7 +327,7 @@ function renderGame(id) {
   const sv = (lsJSON(LS.opt) || {})[id] || {}, o = { cap: sv.cap >= m.min && sv.cap <= m.max ? sv.cap : Math.max(m.min, Math.min(4, m.max)), timer: sv.timer == null ? m.timer : sv.timer, lv: sv.lv == null ? 1 : sv.lv, g: {} };
   m.opts.forEach((x) => { const v = (sv.g || {})[x.k]; o.g[x.k] = x.vals.some((y) => String(y[0]) === String(v)) ? v : x.def; });
   V.innerHTML = '<div class="wrap two"><section class="card"><div class="ghead">' + icon(id, 56) + '<div><h2>' + g.name + '</h2><p>' + g.desc + '</p><small>' + howMany(m) + ' · 약 ' + m.minutes + '분 · 시즌 점수 ' + m.weight + '배</small></div></div>' + optForm(id, o) +
-    '<div class="acts cta"><button type="button" class="btn" id="solo">AI와 연습</button><button type="button" class="btn pri" id="make">방 만들기</button></div><p class="cap">AI와 연습한 판은 내 기록에만 남고 순위에는 들어가지 않아요.</p></section><section class="card rules" id="rules"><h2>규칙</h2>' + skel() + '</section></div>';
+    '<div class="acts cta"><button type="button" class="btn" id="solo">AI와 연습</button><button type="button" class="btn pri" id="make">방 만들기</button></div><p class="cap">AI와 연습한 판은 내 기록에만 남고 순위에는 들어가지 않아요.' + (id === 'mighty' ? ' <a href="' + ROOT + 'mighty/?reset">혼자 하는 마이티와 모임 랭킹 보기</a>' : '') + '</p></section><section class="card rules" id="rules"><h2>규칙</h2>' + skel() + '</section></div>';
   bindOpt(V);
   const make = async (practice, b) => {
     const a = readOpt(V); if (!a) return; lsSet(LS.opt, JSON.stringify({ ...(lsJSON(LS.opt) || {}), [id]: { cap: a.cap, timer: a.timer, lv: a.lv, g: a.g } }));

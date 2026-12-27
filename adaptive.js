@@ -11,9 +11,9 @@
   function set() {
     h.setAttribute('data-pointer', mq('(pointer: coarse)') ? 'coarse' : 'fine');
     h.setAttribute('data-orient', window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
-    // 본체의 오피스 모드(PC 에서 기본 켜짐, jmb_xl)를 게임도 따라감 — 모양은 glass.css 7번. 티츄(카드 테이블) · 꼬맨틀(자기 엑셀 모드) · 지도는 제외
-    var o = 'mix'; try { o = localStorage.getItem('jmb_xl') || 'mix'; } catch (e) {}
-    if (m && !/^(tichu|semantle|map)$/.test(m[1]) && o !== 'off' && o !== '0' && mq('(min-width:900px) and (pointer:fine)')) h.setAttribute('data-office', o === 'xl' ? 'x' : 'w'); else h.removeAttribute('data-office');
+    // 본체의 오피스 모드(기본 꺼짐, jmb_office)를 게임도 따라감 — 모양은 glass.css 7번. 티츄(카드 테이블) · 꼬맨틀(자기 엑셀 모드) · 지도는 제외
+    var o = 'off'; try { o = localStorage.getItem('jmb_office') || 'off'; } catch (e) {}
+    if (m && !/^(tichu|semantle|map)$/.test(m[1]) && o !== 'off' && mq('(min-width:900px) and (pointer:fine)')) h.setAttribute('data-office', o === 'xl' ? 'x' : 'w'); else h.removeAttribute('data-office');
     h.setAttribute('data-standalone', (mq('(display-mode: standalone)') || navigator.standalone) ? '1' : '0');
   }
   /* 오피스 모양은 어두운 설정에서도 밝은 화면(본체와 같게) → 각 게임 style.css 의 '어두운 설정' 색을 잠시 끔. 끄지 않으면 밝은 바탕에 어두운 판 · 안 보이는 글자가 섞임 */

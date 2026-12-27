@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.38.0';
+  var VER = '1.38.1';
   if (window.JMB_GVER) JMB_GVER(VER);
   var LATE_FROM = '2026-11-16', LATE_AT = '23:30', LATE_PTS = 10;   // (1.31.0) 밤 23:30 에 톡방에 정답이 공개됨 → 그 뒤 정답은 고정 점수 (서버 SEM_CFG_ LATE_* 와 같게 — 점수는 서버가 정함, 여기는 안내용)
   function lateNow() { var t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10) >= LATE_FROM && t.slice(11, 16) >= LATE_AT; }
@@ -46,8 +46,8 @@
   ];
   /** 엑셀 모드 처음 값: 이 기기에서 고른 적이 있으면 그대로, 없으면 본체와 같게 (폰 = 기본 모양 · PC = 본체 오피스 모드가 켜져 있으면 엑셀) */
   function xlFirst() {
-    var v = lsGet(LS.xl), o = lsGet('jmb_xl');
-    return v !== null ? v !== '0' : o !== 'off' && o !== '0' && !!window.matchMedia && matchMedia('(min-width:900px) and (pointer:fine)').matches;
+    var v = lsGet(LS.xl), o = lsGet('jmb_office') || 'off';
+    return v !== null ? v !== '0' : o !== 'off' && !!window.matchMedia && matchMedia('(min-width:900px) and (pointer:fine)').matches;
   }
   var S = { view: 'play', vocab: null, idx: null, sims: null, ans: -1, rankOf: null, top: null, srv: null, L: null, rank: null, rkTab: lsGet(LS.tab) || 'today',
             nick: '', hist: null, histAt: 0, startP: null, busy: false, fb: null, lastW: '', t0: 0, scale: null,

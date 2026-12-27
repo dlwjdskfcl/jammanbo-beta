@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var VER = '1.0.6';
+  var VER = '1.0.7';
   if (window.JMB_GVER) JMB_GVER(VER);
   var A = window.JMB_ARCADE, ROOT = A.ROOT, FX = window.JMB_FX;
   var PROD = /^\/jammanbo\/$/.test(ROOT);
@@ -23,9 +23,10 @@
   }
 
   /* 보이는 게임: 잠만보 메뉴(extras.js)와 같은 기준 — 공개 전(dev)은 개발자 계정, 운영진(admin)은 운영진 계정, beta 는 테스트 사이트에서만 */
-  function games() {
+  function games(all) {   // all: 다른 게임 안에 든 게임(티츄 · 마이티)까지 — 랭킹 요약용
     var u = (A.session() || {}).user || {};
-    return window.JMB_GAME_LIST(ROOT).filter(function (g) { return !g.hub && (!g.dev || u.dev) && (!g.admin || u.admin || u.dev) && (!g.beta || !PROD); });
+    var L = window.JMB_GAME_LIST(ROOT).filter(function (g) { return !g.hub && (!g.dev || u.dev) && (!g.admin || u.admin || u.dev) && (!g.beta || !PROD); });
+    return all ? L : window.JMB_GAME_NEST(L);
   }
   function modeDef(game, mode) { var b = A.BOARDS[game], ms = b ? b.modes : []; for (var i = 0; i < ms.length; i++) if (ms[i].id === mode) return ms[i]; return null; }
 
@@ -102,7 +103,7 @@
   }
 
   function render() {
-    var list = games(), cats = window.JMB_GAME_CATS || [], h = hero(list) + recent(list) + champs(list);
+    var list = games(), cats = window.JMB_GAME_CATS || [], h = hero(list) + recent(list) + champs(games(true));
     cats.forEach(function (c) {
       var gs = list.filter(function (g) { return g.cat === c.id; });
       if (gs.length) h += '<section><h2>' + esc(c.name) + '</h2><div class="games">' + gs.map(card).join('') + '</div></section>';

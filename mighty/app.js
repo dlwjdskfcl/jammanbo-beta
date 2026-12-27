@@ -2,7 +2,7 @@
  * 기기 저장: jmb_mighty_save(진행 중인 게임) · jmb_mighty_set(설정) · jmb_mighty_stats(전적) */
 (function () {
   'use strict';
-  var VER = '1.1.6';
+  var VER = '1.1.7';
   if (window.JMB_GVER) JMB_GVER(VER, '#app');
   var E = window.MightyEngine, AI = window.MightyAI, FX = window.JMB_FX, ARC = window.JMB_ARCADE;
   var ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
@@ -774,7 +774,7 @@
   }
   $('view').addEventListener('click', onClick);
   $('modal').addEventListener('click', onClick);
-  $('back').onclick = function () { if ($('modal').innerHTML && modalHist) return closeModal(); if (UI.view === 'game') return goHome(); location.href = ROOT; };
+  $('back').onclick = function () { if ($('modal').innerHTML && modalHist) return closeModal(); if (UI.view === 'game') return goHome(); location.href = /\/board\/$/.test(document.referrer.split(/[?#]/)[0]) ? ROOT + 'board/' : ROOT; };   // 온라인 보드게임에서 왔으면 거기로
   $('btnHelp').onclick = showHelp;
   $('btnSet').onclick = showSettings;
   $('btnScore').onclick = showScore;

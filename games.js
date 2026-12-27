@@ -5,6 +5,7 @@
  *   admin : 운영진까지 보임
  *   beta  : 테스트 사이트에서만 보임 (운영 사이트 /jammanbo/ 에서는 숨김) — 운영에 공개할 때 지움
  *   ext   : 외부 사이트 (새 창 ↗)   home:false : 홈 카드에는 안 보임   isNew : 'NEW' 표시 (YYYY-MM-DD 까지)
+ *   top   : 메뉴 · 홈 맨 위 (시트 순서보다 먼저)   within : 그 게임 안에서 고름 → 그 게임이 보이면 여기에는 안 보임
  *   ?reset: 예전 서비스 워커(미니게임 폴더를 모르는 버전)를 거치지 않고 열기 — 각 게임 화면이 주소에서 지움
  */
 window.JMB_GAME_LIST = function (ROOT) {
@@ -34,11 +35,12 @@ window.JMB_GAME_LIST = function (ROOT) {
   };
   function gi(id) { return P[id] ? '<svg class="jmb-gi" style="color:var(--gi)" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[id] + '</svg>' : ''; }
   var L = [
+    // 온라인 보드게임: 늘 맨 위. 티츄 · 마이티는 within 이라, 이것이 보이는 사람에게는 따로 안 나옴 (JMB_GAME_NEST)
+    { id: 'board', top: true, cat: 'card', beta: true, isNew: '2027-01-31', href: ROOT + 'board/?reset', emoji: '♟️', name: '온라인 보드게임', desc: '티츄 · 마이티 · 스컬킹을 회원끼리 실시간으로', bg: 'linear-gradient(135deg,#e6fcf5,#c3fae8)', bgDark: 'linear-gradient(135deg,#0f2f27,#134235)' },
     // 오락실: 모든 미니게임 · 내 기록 · 모임 랭킹을 한 화면에 (hub: 게임이 아니라 모아 보는 곳)
     { id: 'arcade', hub: true, beta: true, href: ROOT + 'arcade/?reset', emoji: '🕹️', name: '오락실', desc: '미니게임 전체 · 내 기록 · 이번 주 모임 랭킹', bg: 'linear-gradient(135deg,#edf1ff,#dbe4ff)', bgDark: 'linear-gradient(135deg,#1f2747,#27325c)' },
-    { id: 'tichu', cat: 'card', href: ROOT + 'tichu/?reset', emoji: '🃏', name: '티츄', desc: '2 대 2 카드게임 · AI 연습', bg: 'linear-gradient(135deg,#fff4e6,#ffe8cc)', bgDark: 'linear-gradient(135deg,#3a2a12,#4a3315)' },
-    { id: 'board', cat: 'card', beta: true, isNew: '2027-01-31', href: ROOT + 'board/?reset', emoji: '♟️', name: '온라인 보드게임', desc: '회원끼리 실시간으로 · AI 연습 · 통합 순위', bg: 'linear-gradient(135deg,#e6fcf5,#c3fae8)', bgDark: 'linear-gradient(135deg,#0f2f27,#134235)' },
-    { id: 'mighty', cat: 'card', isNew: '2026-12-31', href: ROOT + 'mighty/?reset', emoji: '♠️', name: '마이티', desc: '5인 트릭테이킹 · AI 4명과 연습', bg: 'linear-gradient(135deg,#e7f5ff,#d0ebff)', bgDark: 'linear-gradient(135deg,#12283d,#173450)' },
+    { id: 'tichu', within: 'board', cat: 'card', href: ROOT + 'tichu/?reset', emoji: '🃏', name: '티츄', desc: '2 대 2 카드게임 · AI 연습', bg: 'linear-gradient(135deg,#fff4e6,#ffe8cc)', bgDark: 'linear-gradient(135deg,#3a2a12,#4a3315)' },
+    { id: 'mighty', within: 'board', cat: 'card', isNew: '2026-12-31', href: ROOT + 'mighty/?reset', emoji: '♠️', name: '마이티', desc: '5인 트릭테이킹 · AI 4명과 연습', bg: 'linear-gradient(135deg,#e7f5ff,#d0ebff)', bgDark: 'linear-gradient(135deg,#12283d,#173450)' },
     { id: 'semantle', cat: 'brain', href: ROOT + 'semantle/?reset', emoji: '🔤', name: '꼬맨틀', desc: '매일 하나, 뜻이 가까운 단어로 찾는 비밀 단어 · 모임 순위', bg: 'linear-gradient(135deg,#fff0f6,#fcc2d7)', bgDark: 'linear-gradient(135deg,#3d1528,#4f1c34)' },
     { id: 'kodle', cat: 'brain', beta: true, isNew: '2026-12-31', href: ROOT + 'kodle/?reset', emoji: '🟩', name: '꼬들', desc: '매일 하나, 두 글자 단어를 자모 색깔로 맞히기 · 6번 기회', bg: 'linear-gradient(135deg,#ebfbee,#b2f2bb)', bgDark: 'linear-gradient(135deg,#12301f,#1b4a2c)' },
     { id: 'quiz', cat: 'brain', beta: true, isNew: '2026-12-31', href: ROOT + 'quiz/?reset', emoji: '🔍', name: '보드게임 확대 퀴즈', desc: '사진 한 조각만 보고 어떤 보드게임인지 맞히기', bg: 'linear-gradient(135deg,#fff4e6,#ffd8a8)', bgDark: 'linear-gradient(135deg,#3a2a12,#4d3716)' },
@@ -66,6 +68,8 @@ window.JMB_GAME_LIST = function (ROOT) {
   L.forEach(function (g) { var s = gi(g.id); if (s) { g.icon = s; g.bg = g.bgDark = (C[g.id] || '#4e5968') + ';--gi:#fff'; } });
   return L;
 };
+/** 다른 게임 안에 들어간 게임(within)을 뺌. 그 게임이 안 보이는 사람(운영 공개 전 등)에게는 그대로 남겨 들어갈 길이 끊기지 않게 */
+window.JMB_GAME_NEST = function (list) { return list.filter(function (g) { return !g.within || !list.some(function (x) { return x.id === g.within; }); }); };
 window.JMB_GAME_CATS = [
   { id: 'card', name: '카드 · 보드', emoji: '🃏' },
   { id: 'brain', name: '두뇌 · 퍼즐', emoji: '🧠' },
