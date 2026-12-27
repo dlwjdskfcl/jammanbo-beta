@@ -3,7 +3,7 @@
  * 게임판: games/<id>.js + .css 를 그 게임을 열 때만 불러옴. 새 게임 = 파일 두 개 + 아래 INFO 한 줄 (규격은 board_rt/규격.txt)
  * 주소: #/ 놀기 · #/rank 순위 · #/me 내 기록 · #/g/<게임> 방 만들기 · #/room/<방ID> 방
  */
-const VER = '1.8.2';
+const VER = '1.9.0';
 const CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
 const RT = ENV === 'prod' ? 'https://jmb-board-prod.dlwjd.workers.dev' : ENV === 'beta' ? 'https://jmb-board-beta.dlwjd.workers.dev' : 'http://127.0.0.1:8787';
 const ROOT = (() => { const s = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && s ? '/' + s + '/' : ENV === 'local' && s === 'jammanbo-beta' ? '/jammanbo-beta/' : '/'; })();
@@ -557,33 +557,61 @@ function openMenu() {
 
 /* ================= 순위 ================= */
 const selBox = (id, label, list, cur) => '<label class="sel">' + label + '<select class="inp" id="' + id + '">' + list.map(([v, n]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>';
-const seasonName = (s) => s.slice(0, 4) + '년 ' + ['1~3월', '4~6월', '7~9월', '10~12월'][+s.slice(6) - 1];
+const seasonName = (s) => (s.length === 4 ? s + '년 전체' : s.slice(0, 4) + '년 ' + ['1~3월', '4~6월', '7~9월', '10~12월'][+s.slice(6) - 1]);   // '2027' 한 해 통합 · '2027-Q1' 분기 시즌
 async function renderRank(season, gid) {
   gid = gid || S.rkG || 'all'; S.rkG = gid; head('통합 순위', S.me ? S.me.name : '', true);
   if (!$('#rk')) V.innerHTML = tabs('rank') + '<div class="wrap" id="rk">' + skel() + '</div>';
   let r; try { r = await api('rank', { season: season || S.rkS || '' }); } catch (e) { const el = $('#rk'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = () => { el.innerHTML = skel(); renderRank(season, gid); }; } return; }
   const el = $('#rk'); if (!el || S.route.n !== 'rank') return; S.rkS = r.season;
   const list = gid === 'all' ? r.all : r.by[gid] || [], me = S.me && S.me.name, score = gid !== 'all' && gid !== 'tichu', mine = list.find((x) => x.name === me);
-  el.innerHTML = '<div class="sels">' + selBox('rg', '게임', [['all', '통합'], ['tichu', '티츄'], ...opened().map((k) => [k, gname(k)])], gid) + selBox('rs', '시즌', r.seasons.map((s) => [s, seasonName(s)]), r.season) + '</div>' +
+  el.innerHTML = '<div class="sels">' + selBox('rg', '게임', [['all', '통합'], ['tichu', '티츄'], ...opened().map((k) => [k, gname(k)])], gid) + selBox('rs', '기간', r.seasons.map((s) => [s, seasonName(s)]), r.season) + '</div>' +
     (r.tichuOk ? '' : '<p class="note warn">티츄 기록을 읽지 못해 빼고 계산했어요. 잠시 뒤 다시 열어 주세요.</p>') +
-    (mine ? '<p class="myr">내 순위 <b>' + mine.r + '위</b> · ' + num(mine.pts) + '점 · ' + mine.n + '판 ' + mine.w + '승</p>' : list.length ? '<p class="myr">이번 시즌 내 기록이 아직 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>' : '') +
-    (list.length ? '<div class="tblw"><table class="tbl"><thead><tr><th class="n">순위</th><th>닉네임</th><th class="n">점수</th><th class="n">판</th><th class="n">승</th>' + (score ? '<th class="n">최고 기록</th>' : '') + '</tr></thead><tbody>' + list.map((x) => '<tr' + (x.name === me ? ' class="me"' : '') + '><td class="n">' + x.r + '</td><td><span class="who">' + av(x.name, 28) + '<span>' + esc(x.name) + (gid === 'all' ? '<small>' + Object.entries(x.g).filter((e) => e[1]).sort((a, b) => b[1] - a[1]).map((e) => esc(gname(e[0])) + ' ' + num(e[1])).join(' · ') + '</small>' : '') + '</span></span></td><td class="n"><b>' + num(x.pts) + '</b></td><td class="n">' + x.n + '</td><td class="n">' + x.w + '</td>' + (score ? '<td class="n">' + (x.best == null ? '없음' : num(x.best)) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<p class="empty">이 시즌에는 아직 기록이 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>') +
+    (mine ? '<p class="myr">내 순위 <b>' + mine.r + '위</b> · ' + num(mine.pts) + '점 · ' + mine.n + '판 ' + mine.w + '승</p>' : list.length ? '<p class="myr">이 기간에는 내 기록이 아직 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>' : '') +
+    (list.length ? '<div class="tblw"><table class="tbl"><thead><tr><th class="n">순위</th><th>닉네임</th><th class="n">점수</th><th class="n">판</th><th class="n">승</th>' + (score ? '<th class="n">최고 기록</th>' : '') + '</tr></thead><tbody>' + list.map((x) => '<tr' + (x.name === me ? ' class="me"' : '') + '><td class="n">' + x.r + '</td><td><span class="who">' + av(x.name, 28) + '<span>' + esc(x.name) + (gid === 'all' ? '<small>' + Object.entries(x.g).filter((e) => e[1]).sort((a, b) => b[1] - a[1]).map((e) => esc(gname(e[0])) + ' ' + num(e[1])).join(' · ') + '</small>' : '') + '</span></span></td><td class="n"><b>' + num(x.pts) + '</b></td><td class="n">' + x.n + '</td><td class="n">' + x.w + '</td>' + (score ? '<td class="n">' + (x.best == null ? '없음' : num(x.best)) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<p class="empty">이 기간에는 아직 기록이 없어요. 사람 둘 이상이 끝까지 한 판부터 올라가요.</p>') +
     '<details class="more"><summary>점수는 이렇게 계산해요</summary><p>한 판을 끝내면 참가 10점, 나보다 순위가 낮은 사람 1명마다 10점, 비긴 사람 1명마다 5점을 더하고 게임 길이에 맞춘 배수를 곱해요. 도중에 나가면 0점이고, AI는 이겨도 점수에 넣지 않아요.</p><table class="tbl sm"><thead><tr><th>게임</th><th class="n">배수</th><th class="n">4명 중 1등</th></tr></thead><tbody>' +
     [['tichu', S.tichu, Math.round(S.tichu * 30)], ...opened().map((k) => [k, S.games[k].weight, Math.round(S.games[k].weight * 40)])].map((x) => '<tr><td>' + gname(x[0]) + '</td><td class="n">' + x[1] + '배</td><td class="n">' + x[2] + '점</td></tr>').join('') + '</tbody></table><p>티츄는 두 팀이 겨루므로 이기면 상대 2명을 이긴 것으로 봐요. 티츄 기록은 카드 기록이 남기 시작한 2026년 11월 13일부터, 사람 4명이 시작해 승부가 난 판만 들어가요. 티츄 레이팅과는 따로예요.</p></details>';
   $('#rg').onchange = (e) => renderRank(r.season, e.target.value); $('#rs').onchange = (e) => renderRank(e.target.value, gid);
 }
 
 /* ================= 내 기록 ================= */
-async function renderMine() {
+async function renderMine(year) {
   head('내 기록', S.me ? S.me.name : '', true); V.innerHTML = tabs('me') + '<div class="wrap" id="mine">' + skel() + '</div>';
-  let r; try { r = await api('mine'); } catch (e) { const el = $('#mine'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = renderMine; } return; }
+  let r; try { r = await api('mine', { year: year || S.myY || '' }); } catch (e) { const el = $('#mine'); if (el) { el.innerHTML = '<p class="empty">' + esc(e.message) + '</p><div class="acts"><button type="button" class="btn pri" id="re">다시 불러오기</button></div>'; $('#re').onclick = () => renderMine(year); } return; }
   const el = $('#mine'); if (!el || S.route.n !== 'me') return;
-  const day = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  if (r.year) S.myY = r.year;
+  const day = (t) => { const d = new Date(t); return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 ') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const sums = [...new Set((r.sum || []).map((x) => x.gid))].map((gid) => ({ gid, a: r.sum.find((x) => x.gid === gid && x.real), b: r.sum.find((x) => x.gid === gid && !x.real) })).sort((x, y) => ((y.a || {}).n || 0) - ((x.a || {}).n || 0) || ((y.b || {}).n || 0) - ((x.b || {}).n || 0));
   const cell = (x) => (x ? x.n + '판 ' + x.w + '승' : '-');
-  el.innerHTML = (sums.length ? '<h2>게임별</h2><div class="tblw"><table class="tbl"><thead><tr><th>게임</th><th class="n">회원과</th><th class="n">AI 연습</th><th class="n">최고 점수</th></tr></thead><tbody>' + sums.map((x) => { const v = [x.a, x.b].filter((y) => y && y.best != null); return '<tr><td><b>' + gname(x.gid) + '</b></td><td class="n">' + cell(x.a) + '</td><td class="n">' + cell(x.b) + '</td><td class="n">' + (v.length ? num((v[0].low ? Math.min : Math.max)(...v.map((y) => y.best))) : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
-    (r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => { const tm = (INFO[g.gid] || {}).team; return '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : tm ? (g.rank === 1 ? '승리' : '패배') : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : tm ? (s.rank === 1 ? '승' : '패') : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left || tm ? '' : num(g.score) + '점') + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>');
-  el.insertAdjacentHTML('beforeend', '<p class="cap">티츄 기록은 <a href="' + ROOT + 'tichu/#/me">티츄의 내 전적</a>에서 볼 수 있어요.</p>');
+  // 모든 게임을 합친 전적 (AI 연습은 승률에 안 넣음)
+  const tot = (k) => (r.sum || []).filter((x) => x.real === k).reduce((o, x) => ({ n: o.n + x.n, w: o.w + x.w }), { n: 0, w: 0 }), T = tot(true), P = tot(false);
+  el.innerHTML = ((r.years || []).length ? '<div class="sels">' + selBox('ry', '기간', [...r.years.map((y) => [y, y + '년']), ['all', '전체 기간']], r.year) + '</div>' : '') +
+    (r.tichuOk === false ? '<p class="note warn">티츄 기록을 읽지 못해 빼고 보여 드려요. 잠시 뒤 다시 열어 주세요.</p>' : '') +
+    (sums.length ? '<h2>통합 전적</h2><p class="myr">' + (T.n ? '회원과 <b>' + num(T.n) + '판 ' + num(T.w) + '승</b> · 승률 ' + Math.round(T.w / T.n * 100) + '%' : '아직 회원과 끝낸 판이 없어요') + (P.n ? ' · AI 연습 ' + num(P.n) + '판' : '') + '</p>' : '') +
+    (sums.length ? '<h2>게임별</h2><div class="tblw"><table class="tbl"><thead><tr><th>게임</th><th class="n">회원과</th><th class="n">AI 연습</th><th class="n">최고 점수</th></tr></thead><tbody>' + sums.map((x) => { const v = [x.a, x.b].filter((y) => y && y.best != null); return '<tr><td><b>' + gname(x.gid) + '</b></td><td class="n">' + cell(x.a) + '</td><td class="n">' + cell(x.b) + '</td><td class="n">' + (v.length ? num((v[0].low ? Math.min : Math.max)(...v.map((y) => y.best))) : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+    (/^test:/.test(S.token) ? '' : '<h2>매일 하는 게임</h2><div id="wd">' + skel() + '</div>') +
+    (r.games.length ? '<h2>최근 ' + r.games.length + '판</h2><ul class="hist">' + r.games.map((g) => { const tm = (INFO[g.gid] || {}).team || g.gid === 'tichu'; return '<li>' + icon(Object.hasOwn(INFO, g.gid) ? g.gid : 'tichu', 40) + '<span class="gtx"><b>' + gname(g.gid) + ' · ' + (g.left ? '도중에 나감' : tm ? (g.rank === 1 ? '승리' : '패배') : g.rank + '등') + '</b><small>' + day(g.at) + (g.humans < 2 ? ' · 연습' : '') + '</small><small>' + g.seats.map((s) => esc(s.name) + ' ' + (s.left ? '나감' : tm ? (s.rank === 1 ? '승' : '패') : num(s.score))).join(' · ') + '</small></span><b class="pt">' + (g.left || tm ? '' : num(g.score) + '점') + '</b></li>'; }).join('') + '</ul>' : '<p class="empty">' + (r.year && r.year !== 'all' ? r.year + '년에는 ' : '') + '아직 끝낸 판이 없어요. 놀기에서 게임을 골라 시작해 보세요.</p>');
+  words(r.year);
+  const ry = $('#ry'); if (ry) ry.onchange = (e) => renderMine(e.target.value);
+  el.insertAdjacentHTML('beforeend', '<p class="cap">티츄는 승부가 난 판을 2026년 11월 13일부터 세요. 레벨과 레이팅은 <a href="' + ROOT + 'tichu/#/me">티츄의 내 전적</a>에서 볼 수 있어요.</p>');
+}
+
+/** 꼬맨틀 · 꼬들 · 숫자야구: 승패가 아니라 정답 · 점수라 통합 전적과 따로. 메인 서버에서 늦게 와도 나머지는 먼저 보임. 1분 동안은 받은 것을 다시 씀 */
+async function words(year) {
+  const el = $('#wd'); if (!el) return;
+  let w = S.wd; if (!w || w.t !== S.token || Date.now() - w.at > 60e3) {
+    const t = S.token, ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000); let j = null;
+    try { j = await (await fetch(CFG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'semYears', args: [t], env: ENV !== 'prod' ? 'beta' : undefined }), signal: ac.signal })).json(); } catch (e) {} finally { clearTimeout(tm); }
+    if (!j || !j.ok || !j.r || !j.r.sem) {
+      if (!el.isConnected) return;
+      el.innerHTML = '<p class="note warn">매일 하는 게임 기록을 불러오지 못했어요.</p><div class="acts"><button type="button" class="btn">다시 불러오기</button></div>'; $('button', el).onclick = () => { el.innerHTML = skel(); words(year); }; return;
+    }
+    w = S.wd = { t, at: Date.now(), r: j.r };
+  }
+  if (!el.isConnected) return;
+  const pick = (o) => Object.entries(o || {}).filter(([y]) => !year || year === 'all' || y === year).reduce((a, [, x]) => { for (const k in a) a[k] += x[k] || 0; return a; }, { n: 0, w: 0, p: 0, g: 0, gn: 0 });
+  const L = [['꼬맨틀', pick(w.r.sem)], ['꼬들', pick(w.r.kodle)], ['숫자야구', pick(w.r.bb)]].filter((x) => x[1].n), go = '<a href="' + ROOT + 'semantle/?reset">매일 하는 게임으로 가기</a>';
+  el.innerHTML = L.length ? '<div class="tblw"><table class="tbl"><thead><tr><th>게임</th><th class="n">정답</th><th class="n">평균 추측</th><th class="n">점수</th></tr></thead><tbody>' + L.map(([n, x]) => '<tr><td><b>' + n + '</b></td><td class="n">' + num(x.n) + '판 중 ' + num(x.w) + '</td><td class="n">' + (x.gn ? Math.round(x.g / x.gn * 10) / 10 + '번' : '-') + '</td><td class="n">' + num(x.p) + '</td></tr>').join('') + '</tbody></table></div><p class="cap">끝낸 판만 세고, 통합 전적과 순위에는 넣지 않아요. ' + go + '</p>'
+    : '<p class="cap">' + (year && year !== 'all' ? year + '년에는 ' : '') + '아직 끝낸 판이 없어요. ' + go + '</p>';
 }
 
 /* ================= 시작 ================= */

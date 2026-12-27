@@ -59,7 +59,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 .gtx>span{font-size:var(--text-caption);line-height:var(--leading-caption)}
 @media (hover:hover){.game:hover,.room:hover{background:var(--color-surface-alt)}}
 :is(.game,.room):active{background:var(--color-border)}
-.rooms,.hist{display:grid;gap:8px}
+.rooms,.hist,#wd{display:grid;gap:8px}
 .room .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room.mine{border:2px solid var(--color-primary);padding:11px 15px}
 .room .st{flex:none;display:grid;justify-items:end;gap:4px;font-size:var(--text-caption);color:var(--color-text-muted)}
