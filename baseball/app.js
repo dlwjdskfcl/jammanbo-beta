@@ -4,20 +4,20 @@
  * 연습 판은 이 기기에서 무작위 숫자로(기록 없음). */
 (function () {
   'use strict';
-  var VER = '1.0.3', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
+  var VER = '1.0.4', LEN = 4, TRIES = 10, BASE = 100, PER = 10, FREE = 5, MIN = 40;   // 점수 상수는 서버 BB_CFG_ 와 같게 (점수는 서버가 정함, 여기는 안내용)
   var CFG = window.JMB_CONFIG || {}, ENV = CFG.env || 'prod', SFX = ENV !== 'prod' ? '_' + ENV : '';
   var KEY = 'jmb_bb_v1' + SFX, KMEMO = 'jmb_bb_memo' + SFX, KPLOG = 'jmb_bb_plog' + SFX, KHELP = 'jmb_bb_help', KAUTH = 'jmb_kakao_v2' + SFX;
   var API = CFG.api || '', ROOT = (function () { var seg = location.pathname.split('/')[1] || ''; return /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/'; })();
   var host = null, opt = {}, view = 'play', modalOpen = false, kbound = false;
   var $ = function (id) { return host ? host.querySelector('#' + id) : null; };
-  // 서버 상태: today = bbToday 응답(null = 아직 모름) · err = 확인 실패 글 · busy = 판정 기다리는 중
-  var SV = { today: null, err: '', loading: false, busy: false };
+  // 서버 상태: today = bbToday 응답(null = 아직 모름) · err = 확인 실패 글 · busy = 판정 기다리는 중 · day = 마지막으로 받은 문제 날짜 · skew = 받을 때 이미 기기 날짜가 달랐음(시계가 틀림)
+  var SV = { today: null, err: '', loading: false, busy: false, day: '', skew: false };
   var GM = { play: { g: [], done: false }, prac: null };   // g = [{q, s, b}] (오늘 판은 서버 판정만 담음)
   var CUR = { play: '', prac: '' }, MEMO = { play: [], prac: [] };
 
   /* ── 도우미 ── */
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function kstDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function kstDay(ms) { return new Date(Date.now() + 9 * 3600e3 + (ms || 0)).toISOString().slice(0, 10); }
   function md(day) { var p = String(day || kstDay()).split('-'); return (+p[1]) + '/' + (+p[2]); }
   function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -58,7 +58,7 @@
   function newPrac() { return { g: [], done: false, win: false, ans: rand4(), prac: true, t0: 0 }; }
   function memoOf(v) { if (v === 'play') { var m = load(KMEMO); if (m && m.day === kstDay() && m.m && m.m.length === 10) MEMO.play = m.m; } if (!MEMO[v] || MEMO[v].length !== 10) MEMO[v] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; return MEMO[v]; }
   /** 오늘 끝냈는지 — 꼬맨틀 탭의 주황 점 · '야구도 해 보세요' 안내가 읽음 */
-  function markDone() { save(KEY, { day: kstDay(), done: true }); if (opt.onDone) try { opt.onDone(); } catch (e) {} }
+  function markDone() { save(KEY, { day: SV.day || kstDay(), done: true }); if (opt.onDone) try { opt.onDone(); } catch (e) {} }
 
   /* ── 서버 ── */
   function adopt(my) {   // 서버 상태(my)를 오늘 판으로
@@ -68,12 +68,24 @@
   }
   function srvToday() {
     if (!token()) { SV.today = { loginRequired: true }; return Promise.resolve(); }
-    if (SV.loading) return Promise.resolve(); SV.loading = true; SV.err = '';
+    if (SV.loading) return Promise.resolve(); SV.loading = true; SV.err = ''; var d0 = kstDay();
     return apiRetry('bbToday', [token()]).then(function (r) {
       SV.loading = false; SV.today = r;
       if (r && r.loginRequired) return;
+      SV.skew = r.day !== d0 && r.day !== kstDay() && r.day !== kstDay(3e5);   // 기기가 5분 안쪽으로 늦은 건 봐줌
+      if (SV.day && SV.day !== r.day) { CUR.play = ''; MEMO.play = []; }   // 새 문제에 어제 메모 · 쓰던 숫자를 남기지 않음
+      SV.day = r.day;
       if (!SV.busy) adopt(r.my);
     }, function (e) { SV.loading = false; SV.err = e.message || '서버 확인 실패'; });
+  }
+  /** 화면을 열어 둔 사이 자정이 지남 (기기 시계가 틀린 것과 구분) */
+  function dayOver() { return !!(SV.today && SV.today.day && !SV.skew && SV.today.day < kstDay()); }
+  function newDay(t) { SV.today = null; SV.err = ''; GM.play = { g: [], done: false }; if (t) toast(t); render(); return srvToday().then(function () { render(); }); }
+  /** 날짜가 바뀌었으면 true — 시작 안 한 판은 바로 새 문제로, 하던 판 · 끝낸 판은 그대로 두고 '새 문제 열기' 를 보여 줌 */
+  function roll() {
+    if (!dayOver()) return false;
+    if (GM.play.g.length) render(); else newDay('날짜가 바뀌어서 새 문제를 열었어요');
+    return true;
   }
   /** 오늘 판 한 번 추측: 서버가 판정 · 기록. 일시 오류는 다시 보냄(같은 k 라 두 번 기록되지 않음), 규칙 거절은 입력을 되돌림 */
   function sendGuess(q) {
@@ -81,6 +93,7 @@
     SV.busy = true; m.pend = q; CUR.play = ''; render();
     apiRetry('bbGuess', [token(), q, k], function (e, n) { msg('⏳ 연결이 불안정해요 — 다시 보내는 중 (' + n + ')', true); }).then(function (r) {
       SV.busy = false; m.pend = '';
+      if (r.day && r.day !== SV.day) return newDay(k ? '날짜가 바뀌어서 새 문제를 열었어요. 어제 판은 이어서 할 수 없어요' : '날짜가 바뀌어서 새 문제에 첫 추측으로 넣었어요');   // 보내는 사이 자정이 지남
       if (r.sync) { adopt(r.my); toast(r.my && r.my.state === '완료' ? '오늘 판은 이미 끝났어요' : '서버에 저장된 판으로 맞췄어요'); return render(); }
       if (r.k === k) m.g.push({ q: r.q, s: r.s, b: r.b });
       if (r.done) { adopt(r.my); SV.today && (SV.today.bd = (SV.today.bd || 0) + 1); }
@@ -134,23 +147,24 @@
     return '<div class="kres"><div class="khead"><span class="em">' + (m.win ? '🎉' : '😵') + '</span><b>' + (m.win ? '정답이에요!' : '아쉬워요') + '</b></div>' +
       '<p class="ans">' + (m.win ? '<b>' + esc(m.ans) + '</b> — ' + m.g.length + '번 만에 맞혔어요' : '정답은 <b>' + esc(m.ans) + '</b> 였어요') + (m.prac ? ' <small>· 연습(기록 없음)</small>' : '') + '</p>' +
       (m.prac ? '' : scoreHTML(m)) + '<div class="btns">' + (m.prac ? '' : '<button type="button" class="btn pri" id="bbShare">카톡으로 공유</button>') + more + '</div>' +
-      (m.prac ? '' : '<p class="hint" style="text-align:center;margin:4px 0 0">다음 문제는 내일 00:00에 열려요</p>') + '</div>';
+      (m.prac ? '' : dayOver() ? overHTML() : '<p class="hint" style="text-align:center;margin:4px 0 0">다음 문제는 내일 00:00에 열려요</p>') + '</div>';
   }
+  function overHTML() { return '<div class="kmsg">날짜가 바뀌었어요.' + (GM.play.done ? '' : ' 이 판은 어제 문제라 이어서 할 수 없어요.') + '</div><div class="btns"><button type="button" class="btn pri" id="bbNewDay">새 문제 열기</button></div>'; }
   function noteHTML() {
     var t = SV.today;
     if (!token() || (t && t.loginRequired)) return '<div class="note">🔑 오늘 문제는 <b>로그인한 회원</b>만 풀 수 있어요 — 점수가 꼬맨틀 순위에 합산돼요. <button type="button" class="btn sm pri kakao" id="bbLogin">카카오 로그인</button> <button type="button" class="btn sm" data-kv="prac">연습하기</button></div>';
     if (SV.err && !t) return '<div class="note warn">⚠️ 서버 확인이 안 됐어요 (' + esc(SV.err) + '). <button type="button" class="btn sm" id="bbRetry">다시 확인</button></div>';
     if (!t) return '<div class="note">⏳ 오늘 문제를 확인하는 중…</div>';
-    if (t.day && t.day !== kstDay()) return '<div class="note warn">⚠️ 이 기기의 날짜가 서버와 달라요 (서버 ' + esc(String(t.day).slice(5)) + '). 날짜 · 시간을 \'자동\'으로 맞춰 주세요.</div>';
+    if (SV.skew && t.day !== kstDay()) return '<div class="note warn">⚠️ 이 기기의 날짜가 서버와 달라요 (서버 ' + esc(String(t.day).slice(5)) + '). 날짜 · 시간을 \'자동\'으로 맞춰 주세요.</div>';
     if (GM.play.expired) return '<div class="note warn">이 판은 날짜가 지나 만료됐어요.</div>';
     return '';
   }
   function gameHTML(v) {
     var m = v === 'play' ? GM.play : GM.prac, locked = v === 'play' && (!SV.today || SV.today.loginRequired || (SV.err && !SV.today) || GM.play.expired);
-    var head = v === 'play' ? '오늘의 숫자야구' + (SV.today && SV.today.no ? ' <span class="tag">#' + SV.today.no + '</span>' : '') : '연습 문제 <span class="tag">기록 없음</span>';
+    var over = v === 'play' && dayOver(), head = v === 'play' ? (over ? md(SV.today.day) + ' 숫자야구' : '오늘의 숫자야구') + (SV.today && SV.today.no ? ' <span class="tag">#' + SV.today.no + '</span>' : '') : '연습 문제 <span class="tag">기록 없음</span>';
     var bd = v === 'play' && SV.today && SV.today.bd ? '<p class="hint course">오늘 ' + SV.today.bd + '명이 마쳤어요 · 점수는 🏆 순위에서 (횟수 · 결과는 나만 봐요)</p>' : '';
     return (v === 'play' ? noteHTML() : '') + '<div class="card kd bb' + (opt.embedded ? ' kemb' : '') + '"><div class="kh"><b>' + head + '</b><small>' + m.g.length + '/' + TRIES + '</small></div>' +
-      (locked ? '' : boardHTML(m, CUR[v], false) + '<div class="kmsg" id="bbMsg"></div>' + (m.done ? resultHTML(m) + (v === 'play' ? bd : '') : memoHTML(v) + keysHTML(m, CUR[v]) + (v === 'play' ? bd : ''))) + '</div>';
+      (locked ? '' : boardHTML(m, CUR[v], false) + '<div class="kmsg" id="bbMsg"></div>' + (m.done ? resultHTML(m) + (v === 'play' ? bd : '') : over ? overHTML() : memoHTML(v) + keysHTML(m, CUR[v]) + (v === 'play' ? bd : ''))) + '</div>';
   }
   function histHTML() {
     var t = SV.today, st = t && t.stats, h = '';
@@ -191,6 +205,7 @@
     if (modalOpen || (view !== 'play' && view !== 'prac')) return;
     var m = view === 'play' ? GM.play : GM.prac; if (!m || m.done || SV.busy && view === 'play') return;
     if (view === 'play' && (!SV.today || SV.today.loginRequired || !token() || m.expired)) return;
+    if (view === 'play' && roll()) return;
     var cur = CUR[view];
     if (k === 'Back') { CUR[view] = cur.slice(0, -1); return paintCur(); }
     if (k === 'Enter') {
@@ -206,7 +221,7 @@
     }
     if (/^\d$/.test(k) && cur.length < LEN && cur.indexOf(k) < 0) { CUR[view] = cur + k; paintCur(); }
   }
-  function memoTap(d) { var M = memoOf(view); M[d] = (M[d] + 1) % 3; if (view === 'play') save(KMEMO, { day: kstDay(), m: M }); var b = host.querySelector('[data-memo="' + d + '"]'); if (b) b.className = 'm' + M[d]; }
+  function memoTap(d) { if (view === 'play' && roll()) return; var M = memoOf(view); M[d] = (M[d] + 1) % 3; if (view === 'play') save(KMEMO, { day: kstDay(), m: M }); var b = host.querySelector('[data-memo="' + d + '"]'); if (b) b.className = 'm' + M[d]; }
 
   /* ── 창 · 공유 ── */
   function openModal(html) {
@@ -241,11 +256,13 @@
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'bbLogin') return startLogin();
     if (b.id === 'bbRetry') { SV.err = ''; render(); return srvToday().then(function () { render(); }); }
+    if (b.id === 'bbNewDay') return newDay();
     if (b.id === 'bbNext') { GM.prac = newPrac(); CUR.prac = ''; MEMO.prac = []; return render(); }
     if (b.id === 'bbShare') return shareResult(shareText(GM.play, SV.today && SV.today.day));
   }
   if (!kbound) {
     kbound = true;
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && host && host.isConnected && view === 'play' && !SV.busy) roll(); });   // 돌아왔을 때 날짜 확인
     document.addEventListener('keydown', function (e) {
       if (!host || !host.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
